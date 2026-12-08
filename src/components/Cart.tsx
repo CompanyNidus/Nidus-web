@@ -1,7 +1,9 @@
 // Carrito de pedido → se envía como mensaje de WhatsApp.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { RETAIL, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from '@/site'
-import { IconBag, IconCheck, IconClose, IconMinus, IconPlus, IconWhatsApp, IconTruck } from './Icons'
+import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
+import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconStar, IconWhatsApp, IconTruck } from './Icons'
+import { trayFor } from './trays'
 
 export type Line = 'detal' | 'mayor'
 type Key = `${Line}:${string}`
@@ -11,6 +13,7 @@ type CartCtx = {
   qty: (line: Line, id: string) => number
   add: (line: Line, p: Product, n?: number) => void
   remove: (line: Line, p: Product) => void
+  clear: (line: Line, p: Product) => void
   count: number
   open: boolean
   setOpen: (v: boolean) => void
@@ -52,6 +55,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
           // Al por mayor no se puede bajar del mínimo: se quita del pedido.
           if (next <= 0 || (p.min && next < p.min)) delete copy[k]
           else copy[k] = next
+          return copy
+        }),
+      clear: (line, p) =>
+        setItems((cur) => {
+          const copy = { ...cur }
+          delete copy[`${line}:${p.id}`]
           return copy
         }),
       count: Object.values(items).reduce((a, b) => a + b, 0),
@@ -218,12 +227,13 @@ export function CartBar() {
   )
 }
 
-// ─── Panel lateral con el resumen del pedido ─────────────────────────────────
+// ─── Carrito: panel lateral con el resumen del pedido ─────────────────────────
 
 const ALL_ZONES = [...ZONES.free, ...ZONES.wholesale]
+const STEPS = ['Carrito', 'Entrega', 'WhatsApp']
 
 export function OrderDrawer() {
-  const { open, setOpen, qty, zone, setZone } = useCart()
+  const { open, setOpen, qty, add, zone, setZone } = useCart()
   const [address, setAddress] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -243,108 +253,199 @@ export function OrderDrawer() {
   const wholesale = WHOLESALE.filter((p) => qty('mayor', p.id) > 0)
   const empty = retail.length + wholesale.length === 0
   const wholesaleOnlyZone = ZONES.wholesale.includes(zone)
+  const freeZone = ZONES.free.includes(zone)
   const total =
     retail.reduce((a, p) => a + qty('detal', p.id), 0) + wholesale.reduce((a, p) => a + qty('mayor', p.id), 0)
+  const suggestions = RETAIL.filter((p) => qty('detal', p.id) === 0).slice(0, 4)
+  const step = empty ? 0 : zone ? 2 : 1
+
+  const message = () => {
+    const lines = (list: Product[], line: Line) =>
+      list.map((p) => `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)`).join('\n')
+    const parts = ['Hola Nidus, quiero hacer este pedido:', '']
+    if (retail.length && !wholesaleOnlyZone) parts.push('*Al detal*', lines(retail, 'detal'), '')
+    if (wholesale.length) parts.push('*Al por mayor*', lines(wholesale, 'mayor'), '')
+    parts.push(`Entrega en: ${zone || '(por definir)'}`)
+    if (address.trim()) parts.push(`Dirección: ${address.trim()}`)
+    if (name.trim()) parts.push(`Nombre: ${name.trim()}`)
+    parts.push('', '¿Me confirman el precio y la hora de entrega?')
+    return parts.join('\n')
+  }
 
   const send = () => {
     if (!zone) return setError('Elige el municipio de entrega.')
     if (wholesaleOnlyZone && wholesale.length === 0)
       return setError(`A ${zone} enviamos solo pedidos al por mayor. Agrega productos de la sección Mayoristas.`)
     setError('')
-
-    const lines = (list: Product[], line: Line) =>
-      list.map((p) => `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)`).join('\n')
-
-    const parts = ['Hola Nidus, quiero hacer este pedido:', '']
-    if (retail.length && !wholesaleOnlyZone) parts.push('*Al detal*', lines(retail, 'detal'), '')
-    if (wholesale.length) parts.push('*Al por mayor*', lines(wholesale, 'mayor'), '')
-    parts.push(`Entrega en: ${zone}`)
-    if (address.trim()) parts.push(`Dirección: ${address.trim()}`)
-    if (name.trim()) parts.push(`Nombre: ${name.trim()}`)
-    parts.push('', '¿Me confirman el precio y la hora de entrega?')
-
-    window.open(waLink(parts.join('\n')), '_blank', 'noopener')
+    window.open(waLink(message()), '_blank', 'noopener')
   }
 
   return (
     <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
       <div
-        className={`absolute inset-0 bg-coal/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-coal/50 backdrop-blur-[3px] transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
         onClick={() => setOpen(false)}
       />
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="pedido-titulo"
-        className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-cream-lt shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${
+        className={`absolute right-0 top-0 flex h-full w-full max-w-[460px] flex-col bg-cream-lt shadow-[-30px_0_80px_-30px_rgba(26,21,16,0.6)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <header className="flex items-center justify-between border-b border-terra/10 px-6 py-5">
-          <div>
-            <h2 id="pedido-titulo" className="font-display text-2xl font-semibold text-ink">
-              Tu pedido
-            </h2>
-            {!empty && (
-              <p className="text-sm text-bark">
-                {plural(total)} · {total * 30} huevos
-              </p>
-            )}
+        {/* Encabezado oscuro con pasos del pedido */}
+        <header className="relative isolate overflow-hidden bg-coal px-5 pb-5 pt-5 text-cream-lt sm:px-6">
+          <div aria-hidden="true" className="absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,rgba(139,46,26,0.6),transparent)]" />
+          <div aria-hidden="true" className="gold-line absolute inset-x-0 bottom-0" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="seal relative grid h-11 w-11 place-items-center rounded-full">
+                <IconBag size={20} />
+                {!empty && (
+                  <span key={total} className="bump absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-cream-lt px-1 text-[0.68rem] font-bold text-coal ring-2 ring-coal">
+                    {total}
+                  </span>
+                )}
+              </span>
+              <div>
+                <h2 id="pedido-titulo" className="font-display text-[1.6rem] font-semibold leading-none">
+                  Tu pedido
+                </h2>
+                <p className="mt-1 text-sm text-cream/70">
+                  {empty ? 'Aún no hay cubetas' : `${plural(total)} · ${(total * 30).toLocaleString('es-CO')} huevos`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="grid h-10 w-10 place-items-center rounded-full bg-cream-lt/10 text-cream-lt ring-1 ring-cream-lt/15 hover:bg-cream-lt/20"
+              aria-label="Cerrar pedido"
+            >
+              <IconClose />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="grid h-10 w-10 place-items-center rounded-full text-bark hover:bg-cream-dk"
-            aria-label="Cerrar pedido"
-          >
-            <IconClose />
-          </button>
+
+          <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Pasos del pedido">
+            {STEPS.map((t, i) => {
+              const done = i < step
+              const now = i === step
+              return (
+                <li key={t} className="flex flex-col gap-1.5">
+                  <span className={`h-1 rounded-full transition-colors duration-500 ${done ? 'bg-yolk-lt' : now ? 'bg-yolk-lt/50' : 'bg-cream-lt/15'}`} />
+                  <span className={`flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] ${done || now ? 'text-yolk-lt' : 'text-cream/45'}`}>
+                    {done && <IconCheck size={12} />} {i + 1}. {t}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
         </header>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
           {empty ? (
-            <div className="rounded-2xl bg-cream p-6 text-center">
-              <p className="font-display text-xl text-ink">Aún no has agregado huevos.</p>
-              <p className="mt-2 text-sm text-bark">Elige tus cubetas y aquí verás el resumen.</p>
-              <a
-                href="#productos"
-                onClick={() => setOpen(false)}
-                className="mt-5 inline-flex h-11 items-center rounded-full bg-terra px-5 text-sm font-semibold text-cream-lt"
-              >
-                Ver huevos
-              </a>
+            <div className="flex flex-col items-center px-6 py-10 text-center">
+              <div className="vitrine relative mb-6 grid h-40 w-full max-w-xs place-items-center overflow-hidden rounded-[1.6rem]">
+                <img src={trayFor(RETAIL[0])} alt="" width={800} height={440} className="w-[70%] opacity-60 grayscale-[40%]" />
+              </div>
+              <p className="font-display text-2xl font-semibold text-ink">Tu carrito está vacío</p>
+              <p className="mt-2 max-w-xs text-sm text-bark">Elige tus cubetas y te las llevamos gratis a {ZONES.free.join(' o ')}.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => add('detal', RETAIL[0])}
+                  className="btn-press inline-flex h-11 items-center gap-2 rounded-full bg-terra px-5 text-sm font-semibold text-cream-lt hover:bg-terra-br"
+                >
+                  <IconPlus size={16} /> Agregar 1 cubeta {RETAIL[0].short}
+                </button>
+                <a
+                  href="#productos"
+                  onClick={() => setOpen(false)}
+                  className="btn-press inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-terra ring-1 ring-terra/25 hover:bg-terra/5"
+                >
+                  Ver todos los huevos
+                </a>
+              </div>
             </div>
           ) : (
-            <>
+            <div className="space-y-6 px-5 py-6 sm:px-6">
               {retail.length > 0 && <Group title="Al detal" line="detal" list={retail} />}
               {wholesale.length > 0 && <Group title="Al por mayor" line="mayor" list={wholesale} />}
 
-              <fieldset className="space-y-4 rounded-2xl bg-cream p-5">
-                <legend className="sr-only">Datos de entrega</legend>
-                <div>
-                  <span className="text-sm font-semibold text-ink">Municipio de entrega</span>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {ALL_ZONES.map((z) => (
+              {retail.length > 0 && wholesaleOnlyZone && (
+                <p className="rounded-xl bg-yolk/10 px-3.5 py-2.5 text-sm text-[#7a4c00]">
+                  A {zone} solo enviamos pedidos al por mayor: las cubetas al detal no se incluirán.
+                </p>
+              )}
+
+              {/* Sugerencias para completar el pedido */}
+              {suggestions.length > 0 && !wholesaleOnlyZone && (
+                <section>
+                  <h3 className="mb-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-bark">Agrega también</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {suggestions.map((p) => (
                       <button
-                        key={z}
+                        key={p.id}
                         type="button"
-                        aria-pressed={zone === z}
-                        onClick={() => {
-                          setZone(z)
-                          setError('')
-                        }}
-                        className={`btn-press rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
-                          zone === z
-                            ? 'border-terra bg-terra text-cream-lt'
-                            : 'border-terra/15 bg-cream-lt text-ink hover:border-terra/40'
-                        }`}
+                        onClick={() => add('detal', p)}
+                        className="btn-press group flex min-w-0 items-center gap-2 rounded-2xl bg-cream py-1.5 pl-1.5 pr-2.5 text-left ring-1 ring-[rgb(201_160_92/0.3)] hover:bg-cream-dk"
+                        aria-label={`Agregar una cubeta de ${p.name}`}
                       >
-                        <span className="block font-semibold">{z}</span>
-                        <span className={`text-xs ${zone === z ? 'text-cream/80' : 'text-bark'}`}>
-                          {ZONES.wholesale.includes(z) ? 'Solo al por mayor' : 'Domicilio gratis'}
+                        <span className="vitrine grid h-10 w-12 shrink-0 place-items-center overflow-hidden rounded-xl">
+                          <img src={trayFor(p)} alt="" width={800} height={440} loading="lazy" className="w-[92%]" />
+                        </span>
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="block text-sm font-semibold text-ink">{p.short}</span>
+                          <span className="block truncate text-[0.7rem] text-bark">{p.size}</span>
+                        </span>
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-terra text-cream-lt transition-transform group-hover:scale-110">
+                          <IconPlus size={13} />
                         </span>
                       </button>
                     ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Entrega */}
+              <fieldset className="space-y-4 rounded-[1.6rem] bg-cream p-4 ring-1 ring-[rgb(201_160_92/0.25)] sm:p-5">
+                <legend className="sr-only">Datos de entrega</legend>
+                <div>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                    <IconPin size={16} className="text-terra" /> ¿Dónde lo recibes?
+                  </span>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    {ALL_ZONES.map((z) => {
+                      const on = zone === z
+                      const free = ZONES.free.includes(z)
+                      return (
+                        <button
+                          key={z}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            setZone(z)
+                            setError('')
+                          }}
+                          className={`btn-press relative rounded-2xl px-3.5 py-3 text-left text-sm transition-all ${
+                            on
+                              ? 'bg-ink text-cream-lt shadow-[0_12px_24px_-14px_rgba(26,21,16,0.8)] ring-1 ring-yolk-lt/40'
+                              : 'bg-cream-lt text-ink ring-1 ring-terra/10 hover:ring-terra/30'
+                          }`}
+                        >
+                          <span className="block font-semibold">{z}</span>
+                          <span className={`text-xs ${on ? (free ? 'text-yolk-lt' : 'text-cream/75') : free ? 'text-wa' : 'text-bark'}`}>
+                            {free ? 'Domicilio gratis' : 'Solo al por mayor'}
+                          </span>
+                          {on && (
+                            <span className="seal absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full">
+                              <IconCheck size={12} />
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
                 <label className="block">
@@ -371,30 +472,87 @@ export function OrderDrawer() {
                     autoComplete="name"
                   />
                 </label>
-                {error && (
-                  <p role="alert" className="rounded-lg bg-terra/10 px-3 py-2 text-sm text-terra">
-                    {error}
-                  </p>
-                )}
               </fieldset>
-            </>
+
+              {/* Resumen tipo recibo */}
+              <section className="receipt rounded-[1.4rem] px-5 py-4 text-sm" aria-label="Resumen del pedido">
+                <h3 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-terra">Resumen</h3>
+                <dl className="space-y-2">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-bark">Cubetas</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{total}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-bark">Huevos</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{(total * 30).toLocaleString('es-CO')}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3 border-t border-dashed border-terra/20 pt-2">
+                    <dt className="text-bark">Domicilio{zone ? ` a ${zone}` : ''}</dt>
+                    <dd className={`font-semibold ${freeZone ? 'text-wa' : 'text-ink'}`}>
+                      {freeZone ? 'Gratis' : wholesaleOnlyZone ? 'Se acuerda contigo' : 'Elige municipio'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-bark">Precio</dt>
+                    <dd className="font-semibold text-ink">Del día, por WhatsApp</dd>
+                  </div>
+                </dl>
+              </section>
+
+              {/* Vista previa del mensaje */}
+              <details className="group rounded-[1.4rem] bg-[#e7f3ec] ring-1 ring-wa/15">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#0d6b37] [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <IconWhatsApp size={17} /> Así llegará tu mensaje
+                  </span>
+                  <span className="text-xs font-medium transition-transform group-open:rotate-90">
+                    <IconArrow size={14} />
+                  </span>
+                </summary>
+                <p className="mx-3 mb-3 whitespace-pre-line rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3.5 py-3 text-[0.8rem] leading-relaxed text-coal shadow-sm">
+                  {message()}
+                </p>
+              </details>
+            </div>
           )}
         </div>
 
         {!empty && (
-          <footer className="border-t border-terra/10 px-6 py-5">
-            <p className="mb-3 flex items-center gap-2 text-sm text-bark">
-              <IconTruck size={18} className="text-terra" />
-              Te confirmamos precio y hora de entrega por WhatsApp.
-            </p>
+          <footer className="relative border-t border-[rgb(201_160_92/0.3)] bg-cream-lt px-5 pb-5 pt-4 shadow-[0_-20px_40px_-30px_rgba(26,21,16,0.5)] sm:px-6">
+            {error && (
+              <p role="alert" className="mb-3 rounded-xl bg-terra/10 px-3.5 py-2.5 text-sm font-medium text-terra">
+                {error}
+              </p>
+            )}
             <button
               type="button"
               onClick={send}
-              className="btn-press inline-flex h-13 w-full items-center justify-center gap-2.5 rounded-2xl bg-wa text-base font-semibold text-white hover:brightness-105"
+              className="btn-press shine group relative flex h-[3.6rem] w-full items-center justify-between gap-3 overflow-hidden rounded-2xl bg-wa pl-5 pr-2 text-white shadow-[0_18px_36px_-16px_rgba(18,140,72,0.95)] hover:brightness-110"
             >
-              <IconWhatsApp size={22} />
-              Enviar pedido por WhatsApp
+              <span className="flex items-center gap-3">
+                <IconWhatsApp size={24} />
+                <span className="text-left leading-tight">
+                  <span className="block text-[1.02rem] font-semibold">Continuar en WhatsApp</span>
+                  <span className="block text-xs text-white/80">
+                    {plural(total)}
+                    {zone ? ` · ${zone}` : ''}
+                    {freeZone ? ' · domicilio gratis' : ''}
+                  </span>
+                </span>
+              </span>
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15 transition-transform group-hover:translate-x-0.5">
+                <IconArrow size={20} />
+              </span>
             </button>
+            <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-bark">
+              <span className="inline-flex items-center gap-1">
+                <span className="text-yolk"><IconStar size={12} /></span>
+                <strong className="font-semibold text-ink">{ratingText(GOOGLE_RATING)}</strong> · {GOOGLE_COUNT} reseñas en Google
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <IconTruck size={14} className="text-terra" /> No pagas nada ahora
+              </span>
+            </p>
           </footer>
         )}
       </aside>
@@ -403,19 +561,46 @@ export function OrderDrawer() {
 }
 
 function Group({ title, line, list }: { title: string; line: Line; list: Product[] }) {
+  const { qty, clear } = useCart()
   return (
     <section>
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-terra">{title}</h3>
-      <ul className="space-y-3">
-        {list.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block font-semibold text-coal">{p.name}</span>
-              <span className="text-sm text-bark">{p.min ? `Mínimo ${p.min} cubetas` : 'Cubeta de 30 huevos'}</span>
-            </span>
-            <Stepper line={line} product={p} compact />
-          </li>
-        ))}
+      <h3 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-terra">
+        <span className="h-px w-5 bg-terra/40" aria-hidden="true" />
+        {title}
+      </h3>
+      <ul className="space-y-2.5">
+        {list.map((p) => {
+          const q = qty(line, p.id)
+          return (
+            <li key={p.id} className="flex gap-3 rounded-[1.4rem] bg-white/70 p-2.5 shadow-[0_10px_24px_-18px_rgba(26,21,16,0.5)] ring-1 ring-[rgb(201_160_92/0.25)]">
+              <span className="vitrine relative grid h-[5.2rem] w-[5.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl">
+                <img src={trayFor(p)} alt="" width={800} height={440} className="w-[94%] drop-shadow-[0_6px_6px_rgba(26,21,16,0.25)]" />
+                <span className="seal absolute bottom-1 right-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums">×{q}</span>
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col justify-between">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-display text-[1.05rem] font-semibold leading-tight text-ink">{p.name}</p>
+                    <p className="text-xs text-bark">
+                      {(q * 30).toLocaleString('es-CO')} huevos{p.min ? ` · mínimo ${p.min}` : ` · ${p.size.toLowerCase()}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => clear(line, p)}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-bark hover:bg-terra/10 hover:text-terra"
+                    aria-label={`Quitar ${p.name} del pedido`}
+                  >
+                    <IconClose size={15} />
+                  </button>
+                </div>
+                <div className="mt-1.5">
+                  <Stepper line={line} product={p} compact />
+                </div>
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

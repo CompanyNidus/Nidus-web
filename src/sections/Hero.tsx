@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import hero640 from '@/assets/img/huevos-azules-y-rojos-640.webp'
 import hero960 from '@/assets/img/huevos-azules-y-rojos-960.webp'
 import bg960 from '@/assets/img/fondo-cubetas-de-huevos-960.webp'
 import bg1280 from '@/assets/img/fondo-cubetas-de-huevos-1280.webp'
 import bgMobile from '@/assets/img/fondo-cubetas-de-huevos-movil-660.webp'
 import { Container } from '@/components/ui'
+import useOpenStatus from '@/components/useOpenStatus'
+import { TRAYS, TRAY_BLUE, trayFor } from '@/components/trays'
 import { RatingBadge } from '@/components/ReviewBits'
 import { plural, useCart } from '@/components/Cart'
-import { EggScale, IconArrow, IconCheck, IconMinus, IconPin, IconPlus, IconTruck, IconWhatsApp } from '@/components/Icons'
+import { EggScale, IconArrow, IconBag, IconClock, IconMinus, IconPin, IconPlus, IconTruck, IconWhatsApp } from '@/components/Icons'
 import { RETAIL, SITE, WA_GENERAL, ZONES, waLink } from '@/site'
 
 export default function Hero() {
@@ -132,12 +134,50 @@ export default function Hero() {
   )
 }
 
+/** Cubetas reales que se apilan según la cantidad elegida. */
+
+function TrayStack({ n, img }: { n: number; img: string }) {
+  const layers = Math.min(n, 5)
+  const step = 0.12 // cada cubeta asoma un 12 % de su alto
+  const fit = 1 / (1 + step * (layers - 1))
+  return (
+    <div
+      className="absolute inset-x-0 bottom-[11%] mx-auto aspect-[800/440] w-[64%] max-w-[310px] transition-transform duration-500 ease-out sm:w-[60%]"
+      style={{ transform: `scale(${fit})`, transformOrigin: '50% 100%' }}
+      aria-hidden="true"
+    >
+      <div key={img} className="tray-swap absolute inset-0">
+      <span className="absolute -bottom-[7%] left-1/2 h-[16%] w-[92%] -translate-x-1/2 rounded-[50%] bg-coal/30 blur-md" />
+      {Array.from({ length: layers }, (_, i) => (
+        <div key={i} className="absolute inset-0" style={{ transform: `translateY(${-i * step * 100}%)`, zIndex: i }}>
+          <img
+            src={img}
+            alt=""
+            width={800}
+            height={440}
+            draggable={false}
+            className={`h-full w-full select-none drop-shadow-[0_10px_12px_rgba(26,21,16,0.28)] ${i > 0 && i === layers - 1 ? 'tray-drop' : ''}`}
+          />
+        </div>
+      ))}
+      </div>
+    </div>
+  )
+}
+
 function QuickOrder() {
   const { add, setZone } = useCart()
   const [pid, setPid] = useState('aa')
   const [n, setN] = useState(1)
   const [zone, setZ] = useState(ZONES.free[0])
+  const status = useOpenStatus()
   const p = RETAIL.find((x) => x.id === pid)!
+
+  // Precarga las otras cubetas para que el cambio de tamaño sea instantáneo.
+  useEffect(() => {
+    const t = setTimeout(() => [...Object.values(TRAYS), TRAY_BLUE].forEach((src) => (new Image().src = src)), 1200)
+    return () => clearTimeout(t)
+  }, [])
 
   const send = () =>
     window.open(
@@ -148,127 +188,194 @@ function QuickOrder() {
       'noopener',
     )
 
+  const label = 'text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-bark'
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
         send()
       }}
-      className="flex h-full flex-col rounded-[2rem] border border-terra/15 bg-cream-lt p-6 shadow-[0_30px_60px_-40px_rgba(139,46,26,0.55)] sm:p-8"
+      className="luxe-card relative flex h-full flex-col overflow-hidden rounded-[2rem] bg-cream-lt"
       aria-labelledby="pedido-rapido"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="pedido-rapido" className="whitespace-nowrap font-display text-[1.7rem] font-semibold leading-none text-ink">
-          Pide aquí
-        </h2>
-        <span className="inline-flex items-center gap-2 rounded-full bg-wa/10 px-3 py-1 text-xs font-semibold text-wa">
-          <span className="live-dot" /> <span className="sm:hidden">Por WhatsApp</span><span className="hidden sm:inline">Pedidos por WhatsApp</span>
-        </span>
-      </div>
-
-      <fieldset className="mt-6">
-        <legend className="text-sm font-semibold text-ink">1. ¿Qué huevo quieres?</legend>
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
-          {RETAIL.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={pid === x.id}
-              onClick={() => setPid(x.id)}
-              className={`btn-press flex flex-col items-center rounded-2xl border px-2 pb-2 pt-1 transition-colors ${
-                pid === x.id ? 'border-terra bg-terra/[0.07]' : 'border-terra/12 hover:border-terra/40'
+      {/* Vitrina */}
+      <div className="vitrine relative h-[200px] shrink-0 overflow-hidden sm:h-[240px]">
+        <div className="absolute inset-x-4 top-4 z-10 flex items-start justify-between gap-2 sm:inset-x-5 sm:top-5">
+          <div className="min-w-0">
+            <h2
+              id="pedido-rapido"
+              className="font-display text-[1.55rem] font-semibold leading-none tracking-[-0.02em] text-ink sm:text-[1.8rem]"
+            >
+              Pide aquí
+            </h2>
+            <p key={p.id} className="fade-swap mt-1.5 truncate text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-bark">
+              Cubeta de 30 · <span className="hidden sm:inline">{p.short === 'Azul' ? 'Campesino ' : 'Huevo '}</span>{p.short === 'Azul' ? 'azul' : p.short}
+            </p>
+          </div>
+          {status ? (
+            <span
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ring-1 backdrop-blur ${
+                status.open ? 'bg-wa/10 text-wa ring-wa/20' : 'bg-cream-lt/70 text-bark ring-ink/10'
               }`}
             >
-              <span className="h-10 w-10">
-                <EggScale rank={x.sizeRank} shell={x.shell} />
-              </span>
-              <span className={`text-sm font-semibold ${pid === x.id ? 'text-terra' : 'text-ink'}`}>{x.short}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="mt-5 grid grid-cols-2 gap-4">
-        <fieldset>
-          <legend className="text-sm font-semibold text-ink">2. ¿Cuántas cubetas?</legend>
-          <div className="mt-2.5 flex h-12 items-center justify-between rounded-full border border-terra/20">
-            <button
-              type="button"
-              onClick={() => setN((v) => Math.max(1, v - 1))}
-              className="btn-press grid h-full w-11 place-items-center rounded-full text-terra hover:bg-terra/10"
-              aria-label="Una cubeta menos"
-            >
-              <IconMinus size={18} />
-            </button>
-            <span className="text-lg font-semibold tabular-nums text-coal" aria-live="polite">
-              {n}
+              {status.open ? <span className="live-dot" /> : <IconClock size={13} />}
+              <span className="sm:hidden">{status.short}</span>
+              <span className="hidden sm:inline">{status.text}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setN((v) => v + 1)}
-              className="btn-press grid h-full w-11 place-items-center rounded-full text-terra hover:bg-terra/10"
-              aria-label="Una cubeta más"
-            >
-              <IconPlus size={18} />
-            </button>
-          </div>
-          <p className="mt-1.5 text-center text-xs tabular-nums text-bark">{n * 30} huevos</p>
-        </fieldset>
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-wa/10 px-2.5 py-1 text-[0.7rem] font-semibold text-wa ring-1 ring-wa/20">
+              <span className="live-dot" /> Por WhatsApp
+            </span>
+          )}
+        </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold text-ink">3. ¿Dónde?</legend>
-          <div className="mt-2.5 grid h-12 grid-cols-2 rounded-full bg-cream p-1">
-            {ZONES.free.map((z) => (
-              <button
-                key={z}
-                type="button"
-                aria-pressed={zone === z}
-                onClick={() => setZ(z)}
-                className={`rounded-full text-sm font-semibold transition-all ${
-                  zone === z ? 'bg-ink text-cream-lt shadow' : 'text-ink/70 hover:text-ink'
-                }`}
-              >
-                {z}
-              </button>
+        <TrayStack n={n} img={trayFor(p)} />
+
+        {/* Medidor de tamaño: se ve el huevo crecer en la cubeta */}
+        <div className="absolute bottom-3 left-4 z-10 sm:bottom-4 sm:left-5" aria-hidden="true">
+          <div className="flex h-6 items-end gap-[3px] pl-1">
+            {[1, 2, 3, 4, 5].map((r) => (
+              <span
+                key={r}
+                className={`w-[5px] rounded-full transition-all duration-500 ${r <= p.sizeRank ? 'bg-terra' : 'bg-terra/15'}`}
+                style={{ height: 6 + r * 3.6 }}
+              />
             ))}
           </div>
-          <p className="mt-1.5 text-center text-xs text-bark">Domicilio gratis</p>
-        </fieldset>
+          <p key={p.id} className="fade-swap mt-1 rounded-full bg-cream/85 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-bark shadow-sm backdrop-blur-sm">
+            {p.size}
+          </p>
+        </div>
+
+        <div key={n} className="seal bump absolute bottom-3 right-3 z-10 grid h-[3.2rem] w-[3.2rem] place-items-center rounded-full text-center sm:bottom-4 sm:right-5 sm:h-16 sm:w-16">
+          <span className="leading-none">
+            <span className="block font-display text-lg font-semibold sm:text-2xl">×{n}</span>
+            <span className="text-[0.55rem] font-semibold uppercase tracking-wider opacity-80 sm:text-[0.6rem]">{n * 30} und</span>
+          </span>
+        </div>
       </div>
 
-      <ul className="mt-7 hidden gap-2.5 border-t border-terra/10 pt-6 text-sm text-ink lg:grid">
-        {['Domicilio gratis hasta tu puerta', 'Sin pedido mínimo: desde 1 cubeta', 'Te confirmamos el precio del día antes de despachar'].map((t) => (
-          <li key={t} className="flex items-center gap-2.5">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-terra/10 text-terra">
-              <IconCheck size={12} />
-            </span>
-            {t}
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-1 flex-col p-4 pt-4 sm:p-6">
+        <fieldset>
+          <legend className={label}>1 · Elige tu huevo</legend>
+          <div className="mt-2 grid grid-cols-6 gap-1.5">
+            {RETAIL.map((x) => {
+              const on = pid === x.id
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={x.name}
+                  onClick={() => setPid(x.id)}
+                  className={`btn-press group flex min-w-0 flex-col items-center rounded-xl pb-1.5 pt-1 transition-all ${
+                    on ? 'bg-ink text-cream-lt shadow-[0_8px_18px_-10px_rgba(26,21,16,0.6)]' : 'bg-cream text-ink hover:bg-cream-dk'
+                  }`}
+                >
+                  <span className="egg-hover h-9 w-9 sm:h-10 sm:w-10">
+                    <EggScale rank={x.sizeRank} shell={x.shell} />
+                  </span>
+                  <span className="max-w-full truncate px-0.5 text-[0.72rem] font-semibold sm:text-xs">{x.short}</span>
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
 
-      <div className="mt-auto pt-6">
-        <button
-          type="submit"
-          className="btn-press shine relative inline-flex h-14 w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-wa text-[1.05rem] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,140,72,0.7)] hover:brightness-105"
-        >
-          <IconWhatsApp size={22} />
-          Pedir {plural(n)} de {p.short}
-        </button>
-        <div className="mt-3 flex items-center justify-between text-sm">
+        <div className="mt-4 grid grid-cols-[auto_1fr] gap-3">
+          <fieldset>
+            <legend className={label}>2 · Cubetas</legend>
+            <div className="mt-2 flex h-11 items-center rounded-full bg-cream ring-1 ring-terra/10">
+              <button
+                type="button"
+                onClick={() => setN((v) => Math.max(1, v - 1))}
+                className="btn-press grid h-full w-10 place-items-center rounded-full text-terra hover:bg-terra/10 disabled:opacity-30"
+                disabled={n === 1}
+                aria-label="Una cubeta menos"
+              >
+                <IconMinus size={17} />
+              </button>
+              <span className="w-8 text-center text-lg font-semibold tabular-nums text-coal" aria-live="polite">
+                {n}
+              </span>
+              <button
+                type="button"
+                onClick={() => setN((v) => Math.min(99, v + 1))}
+                className="btn-press grid h-full w-10 place-items-center rounded-full text-terra hover:bg-terra/10"
+                aria-label="Una cubeta más"
+              >
+                <IconPlus size={17} />
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset className="min-w-0">
+            <legend className={label}>3 · Entrega en</legend>
+            <div className="mt-2 grid h-11 grid-cols-2 rounded-full bg-cream p-1 ring-1 ring-terra/10">
+              {ZONES.free.map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  aria-pressed={zone === z}
+                  onClick={() => setZ(z)}
+                  className={`min-w-0 truncate rounded-full px-1 text-sm font-semibold transition-all ${
+                    zone === z ? 'bg-ink text-cream-lt shadow' : 'text-ink/65 hover:text-ink'
+                  }`}
+                >
+                  {z}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        {/* Resumen tipo recibo */}
+        <div className="receipt mt-4 rounded-2xl px-4 py-3 text-sm">
+          <p className={`${label} mb-2 flex items-center gap-2`}>
+            <IconBag size={13} /> Tu pedido
+          </p>
+          <dl className="grid gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="min-w-0 truncate text-ink">
+                {n} × {p.name}
+              </dt>
+              <dd className="shrink-0 font-semibold tabular-nums text-coal">{n * 30} huevos</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-ink">Domicilio a {zone}</dt>
+              <dd className="shrink-0 font-semibold text-wa">Gratis</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-terra/20 pt-1.5">
+              <dt className="text-ink">Precio</dt>
+              <dd className="shrink-0 text-right text-bark">Del día, por WhatsApp</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="mt-auto pt-4">
           <button
-            type="button"
-            onClick={() => {
-              add('detal', p, n)
-              setZone(zone)
-            }}
-            className="font-semibold text-terra underline-offset-4 hover:underline"
+            type="submit"
+            className="btn-press shine relative inline-flex h-14 w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-wa text-[1.05rem] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,140,72,0.7)] hover:brightness-105"
           >
-            + Agregar al pedido
+            <IconWhatsApp size={22} />
+            Pedir {plural(n)} de {p.shell === 'blue' ? 'huevo azul' : p.short}
           </button>
-          <a href="#mayoristas" className="text-bark underline-offset-4 hover:text-terra hover:underline">
-            ¿Al por mayor?
-          </a>
+          <div className="mt-3 flex items-center justify-between text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                add('detal', p, n)
+                setZone(zone)
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-terra underline-offset-4 hover:underline"
+            >
+              <IconPlus size={15} /> Agregar al carrito
+            </button>
+            <a href="#mayoristas" className="text-bark underline-offset-4 hover:text-terra hover:underline">
+              ¿Al por mayor?
+            </a>
+          </div>
         </div>
       </div>
     </form>

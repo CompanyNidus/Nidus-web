@@ -201,6 +201,13 @@ body::before {
 }
 .fade-swap { animation: fade-swap 0.45s ease-out both; }
 
+/* Cambio de cubeta al elegir tamaño: aparece con un leve crecimiento */
+@keyframes tray-swap {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.tray-swap { animation: tray-swap 0.4s ease-out both; transform-origin: 50% 100%; }
+
 /* Contador del carrito */
 @keyframes bump {
   0% { transform: scale(0.6); }
@@ -303,6 +310,58 @@ body::before {
   }
 }
 
+/* ── Tienda: pedido rápido ─────────────────────────────────────────────── */
+
+/* Tarjeta con filo dorado y sombra profunda */
+.luxe-card {
+  box-shadow:
+    0 0 0 1px rgb(201 160 92 / 0.35),
+    0 1px 0 0 rgb(255 255 255 / 0.9) inset,
+    0 40px 70px -45px rgb(139 46 26 / 0.65),
+    0 18px 30px -24px rgb(26 21 16 / 0.35);
+}
+
+/* Vitrina: luz cenital cálida sobre un pedestal */
+.vitrine {
+  background:
+    radial-gradient(60% 80% at 50% -10%, rgb(255 255 255 / 0.95), transparent 70%),
+    radial-gradient(70% 40% at 50% 92%, rgb(255 244 226 / 0.95), transparent 70%),
+    linear-gradient(180deg, #f6eee2 0%, #ead9c2 100%);
+}
+.vitrine::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(201 160 92 / 0.55), transparent);
+}
+
+/* Sello dorado con la cantidad */
+.seal {
+  color: #3b2606;
+  background:
+    radial-gradient(circle at 30% 25%, #fff3d6 0%, transparent 45%),
+    conic-gradient(from 210deg, #f6d48f, #d4890a, #f2b65a, #b8740a, #f6d48f);
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.65),
+    0 10px 22px -8px rgb(139 80 10 / 0.6);
+}
+
+/* Recibo con borde perforado */
+.receipt {
+  background:
+    radial-gradient(circle at 0 50%, transparent 7px, var(--color-cream) 7.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 7px, var(--color-cream) 7.5px) right / 51% 100% no-repeat;
+}
+
+/* Cada cubeta nueva cae suavemente sobre la anterior */
+@keyframes tray-drop {
+  0% { transform: translateY(-38%); opacity: 0; }
+  60% { transform: translateY(3%); opacity: 1; }
+  100% { transform: none; }
+}
+.tray-drop { animation: tray-drop 0.55s cubic-bezier(0.3, 0.9, 0.35, 1.15) both; }
+
 /* ── Reseñas ────────────────────────────────────────────────────────────── */
 
 @keyframes star-in {
@@ -348,8 +407,71 @@ body::before {
 }
 @keyframes spin-a { to { --a: 360deg; } }
 
-/* Preguntas frecuentes */
+/* Preguntas frecuentes: se abren con una transición suave donde el navegador lo permite */
 .faq summary::-webkit-details-marker { display: none; }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  .faq::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 0.45s allow-discrete;
+  }
+  .faq[open]::details-content { block-size: auto; }
+}
+
+/* ── Acabados de lujo compartidos ──────────────────────────────────────── */
+
+/* Filo dorado horizontal */
+.gold-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(201 160 92 / 0.65), transparent);
+}
+
+/* Tarjeta de vidrio oscuro con filo dorado */
+.luxe-dark {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
+  box-shadow:
+    inset 0 0 0 1px rgb(242 182 90 / 0.16),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+    0 30px 60px -40px rgb(0 0 0 / 0.7);
+}
+
+/* Filo dorado fino para tarjetas claras u oscuras con foto */
+.gold-ring { box-shadow: inset 0 0 0 1px rgb(201 160 92 / 0.35); }
+
+/* Panel oscuro del mapa: luces cálidas sobre carbón */
+.map-dark {
+  background:
+    radial-gradient(55% 60% at 28% 62%, rgb(139 46 26 / 0.55), transparent 70%),
+    radial-gradient(45% 50% at 85% 20%, rgb(212 137 10 / 0.16), transparent 70%),
+    linear-gradient(180deg, #221b15 0%, #1a1510 100%);
+}
+
+/* Vitrina oscura: foco de luz sobre la cubeta */
+.vitrine-dark {
+  background: radial-gradient(75% 75% at 50% 15%, rgb(255 236 200 / 0.16), transparent 70%);
+}
+
+/* Número romano/ordinal en dorado con contorno */
+.num-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(242 182 90 / 0.7);
+}
+
+/* Nombre gigante del pie de página */
+.wordmark {
+  background: linear-gradient(180deg, rgb(242 182 90 / 0.22), rgb(242 182 90 / 0.02) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Elemento resaltado al elegir zona en el mapa */
+.pin-pop { transform-box: fill-box; transform-origin: center; animation: pin-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes pin-pop {
+  0% { transform: scale(0.4); }
+  100% { transform: scale(1); }
+}
 
 /* Aparición al hacer scroll (solo si hay JavaScript) */
 .js [data-reveal] {

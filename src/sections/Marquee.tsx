@@ -1,3 +1,4 @@
+import { EGG_IMG } from '@/components/Icons'
 import { ZONES } from '@/site'
 
 const ITEMS = [
@@ -14,21 +15,32 @@ const ITEMS = [
 function Row({ hidden = false }: { hidden?: boolean }) {
   return (
     <ul className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={hidden || undefined}>
-      {ITEMS.map((t) => (
+      {ITEMS.map((t, i) => (
         <li key={t} className="flex items-center gap-8 whitespace-nowrap font-display text-xl font-medium sm:text-2xl">
-          {t}
-          <svg viewBox="0 0 20 24" className="h-5 w-4 text-yolk" aria-hidden="true">
-            <path d="M10 1C5 1 1 9 1 14.5 1 19.5 5 23 10 23s9-3.5 9-8.5C19 9 15 1 10 1z" fill="currentColor" />
-          </svg>
+          <span className={i % 2 ? 'italic text-yolk-lt' : ''}>{t}</span>
+          <img
+            src={i % 4 === 3 ? EGG_IMG.blue : EGG_IMG.red}
+            alt=""
+            width={16}
+            height={20}
+            loading="lazy"
+            decoding="async"
+            className="h-6 w-auto -rotate-12 select-none drop-shadow-[0_3px_4px_rgba(0,0,0,0.4)]"
+          />
         </li>
       ))}
     </ul>
   )
 }
 
+// Cinta de beneficios en movimiento, con filos dorados.
 export default function Marquee() {
   return (
-    <div className="relative z-10 my-6 -rotate-[1.4deg] overflow-hidden bg-ink py-4 text-cream-lt sm:my-10">
+    <div className="relative z-10 my-6 overflow-hidden bg-coal py-4 text-cream-lt sm:my-10 sm:py-5">
+      <div aria-hidden="true" className="gold-line absolute inset-x-0 top-0" />
+      <div aria-hidden="true" className="gold-line absolute inset-x-0 bottom-0" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-coal to-transparent sm:w-32" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-coal to-transparent sm:w-32" />
       <div className="marquee flex w-max">
         <Row />
         <Row hidden />

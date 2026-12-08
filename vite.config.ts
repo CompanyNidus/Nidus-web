@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      // Las fotos (huevos recortados) se repiten muchas veces en la página:
+      // mejor un archivo en caché que copiarlas en el HTML en cada uso.
+      assetsInlineLimit: (file: string) => (/\.(webp|jpe?g|png)$/i.test(file) ? false : undefined),
     },
     plugins: [
       react(),

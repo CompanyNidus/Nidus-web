@@ -1,5 +1,7 @@
 // Íconos propios con un solo grosor de trazo para que todo se vea consistente.
 import type { SVGProps } from 'react'
+import huevoRojo from '@/assets/img/huevo-rojo.webp'
+import huevoAzul from '@/assets/img/huevo-azul.webp'
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 
@@ -158,40 +160,40 @@ export const IconChevron = ({ dir = 'right', ...p }: P & { dir?: 'left' | 'right
   </Base>
 )
 
-const SHELL = {
-  red: { fill: '#D9A27E', shade: '#C4835C' },
-  blue: { fill: '#B9D4D2', shade: '#93B7B5' },
-}
+// Huevos reales recortados de fotos (scripts/cutouts.mjs).
+export const EGG_IMG = { red: huevoRojo, blue: huevoAzul }
 
-function EggPaths({ shell = 'red' }: { shell?: 'red' | 'blue' }) {
-  const c = SHELL[shell]
-  return (
-    <>
-      <path d="M60 18c-21 0-36 33-36 55 0 20 16 33 36 33s36-13 36-33c0-22-15-55-36-55z" fill={c.fill} />
-      <path d="M60 106c-20 0-36-13-36-33 0-3 .3-6 .9-9 2 18 16 30 35 30s33-12 35-30c.6 3 .9 6 .9 9 0 20-16 33-36 33z" fill={c.shade} opacity="0.55" />
-      <ellipse cx="47" cy="45" rx="7" ry="12" fill="#fff" opacity="0.35" transform="rotate(18 47 45)" />
-    </>
-  )
-}
-
-// Huevo dibujado a escala: muestra el tamaño relativo (B → Jumbo).
+// Huevo real a escala: muestra el tamaño relativo (B → Jumbo).
 export function EggScale({ rank, shell = 'red' }: { rank: 1 | 2 | 3 | 4 | 5; shell?: 'red' | 'blue' }) {
-  const s = 0.5 + rank * 0.12
+  const s = 0.48 + rank * 0.104
   return (
-    <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
-      <ellipse cx="60" cy="106" rx={30 * s} ry="5" fill="#1A1510" opacity="0.08" />
-      <g transform={`translate(60 104) scale(${s}) translate(-60 -104)`}>
-        <EggPaths shell={shell} />
-      </g>
-    </svg>
+    <span className="relative flex h-full w-full items-end justify-center" aria-hidden="true">
+      <span
+        className="absolute bottom-[3%] left-1/2 h-[9%] -translate-x-1/2 rounded-[50%] bg-coal/25 blur-[2px]"
+        style={{ width: `${s * 58}%` }}
+      />
+      <img
+        src={EGG_IMG[shell]}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className="relative mb-[5%] w-auto max-w-none select-none"
+        style={{ height: `${s * 92}%` }}
+      />
+    </span>
   )
 }
 
-// Huevo a tamaño completo (se escala por CSS para animarlo).
+// Huevo real a tamaño completo (se escala por CSS para animarlo).
 export function EggShape({ shell = 'red', className = '' }: { shell?: 'red' | 'blue'; className?: string }) {
   return (
-    <svg viewBox="16 12 88 100" className={className} aria-hidden="true">
-      <EggPaths shell={shell} />
-    </svg>
+    <img
+      src={EGG_IMG[shell]}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      decoding="async"
+      className={`select-none object-contain ${className}`}
+    />
   )
 }

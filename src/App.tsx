@@ -1,18 +1,20 @@
-import { CartBar, CartProvider, OrderDrawer } from '@/components/Cart'
-import { useRevealOnScroll } from '@/components/ui'
+import { CartBar, CartProvider, CartToast, OrderDrawer } from '@/components/Cart'
+import { useRevealOnScroll, useSpotlight } from '@/components/ui'
 import Header from '@/sections/Header'
 import Hero from '@/sections/Hero'
+import Marquee from '@/sections/Marquee'
 import Products from '@/sections/Products'
-import HowToOrder from '@/sections/HowToOrder'
-import Wholesale from '@/sections/Wholesale'
 import Coverage from '@/sections/Coverage'
+import Wholesale from '@/sections/Wholesale'
 import About from '@/sections/About'
 import Reviews from '@/sections/Reviews'
 import Faq from '@/sections/Faq'
 import Footer, { FinalCta } from '@/sections/Footer'
 
+// Orden pensado para vender: pedir primero, prueba social, luego confianza y detalles.
 export default function App() {
   useRevealOnScroll()
+  useSpotlight()
 
   return (
     <CartProvider>
@@ -22,16 +24,17 @@ export default function App() {
       <Header />
       <main id="contenido">
         <Hero />
+        <Marquee />
         <Products />
-        <HowToOrder />
-        <Wholesale />
-        <Coverage />
-        <About />
         <Reviews />
+        <Coverage />
+        <Wholesale />
+        <About />
         <Faq />
         <FinalCta />
       </main>
       <Footer />
+      <CartToast />
       <CartBar />
       <OrderDrawer />
     </CartProvider>

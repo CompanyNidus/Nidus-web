@@ -19,24 +19,26 @@ export const SITE = {
 
   // Ubicación. streetAddress vacío = no se muestra dirección exacta.
   address: {
-    streetAddress: '',
+    streetAddress: 'Cra. 14c Este #19-83',
     neighborhood: '',
     locality: 'Mosquera',
     region: 'Cundinamarca',
     regionCode: 'CO-CUN',
     country: 'CO',
   },
-  // Coordenadas del local (opcional). Se sacan de Google Maps: clic derecho sobre el punto.
-  geo: null as null | { lat: number; lng: number },
+  // Coordenadas del local (de la ficha de Google Maps).
+  geo: { lat: 4.7023648, lng: -74.2125327 } as null | { lat: number; lng: number },
 
   // Horario de atención. Días: Mo Tu We Th Fr Sa Su. Vacío = no se muestra.
-  // ej.: [{ days: ['Mo','Tu','We','Th','Fr','Sa'], opens: '06:00', closes: '18:00' }]
-  hours: [] as { days: string[]; opens: string; closes: string }[],
-  hoursText: '', // ej.: 'Lunes a sábado, 6:00 a. m. – 6:00 p. m.'
+  hours: [
+    { days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], opens: '10:00', closes: '20:00' },
+  ] as { days: string[]; opens: string; closes: string }[],
+  hoursText: 'Todos los días, 10:00 a. m. – 8:00 p. m.',
 
-  // Google Business Profile
-  googleMapsUrl: '', // enlace de la ficha en Google Maps
-  googleReviewUrl: '', // enlace "Escribir una reseña" de la ficha
+  // Google Business Profile (ficha "Nidus · Proveedor de huevos")
+  googlePlaceId: 'ChIJ2YZe06ydP44RXeQ0MOVls44',
+  googleMapsUrl: 'https://maps.google.com/?cid=10282674409247663197',
+  googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ2YZe06ydP44RXeQ0MOVls44',
 
   // Redes sociales (opcional)
   instagram: '',
@@ -58,6 +60,7 @@ export type Product = {
   id: string
   name: string
   size: string
+  short?: string // etiqueta corta para botones (AA, Jumbo…)
   sizeRank: EggSize
   desc: string
   badge?: string
@@ -66,17 +69,17 @@ export type Product = {
 }
 
 export const RETAIL: Product[] = [
-  { id: 'aa', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, badge: 'Más pedido',
+  { id: 'aa', short: 'AA', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, badge: 'Más pedido',
     desc: 'Huevo de primera, ideal para el desayuno y la cocina de todos los días.' },
-  { id: 'a', name: 'Huevo A', size: 'Mediano', sizeRank: 2,
+  { id: 'a', short: 'A', name: 'Huevo A', size: 'Mediano', sizeRank: 2,
     desc: 'El tamaño de siempre, rinde para toda la familia sin desperdicio.' },
-  { id: 'b', name: 'Huevo B', size: 'Pequeño', sizeRank: 1, badge: 'Económico',
+  { id: 'b', short: 'B', name: 'Huevo B', size: 'Pequeño', sizeRank: 1, badge: 'Económico',
     desc: 'La opción más económica para el consumo diario.' },
-  { id: 'ex', name: 'Huevo Extra (EX)', size: 'Grande', sizeRank: 4,
+  { id: 'ex', short: 'EX', name: 'Huevo Extra (EX)', size: 'Grande', sizeRank: 4,
     desc: 'Un huevo grande en cada plato. Rinde más en preparaciones.' },
-  { id: 'jumbo', name: 'Huevo Jumbo', size: 'Extragrande', sizeRank: 5,
+  { id: 'jumbo', short: 'Jumbo', name: 'Huevo Jumbo', size: 'Extragrande', sizeRank: 5,
     desc: 'Nuestros huevos más grandes, con más contenido por unidad.' },
-  { id: 'azul', name: 'Huevo campesino azul', size: 'Grande', sizeRank: 4, shell: 'blue', badge: 'Especial',
+  { id: 'azul', short: 'Azul', name: 'Huevo campesino azul', size: 'Grande', sizeRank: 4, shell: 'blue', badge: 'Especial',
     desc: 'Huevos de cáscara azul, para un desayuno diferente.' },
 ]
 
@@ -96,9 +99,8 @@ export const WHOLESALE: Product[] = [
 ]
 
 // ─── Reseñas reales de Google ────────────────────────────────────────────────
-// Copia aquí reseñas reales de la ficha de Google (nombre como aparece, estrellas y texto).
-// Si la lista está vacía, la sección muestra solo el botón para ver/dejar reseñas en Google.
-export const REVIEWS: { author: string; rating: number; text: string; when?: string }[] = []
+// Se actualizan solas: scripts/fetch-reviews.mjs las descarga de la ficha de Google
+// (Places API) en cada publicación y una vez al día, y las guarda en src/data/reviews.json.
 
 // ─── Preguntas frecuentes (también ayudan a Google y a los asistentes de IA) ──
 

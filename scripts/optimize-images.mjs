@@ -16,6 +16,15 @@ const photos = [
   { in: 'WhatsApp_Image_2026-08-11_at_4.24.10_PM.jpeg', out: 'bodega-nidus-mosquera', widths: [720, 1152] },
   { in: 'WhatsApp_Image_2026-08-11_at_4.23.59_PM__1_.jpeg', out: 'bodega-pedidos-mayoristas', widths: [720] },
   { in: 'WhatsApp_Image_2026-08-11_at_4.23.59_PM.jpeg', out: 'cuarto-de-almacenamiento', widths: [720] },
+  // Fondos (recortes): van detrás de texto con un velo, así que pesan poco.
+  { in: 'WhatsApp_Image_2026-08-11_at_4.24.00_PM.jpeg', out: 'fondo-cubetas-de-huevos', widths: [960, 1280], q: 55,
+    crop: { left: 0, top: 330, width: 1280, height: 630 } },
+  { in: 'WhatsApp_Image_2026-08-11_at_4.24.00_PM.jpeg', out: 'fondo-cubetas-de-huevos-movil', widths: [660], q: 55,
+    crop: { left: 300, top: 300, width: 660, height: 660 } },
+  { in: 'WhatsApp_Image_2026-08-11_at_4.24.00_PM.jpeg', out: 'fondo-bodega-mayoristas', widths: [1160], q: 50,
+    crop: { left: 120, top: 130, width: 1160, height: 430 } },
+  { in: 'WhatsApp_Image_2026-08-11_at_4.24.05_PM.jpeg', out: 'fondo-huevos-campesinos', widths: [946], q: 55,
+    crop: { left: 0, top: 520, width: 946, height: 760 } },
 ]
 
 await mkdir(outDir, { recursive: true })
@@ -23,7 +32,9 @@ await mkdir(outDir, { recursive: true })
 for (const p of photos) {
   for (const w of p.widths) {
     const file = path.join(outDir, `${p.out}-${w}.webp`)
-    await sharp(src(p.in)).resize({ width: w, withoutEnlargement: true }).webp({ quality: 60, effort: 6 }).toFile(file)
+    let img = sharp(src(p.in))
+    if (p.crop) img = img.extract(p.crop)
+    await img.resize({ width: w, withoutEnlargement: true }).webp({ quality: p.q ?? 60, effort: 6 }).toFile(file)
     console.log('✓', path.relative(root, file))
   }
 }

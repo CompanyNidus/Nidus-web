@@ -1,17 +1,39 @@
+import bodega from '@/assets/img/bodega-nidus-mosquera-1152.webp'
 import Logo from '@/components/Brand'
 import { Container } from '@/components/ui'
-import { IconClock, IconPhone, IconPin, IconWhatsApp } from '@/components/Icons'
+import { EggShape, IconClock, IconPhone, IconPin, IconWhatsApp } from '@/components/Icons'
 import { SITE, WA_GENERAL, ZONES } from '@/site'
 
 export function FinalCta() {
   return (
-    <section aria-labelledby="cta-titulo" className="relative overflow-hidden bg-terra py-20 text-cream-lt sm:py-24">
+    <section aria-labelledby="cta-titulo" className="pb-16 sm:pb-24">
+      <Container>
+      <div className="relative isolate overflow-hidden rounded-[2.4rem] bg-terra px-7 py-14 text-cream-lt sm:px-12 sm:py-20" data-reveal>
+      {/* Foto real de la bodega teñida con el color de la marca */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-terra">
+        <img
+          src={bodega}
+          alt=""
+          width={1152}
+          height={822}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover opacity-45 mix-blend-multiply grayscale-[30%]"
+        />
+        <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(139_46_26/0.92)_0%,rgb(139_46_26/0.7)_55%,rgb(139_46_26/0.35)_100%)]" />
+      </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-24 h-[480px] w-[480px] rounded-full bg-[radial-gradient(closest-side,rgba(212,137,10,0.35),transparent)]"
+        className="pointer-events-none absolute -bottom-40 -right-24 h-[480px] w-[480px] rounded-full bg-[radial-gradient(closest-side,rgba(212,137,10,0.4),transparent)]"
       />
-      <Container className="relative flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl" data-reveal>
+      {/* Huevos flotando */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden md:block">
+        <EggShape className="float-slow absolute right-[22%] top-8 h-16 w-16 rotate-12 opacity-90" />
+        <EggShape shell="blue" className="float-slow absolute right-[8%] top-[30%] h-24 w-24 -rotate-12 [animation-delay:-2s]" />
+        <EggShape className="float-slow absolute right-[30%] bottom-6 h-12 w-12 rotate-[25deg] opacity-80 [animation-delay:-4s]" />
+      </div>
+      <div className="relative flex flex-col items-start gap-8">
+        <div className="max-w-2xl">
           <h2 id="cta-titulo" className="font-display text-[clamp(2.2rem,5vw,3.8rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-balance">
             ¿Se acabaron los huevos? Te los llevamos.
           </h2>
@@ -19,7 +41,7 @@ export function FinalCta() {
             Domicilio gratis en {ZONES.free.join(' y ')}. Escríbenos y te confirmamos tu pedido.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row" data-reveal>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a
             href={WA_GENERAL}
             target="_blank"
@@ -35,6 +57,8 @@ export function FinalCta() {
             <IconPhone size={20} /> Llamar
           </a>
         </div>
+      </div>
+      </div>
       </Container>
     </section>
   )

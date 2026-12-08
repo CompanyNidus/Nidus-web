@@ -27,6 +27,22 @@ export function H2({ id, children, light = false, className = '' }: { id?: strin
   )
 }
 
+// Luz suave que sigue al cursor sobre los bloques con la clase .spot
+export function useSpotlight() {
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover)').matches) return
+    const on = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.('.spot') as HTMLElement | null
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      el.style.setProperty('--my', `${e.clientY - r.top}px`)
+    }
+    document.addEventListener('pointermove', on, { passive: true })
+    return () => document.removeEventListener('pointermove', on)
+  }, [])
+}
+
 // Anima la entrada de los elementos con data-reveal al hacer scroll.
 // Sin JavaScript todo se ve normal (la clase .js se agrega en index.html).
 export function useRevealOnScroll() {

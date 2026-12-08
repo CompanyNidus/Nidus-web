@@ -7,8 +7,8 @@ import { SITE, WA_GENERAL, ZONES } from '@/site'
 
 const NAV = [
   { href: '#productos', label: 'Huevos' },
-  { href: '#mayoristas', label: 'Mayoristas' },
   { href: '#cobertura', label: 'Domicilios' },
+  { href: '#mayoristas', label: 'Mayoristas' },
   { href: '#nosotros', label: 'Nosotros' },
   { href: '#preguntas', label: 'Preguntas' },
 ]
@@ -78,7 +78,7 @@ export default function Header() {
             >
               <IconBag size={22} />
               {count > 0 && (
-                <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-terra px-1 text-[0.68rem] font-bold text-cream-lt">
+                <span key={count} className="bump absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-terra px-1 text-[0.68rem] font-bold text-cream-lt">
                   {count}
                 </span>
               )}

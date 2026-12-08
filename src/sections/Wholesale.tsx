@@ -1,77 +1,74 @@
 import { useState } from 'react'
-import bodega720 from '@/assets/img/bodega-nidus-mosquera-720.webp'
-import bodega1152 from '@/assets/img/bodega-nidus-mosquera-1152.webp'
+import fondo from '@/assets/img/fondo-bodega-mayoristas-1160.webp'
 import { Container, Eyebrow, H2 } from '@/components/ui'
 import { Stepper } from '@/components/Cart'
 import { IconCheck, IconWhatsApp } from '@/components/Icons'
 import { WHOLESALE, ZONES, waLink } from '@/site'
 
-const CLIENTS = ['Tiendas y minimercados', 'Restaurantes y cafeterías', 'Panaderías y pastelerías', 'Hoteles y casinos', 'Distribuidores']
+const CLIENTS = ['Tiendas', 'Restaurantes', 'Panaderías', 'Hoteles', 'Cafeterías', 'Distribuidores']
 
 export default function Wholesale() {
   return (
-    <section id="mayoristas" aria-labelledby="mayoristas-titulo" className="scroll-mt-24 bg-cream py-20 sm:py-28">
+    <section id="mayoristas" aria-labelledby="mayoristas-titulo" className="scroll-mt-24 py-14 sm:py-20">
       <Container>
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-          {/* Foto real de la bodega */}
-          <div className="relative" data-reveal>
-            <div className="overflow-hidden rounded-[2rem] lg:sticky lg:top-28">
-              <img
-                src={bodega720}
-                srcSet={`${bodega720} 720w, ${bodega1152} 1152w`}
-                sizes="(min-width: 1024px) 520px, 92vw"
-                width={1152}
-                height={822}
-                loading="lazy"
-                decoding="async"
-                alt="Bodega de Avícola Nidus en Mosquera con estantes llenos de cubetas de huevos listas para despacho"
-                className="aspect-[4/5] h-full w-full object-cover sm:aspect-[4/3] lg:aspect-[4/5]"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-coal/80 to-transparent p-6 pt-20 text-cream-lt lg:rounded-b-[2rem]">
-                <p className="font-display text-2xl font-semibold">Nuestra bodega en Mosquera</p>
-                <p className="mt-1 text-sm text-cream/80">Inventario listo para despachar a tu negocio.</p>
-              </div>
-            </div>
+        <div className="relative isolate overflow-hidden rounded-[2.4rem] bg-ink text-cream-lt" data-reveal>
+          {/* Foto real: cubetas listas para despachar a negocios */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[340px] bg-ink sm:h-[420px] lg:h-[520px]">
+            <img
+              src={fondo}
+              alt=""
+              width={1160}
+              height={430}
+              loading="lazy"
+              decoding="async"
+              className="photo-fade h-full w-full object-cover object-[30%_40%] opacity-55 mix-blend-luminosity"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(61_73_88/0.25)_0%,rgb(61_73_88/0.7)_55%,var(--color-ink)_95%)]" />
           </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-32 -top-32 -z-10 h-96 w-96 rounded-full bg-[radial-gradient(closest-side,rgba(212,137,10,0.25),transparent)]"
+          />
 
-          <div>
-            <div data-reveal>
-              <Eyebrow>Mayoristas</Eyebrow>
-              <H2 id="mayoristas-titulo">
+          <div className="relative grid gap-10 p-6 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12 lg:p-14">
+            <div>
+              <Eyebrow light>Mayoristas</Eyebrow>
+              <H2 id="mayoristas-titulo" light>
                 Huevos al por mayor en Mosquera, Funza, Madrid y Bogotá
               </H2>
-              <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-bark text-pretty">
-                Surtimos negocios con huevo clasificado por tamaño y entregas a tiempo. En {ZONES.free.join(' y ')} el
-                domicilio es gratis; a {ZONES.wholesale.join(' y ')} enviamos pedidos al por mayor.
+              <p className="mt-5 max-w-lg text-[1.05rem] leading-relaxed text-cream/75 text-pretty">
+                Surtimos negocios con huevo clasificado y entregas a tiempo. En {ZONES.free.join(' y ')} el domicilio es
+                gratis; a {ZONES.wholesale.join(' y ')} enviamos pedidos al por mayor.
               </p>
               <ul className="mt-6 flex flex-wrap gap-2">
                 {CLIENTS.map((c) => (
-                  <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-cream-lt px-3.5 py-1.5 text-sm text-ink">
-                    <IconCheck size={14} className="text-terra" />
+                  <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-cream-lt/[0.08] px-3.5 py-1.5 text-sm">
+                    <IconCheck size={14} className="text-yolk" />
                     {c}
                   </li>
                 ))}
               </ul>
+              <Calculator />
             </div>
 
-            <ul className="mt-10 divide-y divide-terra/10 overflow-hidden rounded-[1.6rem] bg-cream-lt" data-reveal>
+            <ul className="grid content-start gap-3 sm:grid-cols-2">
               {WHOLESALE.map((p) => (
-                <li key={p.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                  <div>
-                    <h3 className="font-display text-xl font-semibold text-ink">{p.name}</h3>
-                    <p className="mt-0.5 text-sm text-bark">
-                      <span className="font-semibold text-terra">Desde {p.min} cubetas</span> · {p.size}
-                    </p>
-                    <p className="mt-1 text-sm text-bark">{p.desc}</p>
+                <li
+                  key={p.id}
+                  className="spot spot-dark flex flex-col rounded-[1.6rem] border border-cream-lt/10 bg-cream-lt/[0.05] p-5 transition-colors hover:border-cream-lt/25"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-xl font-semibold">{p.name}</h3>
+                    <span className="shrink-0 rounded-md bg-yolk px-2 py-1 text-xs font-bold text-coal">Desde {p.min}</span>
                   </div>
-                  <div className="shrink-0 sm:w-[14rem]">
-                    <Stepper line="mayor" product={p} />
+                  <p className="mt-1 text-sm text-cream/60">{p.size}</p>
+                  <p className="mt-2 flex-1 text-sm text-cream/80">{p.desc}</p>
+                  <div className="mt-5">
+                    <Stepper line="mayor" product={p} dark />
                   </div>
                 </li>
               ))}
             </ul>
-
-            <Calculator />
           </div>
         </div>
       </Container>
@@ -104,12 +101,12 @@ function Calculator() {
   const weekly = t && s ? Math.ceil((t.base * s.m * 7) / 30) : 0
 
   return (
-    <div className="mt-10 rounded-[1.6rem] border border-terra/15 p-6 sm:p-7" data-reveal>
-      <h3 className="font-display text-2xl font-semibold text-ink">¿Cuántas cubetas necesita tu negocio?</h3>
-      <p className="mt-1 text-sm text-bark">Un cálculo rápido de referencia. Lo ajustamos contigo por WhatsApp.</p>
+    <div className="mt-10 rounded-[1.6rem] bg-cream-lt p-6 text-ink sm:p-7">
+      <h3 className="font-display text-2xl font-semibold">¿Cuántas cubetas necesita tu negocio?</h3>
+      <p className="mt-1 text-sm text-bark">Un cálculo de referencia. Lo ajustamos contigo por WhatsApp.</p>
 
       <fieldset className="mt-5">
-        <legend className="text-sm font-semibold text-ink">Tipo de negocio</legend>
+        <legend className="text-sm font-semibold">Tipo de negocio</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TYPES.map((x) => (
             <Chip key={x.id} on={type === x.id} onClick={() => setType(x.id)}>
@@ -119,7 +116,7 @@ function Calculator() {
         </div>
       </fieldset>
       <fieldset className="mt-4">
-        <legend className="text-sm font-semibold text-ink">Tamaño</legend>
+        <legend className="text-sm font-semibold">Tamaño</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {SIZES.map((x) => (
             <Chip key={x.id} on={size === x.id} onClick={() => setSize(x.id)}>
@@ -129,12 +126,12 @@ function Calculator() {
         </div>
       </fieldset>
 
-      <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-cream-lt p-5 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
+      <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-cream p-5 sm:flex-row sm:items-center sm:justify-between" aria-live="polite">
         {weekly ? (
           <>
-            <p className="text-ink">
-              Unas <strong className="font-display text-3xl font-semibold tabular-nums text-terra">{weekly}</strong>{' '}
-              cubetas por semana
+            <p>
+              Unas <strong className="font-display text-4xl font-semibold tabular-nums text-terra">{weekly}</strong> cubetas
+              por semana
             </p>
             <a
               href={waLink(
@@ -142,13 +139,13 @@ function Calculator() {
               )}
               target="_blank"
               rel="noopener"
-              className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-full bg-wa px-5 text-sm font-semibold text-white"
+              className="btn-press inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-wa px-5 text-sm font-semibold text-white"
             >
-              <IconWhatsApp size={18} /> Cotizar esta cantidad
+              <IconWhatsApp size={18} /> Cotizar
             </a>
           </>
         ) : (
-          <p className="text-sm text-bark">Elige el tipo y el tamaño de tu negocio para ver el cálculo.</p>
+          <p className="text-sm text-bark">Elige el tipo y el tamaño de tu negocio.</p>
         )}
       </div>
     </div>
@@ -162,7 +159,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       aria-pressed={on}
       className={`btn-press h-10 rounded-full px-4 text-sm font-medium transition-colors ${
-        on ? 'bg-ink text-cream-lt' : 'bg-cream-lt text-ink hover:bg-cream-dk'
+        on ? 'bg-terra text-cream-lt' : 'bg-cream text-ink hover:bg-cream-dk'
       }`}
     >
       {children}

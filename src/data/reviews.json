@@ -1,0 +1,63 @@
+{
+  "source": "manual",
+  "updatedAt": "2026-12-08T00:00:00.000Z",
+  "rating": 5,
+  "count": 11,
+  "reviews": [
+    {
+      "id": "seed-lina-pulgarin",
+      "author": "Lina M. Pulgarin",
+      "authorUrl": "",
+      "photo": "https://lh3.googleusercontent.com/a-/ALV-UjXIwtEs6q6nKA66nC5h8w8N7zig6kYL_A0ahoVDL0WkzU7qUopMZQ=w96-h96-p-rp-mo-br100",
+      "rating": 5,
+      "text": "Excelente atención, siempre compro los huevos allí, porque son frescos, de excelente calidad",
+      "when": "Hace un mes",
+      "publishTime": "",
+      "seenAt": "2026-12-08T00:00:00.000Z"
+    },
+    {
+      "id": "seed-hector-quintero",
+      "author": "Hector Quintero",
+      "authorUrl": "",
+      "photo": "",
+      "rating": 5,
+      "text": "",
+      "when": "Hace un mes",
+      "publishTime": "",
+      "seenAt": "2026-12-08T00:00:00.000Z"
+    },
+    {
+      "id": "seed-claudia-javela",
+      "author": "claudia javela",
+      "authorUrl": "",
+      "photo": "",
+      "rating": 5,
+      "text": "",
+      "when": "Hace un mes",
+      "publishTime": "",
+      "seenAt": "2026-12-08T00:00:00.000Z"
+    },
+    {
+      "id": "seed-leydi-rodriguez",
+      "author": "leydi johanna rodriguez espinosa",
+      "authorUrl": "",
+      "photo": "",
+      "rating": 5,
+      "text": "",
+      "when": "Hace un mes",
+      "publishTime": "",
+      "seenAt": "2026-12-08T00:00:00.000Z"
+    },
+    {
+      "id": "seed-paula-suarez",
+      "author": "Paula Suarez",
+      "authorUrl": "",
+      "photo": "",
+      "rating": 5,
+      "text": "",
+      "when": "Hace un mes",
+      "publishTime": "",
+      "seenAt": "2026-12-08T00:00:00.000Z"
+    }
+  ]
+}

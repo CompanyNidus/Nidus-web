@@ -136,19 +136,62 @@ export const IconWhatsApp = ({ size = 20, className = '' }: { size?: number; cla
   </svg>
 )
 
+/** "G" de Google, para atribuir las reseñas a su fuente. */
+export const IconGoogle = ({ size = 18, className = '' }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={className}>
+    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A11.9 11.9 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+  </svg>
+)
+
+export const IconQuote = ({ size = 48, className = '' }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" className={className}>
+    <path d="M20 10C11 13 6 20 6 29c0 6 3.6 9 8 9 4 0 7-3 7-7s-3-6.6-6.6-6.6c-.8 0-1.4.1-1.9.3C13.6 19.4 16.8 15.6 21.6 13.6zm22 0c-9 3-14 10-14 19 0 6 3.6 9 8 9 4 0 7-3 7-7s-3-6.6-6.6-6.6c-.8 0-1.4.1-1.9.3.9-5.3 4.1-9.1 8.9-11.1z" />
+  </svg>
+)
+
+export const IconChevron = ({ dir = 'right', ...p }: P & { dir?: 'left' | 'right' }) => (
+  <Base {...p}>
+    <path d={dir === 'right' ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'} />
+  </Base>
+)
+
+const SHELL = {
+  red: { fill: '#D9A27E', shade: '#C4835C' },
+  blue: { fill: '#B9D4D2', shade: '#93B7B5' },
+}
+
+function EggPaths({ shell = 'red' }: { shell?: 'red' | 'blue' }) {
+  const c = SHELL[shell]
+  return (
+    <>
+      <path d="M60 18c-21 0-36 33-36 55 0 20 16 33 36 33s36-13 36-33c0-22-15-55-36-55z" fill={c.fill} />
+      <path d="M60 106c-20 0-36-13-36-33 0-3 .3-6 .9-9 2 18 16 30 35 30s33-12 35-30c.6 3 .9 6 .9 9 0 20-16 33-36 33z" fill={c.shade} opacity="0.55" />
+      <ellipse cx="47" cy="45" rx="7" ry="12" fill="#fff" opacity="0.35" transform="rotate(18 47 45)" />
+    </>
+  )
+}
+
 // Huevo dibujado a escala: muestra el tamaño relativo (B → Jumbo).
 export function EggScale({ rank, shell = 'red' }: { rank: 1 | 2 | 3 | 4 | 5; shell?: 'red' | 'blue' }) {
   const s = 0.5 + rank * 0.12
-  const fill = shell === 'blue' ? '#B9D4D2' : '#D9A27E'
-  const shade = shell === 'blue' ? '#93B7B5' : '#C4835C'
   return (
     <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
       <ellipse cx="60" cy="106" rx={30 * s} ry="5" fill="#1A1510" opacity="0.08" />
       <g transform={`translate(60 104) scale(${s}) translate(-60 -104)`}>
-        <path d="M60 18c-21 0-36 33-36 55 0 20 16 33 36 33s36-13 36-33c0-22-15-55-36-55z" fill={fill} />
-        <path d="M60 106c-20 0-36-13-36-33 0-3 .3-6 .9-9 2 18 16 30 35 30s33-12 35-30c.6 3 .9 6 .9 9 0 20-16 33-36 33z" fill={shade} opacity="0.55" />
-        <ellipse cx="47" cy="45" rx="7" ry="12" fill="#fff" opacity="0.35" transform="rotate(18 47 45)" />
+        <EggPaths shell={shell} />
       </g>
+    </svg>
+  )
+}
+
+// Huevo a tamaño completo (se escala por CSS para animarlo).
+export function EggShape({ shell = 'red', className = '' }: { shell?: 'red' | 'blue'; className?: string }) {
+  return (
+    <svg viewBox="16 12 88 100" className={className} aria-hidden="true">
+      <EggPaths shell={shell} />
     </svg>
   )
 }

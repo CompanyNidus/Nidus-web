@@ -8,7 +8,8 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
-    "images": "node scripts/optimize-images.mjs"
+    "images": "node scripts/optimize-images.mjs",
+    "reviews": "node scripts/fetch-reviews.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.1",

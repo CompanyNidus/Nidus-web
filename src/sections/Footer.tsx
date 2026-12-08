@@ -5,7 +5,7 @@ import { RatingBadge, Stars } from '@/components/ReviewBits'
 import { TRAYS } from '@/components/trays'
 import useOpenStatus from '@/components/useOpenStatus'
 import { GOOGLE_RATING, ratingText } from '@/data/reviews'
-import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconTikTok, IconTruck, IconWhatsApp } from '@/components/Icons'
+import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconInstagram, IconTikTok, IconTruck, IconWhatsApp } from '@/components/Icons'
 import { SITE, WA_GENERAL, ZONES } from '@/site'
 
 export function FinalCta() {
@@ -97,7 +97,7 @@ export default function Footer() {
   const status = useOpenStatus()
   const socials = [
     { l: 'TikTok', h: SITE.tiktok, icon: IconTikTok },
-    { l: 'Instagram', h: SITE.instagram, icon: null },
+    { l: 'Instagram', h: SITE.instagram, icon: IconInstagram },
     { l: 'Facebook', h: SITE.facebook, icon: null },
   ].filter((s) => s.h)
   const links = [
@@ -139,7 +139,7 @@ export default function Footer() {
                         <span className="grid h-8 w-8 place-items-center rounded-full bg-cream-lt text-coal">
                           {s.icon ? <s.icon size={16} /> : s.l.charAt(0)}
                         </span>
-                        {s.l === 'TikTok' ? '@distribuidoranidus' : s.l}
+                        {s.l === 'TikTok' ? '@distribuidoranidus' : s.l === 'Instagram' ? '@distribudoranidus' : s.l}
                       </a>
                     </li>
                   ))}

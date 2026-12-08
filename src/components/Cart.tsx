@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from '@/site'
 import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
-import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
+import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconInstagram, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
 import { trayFor } from './trays'
 
 export type Line = 'detal' | 'mayor'
@@ -178,28 +178,41 @@ export function CartToast() {
   )
 }
 
-// ─── Botón fijo de TikTok (abajo a la izquierda) ─────────────────────────────
+// ─── Redes fijas (abajo a la izquierda): Instagram arriba, TikTok abajo ───────
 
 export function TikTokFab() {
   const { count } = useCart()
-  if (!SITE.tiktok) return null
+  if (!SITE.tiktok && !SITE.instagram) return null
+  const fab =
+    'btn-press grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-transform hover:scale-105'
   return (
-    <a
-      href={SITE.tiktok}
-      target="_blank"
-      rel="noopener"
-      aria-label="Síguenos en TikTok: @distribuidoranidus"
-      className={`btn-press fixed left-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-black text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-all duration-300 hover:scale-105 ${
+    <div
+      className={`fixed left-5 z-40 flex flex-col gap-3 transition-all duration-300 ${
         count > 0 ? 'bottom-[5.75rem] sm:bottom-[6.5rem]' : 'bottom-5'
       }`}
     >
-      {/* Ícono con los toques cian y rosa de la marca */}
-      <span className="relative block h-7 w-7">
-        <IconTikTok size={28} className="absolute -translate-x-[1.5px] -translate-y-[1.5px] text-[#25F4EE]" />
-        <IconTikTok size={28} className="absolute translate-x-[1.5px] translate-y-[1.5px] text-[#FE2C55]" />
-        <IconTikTok size={28} className="absolute text-white" />
-      </span>
-    </a>
+      {SITE.instagram && (
+        <a
+          href={SITE.instagram}
+          target="_blank"
+          rel="noopener"
+          aria-label="Síguenos en Instagram: @distribudoranidus"
+          className={`${fab} bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fd5949_45%,#d6249f_60%,#285AEB_90%)]`}
+        >
+          <IconInstagram size={26} />
+        </a>
+      )}
+      {SITE.tiktok && (
+        <a href={SITE.tiktok} target="_blank" rel="noopener" aria-label="Síguenos en TikTok: @distribuidoranidus" className={`${fab} bg-black`}>
+          {/* Ícono con los toques cian y rosa de la marca */}
+          <span className="relative block h-7 w-7">
+            <IconTikTok size={28} className="absolute -translate-x-[1.5px] -translate-y-[1.5px] text-[#25F4EE]" />
+            <IconTikTok size={28} className="absolute translate-x-[1.5px] translate-y-[1.5px] text-[#FE2C55]" />
+            <IconTikTok size={28} className="absolute text-white" />
+          </span>
+        </a>
+      )}
+    </div>
   )
 }
 

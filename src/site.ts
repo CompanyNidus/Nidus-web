@@ -41,7 +41,7 @@ export const SITE = {
   googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ2YZe06ydP44RXeQ0MOVls44',
 
   // Redes sociales (opcional)
-  instagram: '',
+  instagram: 'https://www.instagram.com/distribudoranidus',
   facebook: '',
   tiktok: 'https://www.tiktok.com/@distribuidoranidus',
 }

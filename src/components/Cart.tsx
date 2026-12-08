@@ -1,8 +1,8 @@
 // Carrito de pedido → se envía como mensaje de WhatsApp.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { RETAIL, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from '@/site'
+import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from '@/site'
 import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
-import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconStar, IconWhatsApp, IconTruck } from './Icons'
+import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
 import { trayFor } from './trays'
 
 export type Line = 'detal' | 'mayor'
@@ -175,6 +175,31 @@ export function CartToast() {
         </div>
       )}
     </div>
+  )
+}
+
+// ─── Botón fijo de TikTok (abajo a la izquierda) ─────────────────────────────
+
+export function TikTokFab() {
+  const { count } = useCart()
+  if (!SITE.tiktok) return null
+  return (
+    <a
+      href={SITE.tiktok}
+      target="_blank"
+      rel="noopener"
+      aria-label="Síguenos en TikTok: @distribuidoranidus"
+      className={`btn-press fixed left-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-black text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-all duration-300 hover:scale-105 ${
+        count > 0 ? 'bottom-[5.75rem] sm:bottom-[6.5rem]' : 'bottom-5'
+      }`}
+    >
+      {/* Ícono con los toques cian y rosa de la marca */}
+      <span className="relative block h-7 w-7">
+        <IconTikTok size={28} className="absolute -translate-x-[1.5px] -translate-y-[1.5px] text-[#25F4EE]" />
+        <IconTikTok size={28} className="absolute translate-x-[1.5px] translate-y-[1.5px] text-[#FE2C55]" />
+        <IconTikTok size={28} className="absolute text-white" />
+      </span>
+    </a>
   )
 }
 

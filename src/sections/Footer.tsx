@@ -5,7 +5,7 @@ import { RatingBadge, Stars } from '@/components/ReviewBits'
 import { TRAYS } from '@/components/trays'
 import useOpenStatus from '@/components/useOpenStatus'
 import { GOOGLE_RATING, ratingText } from '@/data/reviews'
-import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconTruck, IconWhatsApp } from '@/components/Icons'
+import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconTikTok, IconTruck, IconWhatsApp } from '@/components/Icons'
 import { SITE, WA_GENERAL, ZONES } from '@/site'
 
 export function FinalCta() {
@@ -96,9 +96,9 @@ export default function Footer() {
   const year = new Date().getFullYear()
   const status = useOpenStatus()
   const socials = [
-    { l: 'Instagram', h: SITE.instagram },
-    { l: 'Facebook', h: SITE.facebook },
-    { l: 'TikTok', h: SITE.tiktok },
+    { l: 'TikTok', h: SITE.tiktok, icon: IconTikTok },
+    { l: 'Instagram', h: SITE.instagram, icon: null },
+    { l: 'Facebook', h: SITE.facebook, icon: null },
   ].filter((s) => s.h)
   const links = [
     { l: 'Huevos al detal', h: '#productos' },
@@ -124,6 +124,28 @@ export default function Footer() {
             <div className="mt-6">
               <RatingBadge dark />
             </div>
+            {socials.length > 0 && (
+              <div className="mt-6">
+                <p className="mb-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-yolk-lt">Síguenos</p>
+                <ul className="flex flex-wrap gap-2">
+                  {socials.map((s) => (
+                    <li key={s.l}>
+                      <a
+                        href={s.h}
+                        target="_blank"
+                        rel="noopener"
+                        className="luxe-dark inline-flex h-11 items-center gap-2.5 rounded-full pl-1.5 pr-4 text-sm font-semibold text-cream-lt transition-colors hover:bg-cream-lt/10"
+                      >
+                        <span className="grid h-8 w-8 place-items-center rounded-full bg-cream-lt text-coal">
+                          {s.icon ? <s.icon size={16} /> : s.l.charAt(0)}
+                        </span>
+                        {s.l === 'TikTok' ? '@distribuidoranidus' : s.l}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Nombre, dirección y teléfono: deben coincidir con la ficha de Google */}
@@ -199,13 +221,6 @@ export default function Footer() {
                   <a href={l.h} className="group inline-flex items-center gap-2 hover:text-cream-lt">
                     <span className="h-px w-3 bg-yolk/60 transition-all duration-300 group-hover:w-5 group-hover:bg-yolk-lt" aria-hidden="true" />
                     {l.l}
-                  </a>
-                </li>
-              ))}
-              {socials.map((s) => (
-                <li key={s.l}>
-                  <a href={s.h} target="_blank" rel="noopener" className="hover:text-cream-lt">
-                    {s.l}
                   </a>
                 </li>
               ))}

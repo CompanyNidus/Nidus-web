@@ -43,6 +43,17 @@ try {
   process.exit(0)
 }
 
+if (!place.reviews?.length) {
+  console.warn(
+    '⚠ reseñas: Google devolvió la calificación (%s★, %d) pero ninguna reseña. ' +
+      'Revisa que la clave sea de un proyecto con facturación activa (no una "Demo Key") y que tenga habilitada Places API (New).',
+    place.rating,
+    place.userRatingCount,
+  )
+} else {
+  console.log('· reseñas: Google devolvió %d.', place.reviews.length)
+}
+
 const now = new Date()
 const norm = (s) => (s || '').trim().toLowerCase()
 

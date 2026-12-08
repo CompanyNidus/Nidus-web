@@ -43,7 +43,7 @@ export const SITE = {
   // Redes sociales (opcional)
   instagram: '',
   facebook: '',
-  tiktok: '',
+  tiktok: 'https://www.tiktok.com/@distribuidoranidus',
 }
 
 // Zonas de entrega

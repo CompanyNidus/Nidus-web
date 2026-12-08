@@ -1,4 +1,4 @@
-import { CartBar, CartProvider, CartToast, OrderDrawer } from '@/components/Cart'
+import { CartBar, CartProvider, CartToast, OrderDrawer, TikTokFab } from '@/components/Cart'
 import { useRevealOnScroll, useSpotlight } from '@/components/ui'
 import Header from '@/sections/Header'
 import Hero from '@/sections/Hero'
@@ -36,6 +36,7 @@ export default function App() {
       <Footer />
       <CartToast />
       <CartBar />
+      <TikTokFab />
       <OrderDrawer />
     </CartProvider>
   )

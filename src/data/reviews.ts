@@ -18,9 +18,12 @@ export const GOOGLE_COUNT = data.count as number
 export const REVIEWS = data.reviews as Review[]
 export const REVIEWS_UPDATED = data.updatedAt as string
 
-/** Reseñas con texto primero (las más largas arriba), luego solo estrellas. */
-export const WITH_TEXT = REVIEWS.filter((r) => r.text).sort((a, b) => b.text.length - a.text.length)
-export const STARS_ONLY = REVIEWS.filter((r) => !r.text)
+/** Las más recientes primero (sin fecha, al final). */
+const newest = (a: Review, b: Review) => (b.publishTime || '').localeCompare(a.publishTime || '')
+
+/** Primero las reseñas con comentario y después las de solo estrellas; cada grupo, de la más reciente a la más antigua. */
+export const WITH_TEXT = REVIEWS.filter((r) => r.text).sort(newest)
+export const STARS_ONLY = REVIEWS.filter((r) => !r.text).sort(newest)
 
 /** Nombre y primer apellido, sin iniciales sueltas: ["Leydi", "Rodriguez"]. */
 function nameParts(name: string) {

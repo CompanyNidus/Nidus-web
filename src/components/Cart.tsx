@@ -222,12 +222,12 @@ export function TikTokFab() {
 
 export function CartBar() {
   const { count, setOpen, qty } = useCart()
-  const { price } = useCatalog()
+  const { price, cost } = useCatalog()
   // Total en la barra: solo cuando todo es al detal y cada cubeta tiene precio publicado.
   const retail = RETAIL.filter((p) => qty('detal', p.id) > 0)
   const priced =
     retail.length > 0 && WHOLESALE.every((p) => qty('mayor', p.id) === 0) && retail.every((p) => price(p.id))
-  const subtotal = priced ? retail.reduce((a, p) => a + (price(p.id) ?? 0) * qty('detal', p.id), 0) : 0
+  const subtotal = priced ? retail.reduce((a, p) => a + (cost(p.id, qty('detal', p.id))?.total ?? 0), 0) : 0
 
   if (count === 0) {
     return (
@@ -257,16 +257,15 @@ export function CartBar() {
             </span>
           </span>
           <span className="text-sm leading-tight">
-            <strong className="block font-semibold">{plural(count)}</strong>
-            <span className="text-xs text-cream/70 sm:text-sm">
-              {priced ? (
-                <>
-                  <span className="font-semibold text-yolk-lt">{money(subtotal)}</span> · domicilio gratis
-                </>
-              ) : (
-                'Domicilio gratis'
-              )}
-            </span>
+            <strong className="block font-semibold">
+              {plural(count)}
+              {priced && <span className="hidden font-normal text-cream/70 sm:inline"> · domicilio gratis</span>}
+            </strong>
+            {priced ? (
+              <span className="mt-0.5 block whitespace-nowrap text-xl font-bold tabular-nums text-yolk-lt">{money(subtotal)}</span>
+            ) : (
+              <span className="text-xs text-cream/70 sm:text-sm">Domicilio gratis</span>
+            )}
           </span>
         </div>
         <button
@@ -288,7 +287,7 @@ const STEPS = ['Carrito', 'Entrega', 'WhatsApp']
 
 export function OrderDrawer() {
   const { open, setOpen, qty, add, zone, setZone } = useCart()
-  const { price } = useCatalog()
+  const { price, cost } = useCatalog()
   const [address, setAddress] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -314,15 +313,18 @@ export function OrderDrawer() {
   const suggestions = RETAIL.filter((p) => qty('detal', p.id) === 0).slice(0, 4)
   // Total publicado: solo si todo el pedido es al detal y cada cubeta tiene precio.
   const priced = retail.length > 0 && wholesale.length === 0 && retail.every((p) => price(p.id))
-  const subtotal = priced ? retail.reduce((a, p) => a + (price(p.id) ?? 0) * qty('detal', p.id), 0) : 0
+  const costs = priced ? retail.map((p) => cost(p.id, qty('detal', p.id))) : []
+  const subtotal = costs.reduce((a, c) => a + (c?.total ?? 0), 0)
+  const savings = costs.reduce((a, c) => a + (c?.saving ?? 0), 0)
   const step = empty ? 0 : zone ? 2 : 1
 
   const message = () => {
     const lines = (list: Product[], line: Line) =>
       list
         .map((p) => {
-          const pv = line === 'detal' ? price(p.id) : null
-          return `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)${pv ? ` · ${money(pv)} c/u` : ''}`
+          const val = line === 'detal' ? cost(p.id, qty(line, p.id)) : null
+          const value = !val ? '' : val.saving ? ` · ${money(val.total)} con promoción` : ` · ${money(val.unit)} c/u`
+          return `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)${value}`
         })
         .join('\n')
     const parts = ['Hola Nidus, quiero hacer este pedido:', '']
@@ -556,9 +558,15 @@ export function OrderDrawer() {
                       {freeZone ? 'Gratis' : wholesaleOnlyZone ? 'Se acuerda contigo' : 'Elige municipio'}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-bark">{priced ? 'Total' : 'Precio'}</dt>
-                    <dd className={`font-semibold ${priced ? 'font-display text-lg text-terra' : 'text-ink'}`}>
+                  {savings > 0 && (
+                    <div className="flex justify-between gap-3 font-semibold text-wa">
+                      <dt>Ahorras con promoción</dt>
+                      <dd className="tabular-nums">−{money(savings)}</dd>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className={priced ? 'text-lg font-semibold text-ink' : 'text-bark'}>{priced ? 'Total' : 'Precio'}</dt>
+                    <dd className={priced ? 'font-display text-[2.15rem] font-bold leading-none tabular-nums text-terra' : 'font-semibold text-ink'}>
                       {priced ? money(subtotal) : 'Del día, por WhatsApp'}
                     </dd>
                   </div>
@@ -628,7 +636,7 @@ export function OrderDrawer() {
 
 function Group({ title, line, list }: { title: string; line: Line; list: Product[] }) {
   const { qty, clear } = useCart()
-  const { price } = useCatalog()
+  const { cost } = useCatalog()
   return (
     <section>
       <h3 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-terra">
@@ -638,6 +646,7 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
       <ul className="space-y-2.5">
         {list.map((p) => {
           const q = qty(line, p.id)
+          const val = line === 'detal' ? cost(p.id, q) : null
           return (
             <li key={p.id} className="flex gap-3 rounded-[1.4rem] bg-white/70 p-2.5 shadow-[0_10px_24px_-18px_rgba(28,10,12,0.5)] ring-1 ring-[rgb(201_160_92/0.25)]">
               <span className="vitrine relative grid h-[5.2rem] w-[5.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl">
@@ -651,10 +660,17 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
                     <p className="text-xs text-bark">
                       {(q * 30).toLocaleString('es-CO')} huevos{p.min ? ` · mínimo ${p.min}` : ` · ${p.size.toLowerCase()}`}
                     </p>
-                    {line === 'detal' && price(p.id) && (
-                      <p className="mt-0.5 text-xs font-semibold text-terra">
-                        {money(price(p.id)! * q)}
-                        {q > 1 && <span className="font-normal text-bark"> · {money(price(p.id)!)} c/u</span>}
+                    {val && (
+                      <p className="mt-0.5 text-xs text-bark">
+                        <span className="text-sm font-bold text-terra">{money(val.total)}</span>
+                        {val.saving > 0 ? (
+                          <>
+                            {' '}
+                            <s>{money(val.full)}</s> <span className="font-semibold text-wa">promo</span>
+                          </>
+                        ) : (
+                          q > 1 && ` · ${money(val.unit)} c/u`
+                        )}
                       </p>
                     )}
                   </div>

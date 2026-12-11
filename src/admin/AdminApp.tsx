@@ -7,6 +7,7 @@ import PromoTag, { PROMO_FONTS, PROMO_ICONS, PROMO_THEMES, PromoIcon } from '@/c
 import { trayFor } from '@/components/trays'
 import { EggScale, IconArrow, IconCheck, IconClose } from '@/components/Icons'
 import { DEFAULT_PROMO, EMPTY_CATALOG, money, type Catalog, type Promo, type PromoFont, type PromoIcon as PIcon, type PromoTheme } from '@/data/catalog'
+import { parseDeal } from '@/data/promos'
 import { RETAIL, SITE, type Product } from '@/site'
 import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
 import Team from './Team'
@@ -460,6 +461,7 @@ const SUGGESTIONS = ['¡Oferta de la semana!', '2 cubetas por $35.000', 'Lleva 3
 
 function PromoEditor({ p, price, promo, setPromo }: { p: Product; price: number | null; promo: Promo; setPromo: (patch: Partial<Promo>) => void }) {
   const label = 'text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-bark'
+  const deal = price ? parseDeal(promo.text, price) : null
   return (
     <div className="fade-swap mt-2 space-y-5 rounded-[1.4rem] bg-cream p-4 ring-1 ring-[rgb(201_160_92/0.35)]">
       {/* Texto */}
@@ -477,6 +479,21 @@ function PromoEditor({ p, price, promo, setPromo }: { p: Product; price: number 
           className="mt-1.5 block w-full resize-none rounded-2xl bg-cream-lt px-4 py-3 text-base text-ink ring-1 ring-terra/15 outline-none focus:ring-2 focus:ring-terra"
         />
         <span className="mt-1.5 block text-xs text-bark">Aparece exactamente como lo escribas: signos, números y emojis incluidos.</span>
+        {/* Le avisa a quien edita si la página va a usar esta promoción en el total */}
+        {promo.text.trim() && (
+          <span
+            role="status"
+            className={`mt-2 block rounded-xl px-3 py-2 text-xs font-medium leading-snug ring-1 ${
+              deal ? 'bg-[#e7f3ec] text-[#0d6b37] ring-wa/20' : 'bg-cream-lt text-bark ring-terra/10'
+            }`}
+          >
+            {deal
+              ? `✓ El total se calcula solo: ${deal.qty} cubetas = ${money(deal.total)}`
+              : price
+                ? 'Esta promoción es solo un aviso: no cambia el total. Para que lo cambie, escríbela así: «2 cubetas x 30.000», con un precio menor al normal.'
+                : 'Escribe primero el precio por cubeta para que la promoción pueda cambiar el total.'}
+          </span>
+        )}
         <span className="mt-2 flex flex-wrap gap-1.5">
           {SUGGESTIONS.map((s) => (
             <button key={s} type="button" onClick={() => setPromo({ text: s })} className="rounded-full bg-cream-lt px-3 py-1.5 text-xs font-medium text-terra ring-1 ring-terra/15 hover:bg-white">

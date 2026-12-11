@@ -4,6 +4,7 @@
 // queda un precio viejo guardado en la página.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { EMPTY_CATALOG, fetchCatalog, readCachedCatalog, writeCachedCatalog, type Catalog, type Promo } from '@/data/catalog'
+import { lineTotal, parseDeal } from '@/data/promos'
 
 const Ctx = createContext<Catalog>(EMPTY_CATALOG)
 
@@ -28,11 +29,22 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
 export function useCatalog() {
   const c = useContext(Ctx)
+  const price = (id: string): number | null => c.prices[id] ?? null
+  const promo = (id: string): Promo | null => {
+    const p = c.promos[id]
+    return p?.on && p.text.trim() ? p : null
+  }
   return {
-    price: (id: string): number | null => c.prices[id] ?? null,
-    promo: (id: string): Promo | null => {
-      const p = c.promos[id]
-      return p?.on && p.text.trim() ? p : null
+    price,
+    promo,
+    /** Valor de `n` cubetas con la promoción ya aplicada (null si no hay precio publicado). */
+    cost: (id: string, n: number) => {
+      const unit = price(id)
+      if (!unit) return null
+      const pr = promo(id)
+      const full = unit * n
+      const total = lineTotal(unit, n, pr ? parseDeal(pr.text, unit) : null)
+      return { unit, full, total, saving: full - total }
     },
   }
 }

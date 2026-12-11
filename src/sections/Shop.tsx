@@ -371,11 +371,12 @@ function Detail({
   setZone: (z: string) => void
 }) {
   const { add, qty, setOpen, setZone: setCartZone, count } = useCart()
-  const { price, promo } = useCatalog()
+  const { price, promo, cost } = useCatalog()
   const cfg = MODES[mode]
   const min = mode === 'hogar' ? 1 : minOf(p)
   const pv = mode === 'hogar' ? price(p.id) : null
   const pr = mode === 'hogar' ? promo(p.id) : null
+  const val = pv ? cost(p.id, n) : null // total con la promoción aplicada
   const free = ZONES.free.includes(zone)
   const inCart = qty(cfg.line, p.id)
   const label = 'text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bark'
@@ -384,7 +385,9 @@ function Detail({
     const msg =
       mode === 'hogar'
         ? `Hola Nidus, quiero ${plural(n)} de ${p.name} (30 huevos c/u) a domicilio en ${zone}.${
-            pv ? `\nPrecio publicado: ${money(pv)} por cubeta (total ${money(pv * n)}).` : ''
+            val
+              ? `\nPrecio publicado: ${money(val.unit)} por cubeta.\nTotal: ${money(val.total)}${val.saving ? ` (con promoción, ahorro ${money(val.saving)})` : ''}.`
+              : ''
           }${pr ? `\nPromoción: ${pr.text.trim()}` : ''}\n\n¿Me confirman la hora de entrega?`
         : `Hola Nidus, para mi negocio quiero ${plural(n)} de ${p.name} (al por mayor) con entrega en ${zone}.\n\n¿Me confirman precio por volumen y fecha de entrega?`
     window.open(waLink(msg, mode), '_blank', 'noopener')
@@ -504,16 +507,27 @@ function Detail({
             <dt className="min-w-0 truncate text-ink">
               {n} × {p.name}
             </dt>
-            <dd className="shrink-0 font-semibold tabular-nums text-coal">{pv ? money(pv * n) : `${(n * 30).toLocaleString('es-CO')} huevos`}</dd>
+            <dd className={`shrink-0 tabular-nums ${val?.saving ? 'text-bark line-through' : 'font-semibold text-coal'}`}>
+              {val ? money(val.full) : `${(n * 30).toLocaleString('es-CO')} huevos`}
+            </dd>
           </div>
+          {val && val.saving > 0 && (
+            <div className="flex items-baseline justify-between gap-3 font-semibold text-wa">
+              <dt>Descuento por promoción</dt>
+              <dd className="shrink-0 tabular-nums">−{money(val.saving)}</dd>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-ink">Domicilio a {zone}</dt>
             <dd className={`shrink-0 font-semibold ${free ? 'text-wa' : 'text-ink'}`}>{free ? 'Gratis' : 'Se acuerda contigo'}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-terra/20 pt-1">
-            <dt className="font-semibold text-ink">{pv ? 'Total' : 'Precio'}</dt>
-            <dd className={`shrink-0 text-right font-semibold text-terra ${pv ? 'font-display text-[1.15rem]' : ''}`}>
-              {pv ? money(pv * n) : mode === 'hogar' ? 'Del día, por WhatsApp' : 'Por volumen, por WhatsApp'}
+          <div className="flex items-center justify-between gap-3 border-t border-dashed border-terra/20 pt-1.5">
+            <dt className={`font-semibold text-ink ${val ? 'text-[1.15rem]' : ''}`}>{val ? 'Total' : 'Precio'}</dt>
+            <dd
+              aria-live="polite"
+              className={`shrink-0 text-right text-terra ${val ? 'font-display text-[2.15rem] font-bold leading-none tabular-nums sm:text-[2.4rem]' : 'font-semibold'}`}
+            >
+              {val ? money(val.total) : mode === 'hogar' ? 'Del día, por WhatsApp' : 'Por volumen, por WhatsApp'}
             </dd>
           </div>
         </dl>

@@ -56,6 +56,13 @@ export const ZONES = {
   wholesale: ['Madrid', 'Bogotá'], // solo pedidos al por mayor
 }
 
+// Pedido mínimo al por mayor: se cuenta el total de cubetas del pedido,
+// sumando las referencias que quiera el cliente (una sola o varias).
+export const MIN_MAYOR = 30
+export const MIN_MAYOR_BOGOTA = 60
+export const wholesaleMin = (zone: string) => (zone === 'Bogotá' ? MIN_MAYOR_BOGOTA : MIN_MAYOR)
+export const MIN_MAYOR_TEXT = `${MIN_MAYOR} cubetas en total (${MIN_MAYOR_BOGOTA} en Bogotá), de una sola referencia o combinando varias`
+
 // ─── Productos ───────────────────────────────────────────────────────────────
 
 export type EggSize = 1 | 2 | 3 | 4 | 5
@@ -69,7 +76,6 @@ export type Product = {
   desc: string
   badge?: string
   shell?: 'red' | 'blue'
-  min?: number // mínimo de cubetas (solo al por mayor)
 }
 
 export const RETAIL: Product[] = [
@@ -88,17 +94,17 @@ export const RETAIL: Product[] = [
 ]
 
 export const WHOLESALE: Product[] = [
-  { id: 'b', short: 'B', name: 'Huevo B', size: 'Pequeño', sizeRank: 1, min: 10,
+  { id: 'b', short: 'B', name: 'Huevo B', size: 'Pequeño', sizeRank: 1,
     desc: 'Para cocinas con producción constante.' },
-  { id: 'a', short: 'A', name: 'Huevo A', size: 'Mediano', sizeRank: 2, min: 20,
+  { id: 'a', short: 'A', name: 'Huevo A', size: 'Mediano', sizeRank: 2,
     desc: 'Para tiendas y distribuidores de alto volumen.' },
-  { id: 'aa', short: 'AA', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, min: 20, badge: 'Más vendido',
+  { id: 'aa', short: 'AA', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, badge: 'Más vendido',
     desc: 'El más vendido en tiendas y supermercados.' },
-  { id: 'pack', short: 'Pack', name: 'Pack restaurante', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3, min: 5,
+  { id: 'pack', short: 'Pack', name: 'Pack restaurante', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3,
     desc: 'Pensado para restaurantes, panaderías y cafeterías.' },
-  { id: 'decolorado', short: 'Decolorado', name: 'Huevo decolorado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50, badge: 'Precio especial',
+  { id: 'semicriollo', short: 'Semicriollo', name: 'Huevo semicriollo', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, badge: 'Precio especial',
     desc: 'Cubetas sin pesar, a precio especial.' },
-  { id: 'manchado', short: 'Manchado', name: 'Huevo manchado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50, badge: 'Precio especial',
+  { id: 'manchado', short: 'Manchado', name: 'Huevo manchado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, badge: 'Precio especial',
     desc: 'Cubetas sin pesar, a precio especial.' },
 ]
 
@@ -123,9 +129,9 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Cuánto vale la cubeta de huevos?',
     a: 'El precio de cada cubeta para el hogar aparece en «Pide aquí» y cambia según el tamaño del huevo y el mercado de la semana. Al por mayor el precio depende del volumen. Siempre te confirmamos el valor por WhatsApp antes de despachar.' },
   { q: '¿Qué tamaños de huevo venden?',
-    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevos criollos de cáscara azulada. Al por mayor también manejamos huevo decolorado y manchado.' },
+    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevos criollos de cáscara azulada. Al por mayor también manejamos huevo semicriollo y manchado.' },
   { q: '¿Cuál es el pedido mínimo al por mayor?',
-    a: 'Depende de la referencia: el pack restaurante va desde 5 cubetas, el huevo B desde 10, el A y el AA desde 20, y el decolorado y el manchado desde 50 cubetas.' },
+    a: `El pedido mínimo es de ${MIN_MAYOR_TEXT}. Por ejemplo: 20 cubetas de AA y 10 de A.` },
   { q: '¿Cómo hago la compra de huevos a domicilio?',
     a: `Elige tus huevos en «Pide aquí» (para tu hogar o para tu negocio), toca el botón de WhatsApp y te respondemos para confirmar precio y hora de entrega. También puedes escribirnos directo al ${SITE.whatsappHogarDisplay}.` },
   { q: '¿Cuántos huevos trae una cubeta?',

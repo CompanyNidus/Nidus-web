@@ -1,17 +1,17 @@
 // «Pide aquí»: la tienda. Dos líneas de compra con la misma experiencia:
 //  · Para mi hogar → cubetas sueltas, precio publicado desde el panel y promociones.
-//  · Para mi negocio → referencias al por mayor con pedido mínimo y precio por volumen.
+//  · Para mi negocio → al por mayor, pedido mínimo sobre el total (se pueden combinar referencias).
 import { useEffect, useRef, useState } from 'react'
 import { Container } from '@/components/ui'
 import useOpenStatus from '@/components/useOpenStatus'
 import { ALL_TRAYS, trayFor } from '@/components/trays'
-import { plural, useCart, type Line } from '@/components/Cart'
+import { MinProgress, plural, useCart, type Line } from '@/components/Cart'
 import { useCatalog } from '@/components/CatalogContext'
-import { orderMessage } from '@/data/mensajes'
+import { orderMessage, soldOutMessage } from '@/data/mensajes'
 import PromoTag, { PROMO_THEMES, PromoIcon } from '@/components/PromoTag'
 import { money } from '@/data/catalog'
 import { EggScale, IconBag, IconCheck, IconClock, IconHome, IconMinus, IconPlus, IconStore, IconTruck, IconWhatsApp } from '@/components/Icons'
-import { RETAIL, WHOLESALE, ZONES, waLink, type Product } from '@/site'
+import { MIN_MAYOR, MIN_MAYOR_BOGOTA, RETAIL, WHOLESALE, ZONES, waLink, wholesaleMin, type Product } from '@/site'
 
 type Mode = 'hogar' | 'negocio'
 
@@ -21,8 +21,7 @@ const MODES: Record<Mode, { label: string; icon: typeof IconHome; list: Product[
 }
 
 const CLIENTS = 'Tiendas · Restaurantes · Panaderías · Hoteles · Cafeterías'
-const minOf = (p: Product) => p.min ?? 1
-const presets = (mode: Mode, p: Product) => (mode === 'hogar' ? [1, 2, 3, 5] : [1, 2, 3, 5].map((k) => k * minOf(p)))
+const presets = (mode: Mode) => (mode === 'hogar' ? [1, 2, 3, 5] : [10, 20, 30, 60])
 
 // En las páginas por municipio la tienda abre en la línea y el lugar de esa ciudad.
 export default function Shop({ initialMode = 'hogar', initialZone }: { initialMode?: Mode; initialZone?: string }) {
@@ -44,8 +43,15 @@ export default function Shop({ initialMode = 'hogar', initialZone }: { initialMo
     return () => window.removeEventListener('hashchange', sync)
   }, [])
 
-  // Al cambiar de producto o de línea, la cantidad vuelve al mínimo.
-  useEffect(() => setN(mode === 'hogar' ? 1 : minOf(p)), [mode, p.id])
+  // Al cambiar de producto o de línea la cantidad se reinicia: 1 cubeta para el hogar;
+  // al por mayor, lo que falte para el mínimo (o el mínimo completo si el pedido está vacío).
+  const { qty } = useCart()
+  const wInCart = WHOLESALE.reduce((a, x) => a + qty('mayor', x.id), 0)
+  useEffect(() => {
+    if (mode === 'hogar') return setN(1)
+    const left = wholesaleMin(zone) - wInCart
+    setN(left > 0 ? left : 10)
+  }, [mode, p.id])
   useEffect(() => {
     if (!cfg.zones.includes(zone)) setZone(cfg.zones[0])
   }, [mode])
@@ -76,7 +82,7 @@ export default function Shop({ initialMode = 'hogar', initialZone }: { initialMo
             <div className="min-w-0 lg:border-r lg:border-[rgb(201_160_92/0.25)]">
               {/* En escritorio la vitrina acompaña el scroll del detalle */}
               <div className="lg:sticky lg:top-24">
-                <Vitrine mode={mode} p={p} n={n} />
+                <Vitrine mode={mode} p={p} n={n} zone={zone} />
                 <Picker mode={mode} sel={p.id} onPick={(id) => setIds((s) => ({ ...s, [mode]: id }))} />
               </div>
             </div>
@@ -199,10 +205,11 @@ function TrayStack({ layers, img }: { layers: number; img: string }) {
   )
 }
 
-function Vitrine({ mode, p, n }: { mode: Mode; p: Product; n: number }) {
-  const { promo } = useCatalog()
-  const pr = mode === 'hogar' ? promo(p.id) : null
-  const layers = mode === 'hogar' ? Math.min(n, 5) : Math.min(5, 2 + Math.floor((n - minOf(p)) / minOf(p)))
+function Vitrine({ mode, p, n, zone }: { mode: Mode; p: Product; n: number; zone: string }) {
+  const { promo, soldOut } = useCatalog()
+  const out = soldOut(MODES[mode].line, p.id)
+  const pr = mode === 'hogar' && !out ? promo(p.id) : null
+  const layers = mode === 'hogar' ? Math.min(n, 5) : Math.min(5, 1 + Math.floor(n / 15))
 
   return (
     <div className="vitrine relative mx-3 h-[176px] overflow-hidden rounded-[1.6rem] sm:mx-5 sm:h-[270px] lg:mx-6 lg:h-[340px]">
@@ -215,13 +222,20 @@ function Vitrine({ mode, p, n }: { mode: Mode; p: Product; n: number }) {
         {p.short && p.short.length <= 3 ? p.short : (p.short ?? '').slice(0, 1)}
       </span>
 
-      <TrayStack layers={layers} img={trayFor(p)} />
+      <div className={out ? 'opacity-45 grayscale-[70%]' : ''}>
+        <TrayStack layers={out ? 1 : layers} img={trayFor(p)} />
+      </div>
+      {out && (
+        <span className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 -rotate-6 whitespace-nowrap rounded-xl bg-coal/90 px-4 py-2 font-display text-xl font-bold uppercase tracking-[0.12em] text-cream-lt shadow-lg ring-2 ring-yolk-lt/60">
+          Agotado
+        </span>
+      )}
 
       <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
         {pr ? (
           <PromoTag key={`${p.id}-promo`} promo={pr} size="md" className="fade-swap max-w-[78%]" />
         ) : mode === 'negocio' ? (
-          <span className="seal rounded-full px-2.5 py-1 text-[0.7rem] font-bold">Desde {minOf(p)} cubetas</span>
+          <span className="seal rounded-full px-2.5 py-1 text-[0.7rem] font-bold">Mín. {wholesaleMin(zone)} cubetas · combinables</span>
         ) : (
           <span />
         )}
@@ -257,7 +271,7 @@ function Vitrine({ mode, p, n }: { mode: Mode; p: Product; n: number }) {
 
 function Picker({ mode, sel, onPick }: { mode: Mode; sel: string; onPick: (id: string) => void }) {
   const { qty } = useCart()
-  const { price, promo } = useCatalog()
+  const { price, promo, soldOut } = useCatalog()
   const cfg = MODES[mode]
   return (
     <div key={mode} role="radiogroup" aria-label="Elige tu huevo" className="fade-swap grid grid-cols-3 gap-1.5 px-3 pb-1 pt-2.5 sm:gap-2 sm:p-5 lg:px-6">
@@ -265,7 +279,8 @@ function Picker({ mode, sel, onPick }: { mode: Mode; sel: string; onPick: (id: s
         const on = x.id === sel
         const q = qty(cfg.line, x.id)
         const pv = mode === 'hogar' ? price(x.id) : null
-        const pr = mode === 'hogar' ? promo(x.id) : null
+        const out = soldOut(cfg.line, x.id)
+        const pr = mode === 'hogar' && !out ? promo(x.id) : null
         return (
           <button
             key={x.id}
@@ -293,8 +308,8 @@ function Picker({ mode, sel, onPick }: { mode: Mode; sel: string; onPick: (id: s
             )}
             <span className="w-full min-w-0 leading-tight">
               <span className="block truncate text-[0.82rem] font-semibold">{x.short}</span>
-              <span className={`block truncate text-[0.66rem] ${on ? 'text-yolk-lt' : 'text-bark'}`}>
-                {mode === 'negocio' ? `Mín. ${minOf(x)} cubetas` : pv ? money(pv) : x.size}
+              <span className={`block truncate text-[0.66rem] ${out ? (on ? 'font-semibold text-[#ff9aa8]' : 'font-semibold text-terra') : on ? 'text-yolk-lt' : 'text-bark'}`}>
+                {out ? 'Agotado' : mode === 'negocio' ? x.size.replace('Surtido ', 'Surt. ') : pv ? money(pv) : x.size}
               </span>
             </span>
             {pr && (
@@ -372,9 +387,14 @@ function Detail({
   setZone: (z: string) => void
 }) {
   const { add, qty, setOpen, setZone: setCartZone, count } = useCart()
-  const { price, promo, cost } = useCatalog()
+  const { price, promo, cost, soldOut } = useCatalog()
   const cfg = MODES[mode]
-  const min = mode === 'hogar' ? 1 : minOf(p)
+  const out = soldOut(cfg.line, p.id)
+  const min = 1
+  const business = mode === 'negocio'
+  const wMin = wholesaleMin(zone)
+  const wInCart = WHOLESALE.reduce((a, x) => a + qty('mayor', x.id), 0)
+  const combined = wInCart + n // cubetas del pedido al por mayor si agrega estas
   const pv = mode === 'hogar' ? price(p.id) : null
   const pr = mode === 'hogar' ? promo(p.id) : null
   const val = pv ? cost(p.id, n) : null // total con la promoción aplicada
@@ -392,6 +412,42 @@ function Detail({
     window.open(waLink(msg, mode), '_blank', 'noopener')
   }
 
+  const addToCart = () => {
+    add(cfg.line, p, n)
+    setCartZone(zone)
+  }
+  const askSoldOut = () => window.open(waLink(soldOutMessage(p.name, business), mode), '_blank', 'noopener')
+
+  // Botón principal. Al por mayor: si ya hay referencias en el carrito, se suman y se abre
+  // el pedido; si con esta sola alcanza el mínimo, se cotiza directo; si no, se agrega
+  // y se invita a completar con otra referencia.
+  const pickerTop = () => document.getElementById('pide')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  let mainAction = send
+  let mainLabel = `${business ? 'Cotizar' : 'Pedir'} ${plural(n)} por WhatsApp`
+  let mainIcon = <IconWhatsApp size={22} />
+  if (business && wInCart > 0 && combined >= wMin) {
+    mainAction = () => {
+      addToCart()
+      setOpen(true)
+    }
+    mainLabel = `Sumar al pedido y cotizar (${combined})`
+    mainIcon = <IconBag size={21} />
+  } else if (business && wInCart > 0) {
+    mainAction = () => {
+      addToCart()
+      pickerTop()
+    }
+    mainLabel = `Sumar al pedido (${combined} de ${wMin})`
+    mainIcon = <IconPlus size={21} />
+  } else if (business && n < wMin) {
+    mainAction = () => {
+      addToCart()
+      pickerTop()
+    }
+    mainLabel = 'Agregar y sumar otra referencia'
+    mainIcon = <IconPlus size={21} />
+  }
+
   return (
     <div className="fade-swap flex min-w-0 flex-col px-4 pb-4 pt-2 sm:px-7 sm:pb-7 lg:pt-6">
       {/* Nombre, descripción y precio */}
@@ -402,7 +458,9 @@ function Detail({
             {p.size} · cubeta de 30
           </p>
         </div>
-        {mode === 'hogar' && pv ? (
+        {out ? (
+          <span className="mt-0.5 shrink-0 rounded-full bg-coal px-3 py-1.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cream-lt">Agotado</span>
+        ) : mode === 'hogar' && pv ? (
           <p className="shrink-0 text-right leading-none">
             <span className="block font-display text-[1.75rem] font-bold tracking-[-0.01em] text-terra sm:text-[2.1rem]">{money(pv)}</span>
             <span className="text-[0.68rem] text-bark">por cubeta</span>
@@ -422,10 +480,28 @@ function Detail({
           <span className="font-medium text-ink">Precio del día: te lo confirmamos por WhatsApp.</span>
         )}
         {mode === 'negocio' && (
-          <span className="font-medium text-ink">Precio por volumen · pedido mínimo {plural(min)}.</span>
+          <span className="font-medium text-ink">
+            Precio por volumen · pedido mínimo de {MIN_MAYOR} cubetas en total ({MIN_MAYOR_BOGOTA} en Bogotá), combinando las referencias que quieras.
+          </span>
         )}
       </p>
 
+      {out ? (
+        <div className="mt-4 rounded-2xl bg-coal px-4 py-4 text-cream-lt">
+          <p className="font-display text-[1.35rem] font-semibold leading-tight">Agotado por el momento</p>
+          <p className="mt-1 text-[0.84rem] leading-snug text-cream/75">
+            ¿Quieres saber cuándo vuelve o qué otra opción te recomendamos? Escríbenos y te contamos.
+          </p>
+          <button
+            type="button"
+            onClick={askSoldOut}
+            className="btn-press mt-3 inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-wa text-[0.98rem] font-semibold text-white hover:brightness-105"
+          >
+            <IconWhatsApp size={21} /> Preguntar por WhatsApp
+          </button>
+        </div>
+      ) : (
+      <>
       {/* Cantidad: atajos + ajuste fino en una sola fila */}
       <div className="mt-3 flex items-center justify-between">
         <span className={label}>Cantidad</span>
@@ -455,7 +531,7 @@ function Detail({
           </button>
         </div>
         <div role="radiogroup" aria-label="Cantidades rápidas" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
-          {presets(mode, p).map((c) => {
+          {presets(mode).map((c) => {
             const on = n === c
             return (
               <button
@@ -533,35 +609,35 @@ function Detail({
       </div>
 
       {/* Acciones */}
+      {business && <div className="mt-3"><MinProgress total={combined} min={wMin} zone={zone} /></div>}
       <button
         type="button"
-        onClick={send}
+        onClick={mainAction}
         className="btn-press shine relative mt-3 inline-flex h-[3.25rem] w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-wa text-[1.02rem] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,140,72,0.7)] hover:brightness-105"
       >
-        <IconWhatsApp size={22} />
-        {mode === 'hogar' ? `Pedir ${plural(n)} por WhatsApp` : `Cotizar ${plural(n)} por WhatsApp`}
+        {mainIcon}
+        {mainLabel}
       </button>
-      <div className="mt-2.5 flex items-center justify-between gap-2 whitespace-nowrap text-[0.84rem]">
-        <button
-          type="button"
-          onClick={() => {
-            add(cfg.line, p, n)
-            setCartZone(zone)
-          }}
-          className="inline-flex items-center gap-1.5 font-semibold text-terra underline-offset-4 hover:underline"
-        >
-          <IconBag size={16} /> Agregar al carrito
-        </button>
+      <button
+        type="button"
+        onClick={addToCart}
+        className="btn-press mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-cream-lt text-[0.95rem] font-semibold text-terra ring-[1.5px] ring-terra/35 hover:bg-terra/5"
+      >
+        <IconBag size={19} /> Agregar al carrito
+      </button>
+      <p className="mt-2 flex items-center justify-center gap-1.5 text-[0.8rem] text-bark">
         {count > 0 ? (
-          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 font-medium text-bark hover:text-terra">
-            <IconCheck size={15} className="text-wa" /> {inCart > 0 ? `${inCart} en carrito` : `Ver carrito (${count})`}
+          <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 font-medium hover:text-terra">
+            <IconCheck size={15} className="text-wa" /> {inCart > 0 ? `${inCart} en carrito · ver pedido` : `Ver carrito (${count})`}
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-bark">
+          <span className="inline-flex items-center gap-1.5">
             <IconCheck size={15} className="text-wa" /> No pagas nada ahora
           </span>
         )}
-      </div>
+      </p>
+      </>
+      )}
 
       {/* Garantías en una línea */}
       <ul className="mt-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-1 whitespace-nowrap border-t border-[rgb(201_160_92/0.3)] pt-3 text-[0.66rem] text-bark sm:justify-center sm:gap-x-5 sm:text-[0.72rem]">

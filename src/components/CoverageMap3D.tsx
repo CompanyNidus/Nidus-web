@@ -278,10 +278,10 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
         if (SITE.geo) {
           const el = document.createElement('div')
           el.className = 'map-home'
-          el.title = `Bodega Nidus · ${SITE.address.locality}`
+          el.title = `Punto físico Nidus · ${SITE.address.locality}`
           el.setAttribute('role', 'img')
-          el.setAttribute('aria-label', `Bodega Nidus en ${SITE.address.locality}`)
-          el.innerHTML = `<span class="map-home__pin"><svg viewBox="335 420 420 580" fill="none" stroke="#F7F2E8" stroke-width="34" aria-hidden="true"><path d="M636 577C700 632 739 708 739 782C739 902 655 985 545 985C435 985 351 902 351 782C351 652 440 549 545 549C584 549 612 555 640 566"/><path d="M501 521L488 446C526 438 553 458 568 500L585 433C621 452 641 482 641 513C682 521 709 541 723 568L630 583"/><path d="M641 600C614 640 596 682 604 708C612 738 652 737 656 706C660 682 650 645 646 618"/><path d="M379 719C482 712 530 762 573 815C612 862 650 885 690 898"/><path d="M361 736C410 822 480 868 548 870C630 872 692 822 719 736"/><circle cx="570" cy="605" r="26" fill="#F7F2E8" stroke="none"/></svg></span><span class="map-home__name">NIDUS<sup>°</sup></span><span class="map-home__stem"></span><span class="map-home__ground"><i></i><i></i></span>`
+          el.setAttribute('aria-label', `Punto físico de Nidus en ${SITE.address.locality}`)
+          el.innerHTML = `<span class="map-home__pin"><svg viewBox="335 420 420 580" fill="none" stroke="#F7F2E8" stroke-width="34" aria-hidden="true"><path d="M636 577C700 632 739 708 739 782C739 902 655 985 545 985C435 985 351 902 351 782C351 652 440 549 545 549C584 549 612 555 640 566"/><path d="M501 521L488 446C526 438 553 458 568 500L585 433C621 452 641 482 641 513C682 521 709 541 723 568L630 583"/><path d="M641 600C614 640 596 682 604 708C612 738 652 737 656 706C660 682 650 645 646 618"/><path d="M379 719C482 712 530 762 573 815C612 862 650 885 690 898"/><path d="M361 736C410 822 480 868 548 870C630 872 692 822 719 736"/><circle cx="570" cy="605" r="26" fill="#F7F2E8" stroke="none"/></svg></span><span class="map-home__name">NIDUS<sup>°</sup></span><span class="map-home__tag">Punto físico</span><span class="map-home__stem"></span><span class="map-home__ground"><i></i><i></i></span>`
           new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([SITE.geo.lng, SITE.geo.lat]).addTo(m)
         }
 

@@ -1,5 +1,6 @@
 // Panel de administrador de Nidus (admin.avicolanidus.com).
 // Pensado para el celular: editar precios de «Para mi hogar» y sus promociones,
+// marcar productos agotados (hogar y negocio),
 // con vista previa exacta de cómo se verá en la página.
 import { useEffect, useState, type ReactNode } from 'react'
 import { LogoMark, Wordmark } from '@/components/Brand'
@@ -8,7 +9,7 @@ import { trayFor } from '@/components/trays'
 import { EggScale, IconArrow, IconCheck, IconClose } from '@/components/Icons'
 import { DEFAULT_PROMO, EMPTY_CATALOG, money, type Catalog, type Promo, type PromoFont, type PromoIcon as PIcon, type PromoTheme } from '@/data/catalog'
 import { parseDeal } from '@/data/promos'
-import { RETAIL, SITE, type Product } from '@/site'
+import { RETAIL, SITE, WHOLESALE, type Product } from '@/site'
 import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
 import Team from './Team'
 
@@ -177,8 +178,33 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
   }, [toast])
 
   // Cuántos productos cambiaron frente a lo publicado.
-  const sig = (c: Catalog, id: string) => JSON.stringify([c.prices[id] ?? null, { ...DEFAULT_PROMO, ...c.promos[id] }])
-  const changes = saved ? RETAIL.filter((p) => sig(draft, p.id) !== sig(saved, p.id)).length : 0
+  const sig = (c: Catalog, id: string) =>
+    JSON.stringify([c.prices[id] ?? null, { ...DEFAULT_PROMO, ...c.promos[id] }, !!c.soldOut[`detal:${id}`]])
+  const changes = saved
+    ? RETAIL.filter((p) => sig(draft, p.id) !== sig(saved, p.id)).length +
+      WHOLESALE.filter((p) => !!draft.soldOut[`mayor:${p.id}`] !== !!saved.soldOut[`mayor:${p.id}`]).length
+    : 0
+  // Interruptores de agotado de un producto: uno por cada línea en la que se vende.
+  const stockFor = (id: string): Stock[] =>
+    (
+      [
+        ['detal', 'Para mi hogar', RETAIL],
+        ['mayor', 'Para mi negocio', WHOLESALE],
+      ] as const
+    )
+      .filter(([, , list]) => list.some((x) => x.id === id))
+      .map(([line, label]) => ({
+        label,
+        out: !!draft.soldOut[`${line}:${id}`],
+        set: (v: boolean) => setOut(`${line}:${id}`, v),
+      }))
+  const setOut = (key: string, v: boolean) =>
+    setDraft((d) => {
+      const soldOut = { ...d.soldOut }
+      if (v) soldOut[key] = true
+      else delete soldOut[key]
+      return { ...d, soldOut }
+    })
 
   const setPrice = (id: string, v: number | null) => setDraft((d) => ({ ...d, prices: { ...d.prices, [id]: v } }))
   const setPromo = (id: string, patch: Partial<Promo>) =>
@@ -208,6 +234,7 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
 
   const priced = RETAIL.filter((p) => draft.prices[p.id]).length
   const promos = RETAIL.filter((p) => draft.promos[p.id]?.on).length
+  const outCount = Object.keys(draft.soldOut).length
   const hour = new Date().getHours()
   const hello = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
 
@@ -239,7 +266,7 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
           <p className="text-sm text-cream/70">{hello}</p>
           <h1 className="font-display text-[2.2rem] font-semibold leading-none">Precios y promociones</h1>
           <p className="mt-2 text-sm text-cream/75">
-            Para los productos de <strong className="font-semibold text-cream-lt">«Para mi hogar»</strong>.
+            Y productos <strong className="font-semibold text-cream-lt">agotados</strong> de «Para mi hogar» y «Para mi negocio».
           </p>
         </div>
       </header>
@@ -247,9 +274,9 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
       <main className="relative z-10 mx-auto -mt-10 max-w-xl px-4">
         {/* Resumen */}
         <div className="grid grid-cols-3 gap-2.5">
-          <Stat n={RETAIL.length} l="productos" />
           <Stat n={priced} l="con precio" />
           <Stat n={promos} l="en promoción" gold />
+          <Stat n={outCount} l={outCount === 1 ? 'agotado' : 'agotados'} />
         </div>
         {saved?.updatedAt && (
           <p className="mt-3 text-center text-xs text-bark">Última publicación: {new Date(saved.updatedAt).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p>
@@ -267,6 +294,7 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
             <Spinner />
           </div>
         ) : (
+          <>
           <ul className="mt-4 space-y-3">
             {RETAIL.map((p) => (
               <ProductCard
@@ -278,14 +306,21 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
                 onToggle={() => setOpen((o) => (o === p.id ? null : p.id))}
                 setPrice={(v) => setPrice(p.id, v)}
                 setPromo={(patch) => setPromo(p.id, patch)}
+                stock={stockFor(p.id)}
               />
             ))}
+            {/* Referencias que solo se venden al por mayor */}
+            {WHOLESALE.filter((w) => !RETAIL.some((r) => r.id === w.id)).map((p) => (
+              <WholesaleCard key={p.id} p={p} stock={stockFor(p.id)} />
+            ))}
           </ul>
+
+          </>
         )}
         <p className="mt-6 text-center text-xs leading-relaxed text-bark">
           Si dejas un precio vacío, la página muestra «Precio del día» y lo confirmas por WhatsApp.
           <br />
-          Los productos «Para mi negocio» siempre se cotizan por WhatsApp.
+          Un producto agotado se ve como «Agotado por el momento» y el cliente puede preguntar por WhatsApp.
         </p>
         <Team session={session} onExpired={onLogout} />
       </main>
@@ -353,6 +388,7 @@ function ProductCard({
   onToggle,
   setPrice,
   setPromo,
+  stock,
 }: {
   p: Product
   price: number | null
@@ -361,14 +397,16 @@ function ProductCard({
   onToggle: () => void
   setPrice: (v: number | null) => void
   setPromo: (patch: Partial<Promo>) => void
+  stock: Stock[]
 }) {
+  const out = stock.some((x) => x.out)
   const [text, setText] = useState(price ? price.toLocaleString('es-CO') : '')
   useEffect(() => setText(price ? price.toLocaleString('es-CO') : ''), [price])
 
   return (
     <li className="overflow-hidden rounded-[1.6rem] bg-cream-lt shadow-[0_24px_44px_-30px_rgba(28,10,12,0.55)] ring-1 ring-[rgb(201_160_92/0.3)]">
       <div className="flex items-center gap-3 p-3.5">
-        <span className="vitrine grid h-16 w-[4.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl">
+        <span className={`vitrine grid h-16 w-[4.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl ${out ? 'opacity-50 grayscale' : ''}`}>
           <img src={trayFor(p)} alt="" width={800} height={440} className="w-[94%] drop-shadow-[0_5px_5px_rgba(28,10,12,0.25)]" />
         </span>
         <span className="min-w-0 flex-1">
@@ -376,12 +414,15 @@ function ProductCard({
             <span className="font-display text-[1.35rem] font-semibold leading-none text-ink">{p.name}</span>
           </span>
           <span className="mt-1 block text-xs text-bark">{p.size} · cubeta de 30</span>
+          {out && <OutBadge stock={stock} />}
           {promo.on && promo.text.trim() && <PromoTag promo={promo} size="sm" className="mt-1.5" />}
         </span>
       </div>
 
       {/* Precio */}
       <div className="px-3.5 pb-3.5">
+        <StockSwitches stock={stock} name={p.name} />
+
         <label className="block">
           <span className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-bark">Precio por cubeta</span>
           <span className="mt-1.5 flex h-14 items-center rounded-2xl bg-cream px-4 ring-1 ring-terra/15 focus-within:ring-2 focus-within:ring-terra">
@@ -436,7 +477,61 @@ function ProductCard({
   )
 }
 
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+type Stock = { label: string; out: boolean; set: (v: boolean) => void }
+
+function OutBadge({ stock }: { stock: Stock[] }) {
+  const lines = stock.filter((x) => x.out)
+  const text = lines.length === stock.length ? 'Agotado' : `Agotado en ${lines[0].label.replace('Para mi ', '')}`
+  return <span className="mt-1.5 inline-block rounded-full bg-coal px-2.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-cream-lt">{text}</span>
+}
+
+/** Interruptores de «Agotado» del producto: uno por línea (hogar / negocio). */
+function StockSwitches({ stock, name }: { stock: Stock[]; name: string }) {
+  return (
+    <div className="mb-3 overflow-hidden rounded-2xl bg-cream ring-1 ring-terra/10">
+      {stock.map((x, i) => (
+        <div
+          key={x.label}
+          className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors ${x.out ? 'bg-terra/10' : ''} ${i ? 'border-t border-terra/10' : ''}`}
+        >
+          <span className="leading-tight">
+            <span className="block text-[0.95rem] font-semibold text-ink">
+              Agotado{stock.length > 1 ? <span className="font-normal text-bark"> · {x.label}</span> : ''}
+            </span>
+            <span className={`text-xs ${x.out ? 'font-semibold text-terra' : 'text-bark'}`}>
+              {x.out ? 'La página dice «Agotado por el momento»' : 'Disponible para pedir'}
+            </span>
+          </span>
+          <Switch on={x.out} onChange={x.set} label={`${name} agotado (${x.label})`} tone="out" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Producto que solo se vende al por mayor: sin precio ni promoción, solo disponibilidad. */
+function WholesaleCard({ p, stock }: { p: Product; stock: Stock[] }) {
+  const out = stock.some((x) => x.out)
+  return (
+    <li className="overflow-hidden rounded-[1.6rem] bg-cream-lt shadow-[0_24px_44px_-30px_rgba(28,10,12,0.55)] ring-1 ring-[rgb(201_160_92/0.3)]">
+      <div className="flex items-center gap-3 p-3.5">
+        <span className={`vitrine grid h-16 w-[4.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl ${out ? 'opacity-50 grayscale' : ''}`}>
+          <img src={trayFor(p)} alt="" width={800} height={440} className="w-[94%] drop-shadow-[0_5px_5px_rgba(28,10,12,0.25)]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="font-display text-[1.35rem] font-semibold leading-none text-ink">{p.name}</span>
+          <span className="mt-1 block text-xs text-bark">Solo para negocio · se cotiza por WhatsApp</span>
+          {out && <OutBadge stock={stock} />}
+        </span>
+      </div>
+      <div className="px-3.5 pb-0.5">
+        <StockSwitches stock={stock} name={p.name} />
+      </div>
+    </li>
+  )
+}
+
+function Switch({ on, onChange, label, tone = 'ok' }: { on: boolean; onChange: (v: boolean) => void; label: string; tone?: 'ok' | 'out' }) {
   return (
     <button
       type="button"
@@ -444,7 +539,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${on ? 'bg-wa' : 'bg-ink/20'}`}
+      className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 ${on ? (tone === 'out' ? 'bg-terra' : 'bg-wa') : 'bg-ink/20'}`}
     >
       <span
         className={`absolute left-0 top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.3)] transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${

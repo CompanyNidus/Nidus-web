@@ -622,6 +622,20 @@ body {
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.6);
 }
 .map-home__name sup { font-size: 0.6em; top: -0.5em; margin-left: 1px; }
+.map-home__tag {
+  margin-top: 3px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: rgb(28 10 12 / 0.88);
+  color: #f7f2e8;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px rgb(226 196 140 / 0.55);
+}
 .map-home__stem { width: 2px; height: 12px; background: linear-gradient(#e2c48c, rgb(226 196 140 / 0.2)); }
 .map-home__ground { position: relative; width: 10px; height: 10px; margin-top: -5px; }
 .map-home__ground::before {

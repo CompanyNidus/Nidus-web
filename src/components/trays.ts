@@ -12,8 +12,8 @@ export const TRAYS: Record<number, string> = { 1: t1, 2: t2, 3: t3, 4: t4, 5: t5
 export const TRAY_CRIOLLO = criollo
 export const TRAY_DECOLORADO = decolorado
 
-// Algunas referencias tienen su propia foto (criollo, decolorado, pack surtido).
-const BY_ID: Record<string, string> = { decolorado, pack: t4 }
+// Algunas referencias tienen su propia foto (criollo, semicriollo, pack surtido).
+const BY_ID: Record<string, string> = { semicriollo: decolorado, pack: t4 }
 
 export const trayFor = (p: Pick<Product, 'shell' | 'sizeRank'> & { id?: string }) =>
   (p.id && BY_ID[p.id]) || (p.shell === 'blue' ? criollo : TRAYS[p.sizeRank])

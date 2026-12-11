@@ -82,3 +82,13 @@ export function orderMessage({ retail, wholesale, zone, address = '', name = '' 
     '¡Gracias!',
   ].join('\n\n')
 }
+
+/** Consulta por un producto agotado. */
+export function soldOutMessage(product: string, business: boolean) {
+  return [
+    `*CONSULTA DESDE LA PÁGINA WEB*\n${SITE.url.replace('https://', '')} · ${business ? 'Para mi negocio (al por mayor)' : 'Para mi hogar'}`,
+    `Hola ${SITE.shortName}, vi que el *${product}* aparece agotado por el momento.`,
+    '*Quisiera saber:*\n1. ¿Cuándo vuelve a estar disponible?\n2. ¿Qué otra opción me recomiendan?',
+    '¡Gracias!',
+  ].join('\n\n')
+}

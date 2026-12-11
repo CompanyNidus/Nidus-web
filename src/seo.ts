@@ -1,6 +1,6 @@
 // Datos estructurados (schema.org) para que Google entienda el negocio local.
 // Se insertan en el HTML final durante la compilación (scripts/prerender.mjs).
-import { SITE, ZONES, RETAIL, WHOLESALE, FAQ } from './site'
+import { SITE, ZONES, RETAIL, WHOLESALE, FAQ, MIN_MAYOR_TEXT } from './site'
 import { cityPageFor } from './pages'
 
 const DAY: Record<string, string> = {
@@ -61,7 +61,7 @@ export function structuredData(path = '/') {
       name: 'Huevos por cubeta',
       itemListElement: [
         ...RETAIL.map((p) => offer(`${p.name} · cubeta de 30`, `Al detal. Tamaño ${p.size.toLowerCase()}.`)),
-        ...WHOLESALE.map((p) => offer(`${p.name} al por mayor`, `Desde ${p.min} cubetas. ${p.size}.`)),
+        ...WHOLESALE.map((p) => offer(`${p.name} al por mayor`, `${p.size}. Pedido mínimo de ${MIN_MAYOR_TEXT}.`)),
       ],
     },
   }

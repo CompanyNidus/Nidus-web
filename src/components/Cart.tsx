@@ -1,6 +1,6 @@
 // Carrito de pedido → se envía como mensaje de WhatsApp.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from '@/site'
+import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, wholesaleMin, type Product } from '@/site'
 import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
 import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconInstagram, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
 import { trayFor } from './trays'
@@ -46,17 +46,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return {
       qty,
       add: (line, p, n = 1) => {
-        const added = qty(line, p.id) === 0 ? Math.max(p.min ?? 1, n) : n
-        setItems((cur) => ({ ...cur, [`${line}:${p.id}`]: (cur[`${line}:${p.id}`] ?? 0) + added }))
-        setToast({ id: Date.now(), text: `+${plural(added)} de ${p.name}` })
+        setItems((cur) => ({ ...cur, [`${line}:${p.id}`]: (cur[`${line}:${p.id}`] ?? 0) + n }))
+        setToast({ id: Date.now(), text: `+${plural(n)} de ${p.name}` })
       },
       remove: (line, p) =>
         setItems((cur) => {
           const k: Key = `${line}:${p.id}`
           const next = (cur[k] ?? 0) - 1
           const copy = { ...cur }
-          // Al por mayor no se puede bajar del mínimo: se quita del pedido.
-          if (next <= 0 || (p.min && next < p.min)) delete copy[k]
+          if (next <= 0) delete copy[k]
           else copy[k] = next
           return copy
         }),
@@ -106,7 +104,7 @@ export function Stepper({
         aria-label={`Agregar ${label} al pedido`}
       >
         <IconPlus size={18} />
-        {product.min ? `Agregar ${product.min} cubetas` : 'Agregar al pedido'}
+        Agregar al pedido
       </button>
     )
   }
@@ -265,7 +263,9 @@ export function CartBar() {
             {priced ? (
               <span className="mt-0.5 block whitespace-nowrap text-xl font-bold tabular-nums text-yolk-lt">{money(subtotal)}</span>
             ) : (
-              <span className="text-xs text-cream/70 sm:text-sm">Domicilio gratis</span>
+              <span className="text-xs text-cream/70 sm:text-sm">
+                {WHOLESALE.some((p) => qty('mayor', p.id) > 0) ? 'Pedido al por mayor' : 'Domicilio gratis'}
+              </span>
             )}
           </span>
         </div>
@@ -288,7 +288,7 @@ const STEPS = ['Carrito', 'Entrega', 'WhatsApp']
 
 export function OrderDrawer() {
   const { open, setOpen, qty, add, zone, setZone } = useCart()
-  const { price, cost, promo } = useCatalog()
+  const { price, cost, promo, soldOut } = useCatalog()
   const [address, setAddress] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -311,7 +311,15 @@ export function OrderDrawer() {
   const freeZone = ZONES.free.includes(zone)
   const total =
     retail.reduce((a, p) => a + qty('detal', p.id), 0) + wholesale.reduce((a, p) => a + qty('mayor', p.id), 0)
-  const suggestions = RETAIL.filter((p) => qty('detal', p.id) === 0).slice(0, 4)
+  const suggestions = RETAIL.filter((p) => qty('detal', p.id) === 0 && !soldOut('detal', p.id)).slice(0, 4)
+  // Al por mayor el mínimo se cuenta sobre el total, sumando todas las referencias.
+  const wTotal = wholesale.reduce((a, p) => a + qty('mayor', p.id), 0)
+  const wMin = wholesaleMin(zone)
+  const wMissing = Math.max(0, wMin - wTotal)
+  const outItems = [
+    ...(wholesaleOnlyZone ? [] : retail.filter((p) => soldOut('detal', p.id))),
+    ...wholesale.filter((p) => soldOut('mayor', p.id)),
+  ]
   // Total publicado: solo si todo el pedido es al detal y cada cubeta tiene precio.
   const priced = retail.length > 0 && wholesale.length === 0 && retail.every((p) => price(p.id))
   const costs = priced ? retail.map((p) => cost(p.id, qty('detal', p.id))) : []
@@ -341,6 +349,12 @@ export function OrderDrawer() {
     if (!zone) return setError('Elige el municipio de entrega.')
     if (wholesaleOnlyZone && wholesale.length === 0)
       return setError(`A ${zone} enviamos solo pedidos al por mayor. Agrega productos de «Para mi negocio».`)
+    if (outItems.length)
+      return setError(`${outItems.map((p) => p.name).join(' y ')} ${outItems.length > 1 ? 'están agotados' : 'está agotado'} por el momento: quítalo del pedido para continuar.`)
+    if (wholesale.length && wMissing)
+      return setError(
+        `El pedido mínimo al por mayor${zone === 'Bogotá' ? ' a Bogotá' : ''} es de ${wMin} cubetas en total. Llevas ${wTotal}: agrega ${wMissing} más, de la referencia que quieras.`,
+      )
     setError('')
     window.open(waLink(message(), wholesale.length ? 'negocio' : 'hogar'), '_blank', 'noopener')
   }
@@ -437,6 +451,7 @@ export function OrderDrawer() {
             <div className="space-y-6 px-5 py-6 sm:px-6">
               {retail.length > 0 && <Group title="Al detal" line="detal" list={retail} />}
               {wholesale.length > 0 && <Group title="Al por mayor" line="mayor" list={wholesale} />}
+              {wholesale.length > 0 && <MinProgress total={wTotal} min={wMin} zone={zone} />}
 
               {retail.length > 0 && wholesaleOnlyZone && (
                 <p className="rounded-xl bg-yolk/10 px-3.5 py-2.5 text-sm text-[#7a4c00]">
@@ -637,7 +652,7 @@ export function OrderDrawer() {
 
 function Group({ title, line, list }: { title: string; line: Line; list: Product[] }) {
   const { qty, clear } = useCart()
-  const { cost } = useCatalog()
+  const { cost, soldOut } = useCatalog()
   return (
     <section>
       <h3 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-terra">
@@ -659,8 +674,11 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
                   <div className="min-w-0">
                     <p className="font-display text-[1.05rem] font-semibold leading-tight text-ink">{p.name}</p>
                     <p className="text-xs text-bark">
-                      {(q * 30).toLocaleString('es-CO')} huevos{p.min ? ` · mínimo ${p.min}` : ` · ${p.size.toLowerCase()}`}
+                      {(q * 30).toLocaleString('es-CO')} huevos · {p.size.toLowerCase()}
                     </p>
+                    {soldOut(line, p.id) && (
+                      <p className="mt-0.5 text-xs font-semibold text-terra">Agotado por el momento: quítalo para enviar el pedido.</p>
+                    )}
                     {val && (
                       <p className="mt-0.5 text-xs text-bark">
                         <span className="text-sm font-bold text-terra">{money(val.total)}</span>
@@ -693,5 +711,33 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
         })}
       </ul>
     </section>
+  )
+}
+
+/** Cuánto falta para el pedido mínimo al por mayor (se puede combinar referencias). */
+export function MinProgress({ total, min, zone, dark = false }: { total: number; min: number; zone: string; dark?: boolean }) {
+  const ok = total >= min
+  const pct = Math.min(100, Math.round((total / min) * 100))
+  return (
+    <div
+      className={`rounded-2xl px-3.5 py-3 text-[0.8rem] leading-snug ring-1 ${
+        ok ? 'bg-[#e7f3ec] text-[#0d6b37] ring-wa/20' : dark ? 'bg-ink/5 text-ink ring-terra/15' : 'bg-cream text-ink ring-terra/15'
+      }`}
+    >
+      <p className="flex items-center justify-between gap-2 font-semibold">
+        <span>{ok ? '✓ Cumples el pedido mínimo' : `Pedido mínimo: ${min} cubetas${zone === 'Bogotá' ? ' en Bogotá' : ''}`}</span>
+        <span className="shrink-0 tabular-nums">
+          {total} / {min}
+        </span>
+      </p>
+      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-terra/10" aria-hidden="true">
+        <span className={`block h-full rounded-full transition-all duration-500 ${ok ? 'bg-wa' : 'bg-terra'}`} style={{ width: `${pct}%` }} />
+      </span>
+      {!ok && (
+        <p className="mt-1.5 text-[0.74rem] text-bark">
+          Te faltan <strong className="font-semibold text-terra">{min - total}</strong>. Puedes completarlas con una sola referencia o combinando varias.
+        </p>
+      )}
+    </div>
   )
 }

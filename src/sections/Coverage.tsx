@@ -3,7 +3,7 @@ import { Container, Eyebrow, H2 } from '@/components/ui'
 import useOpenStatus from '@/components/useOpenStatus'
 import CoverageMap3D, { ALL, PLACES } from '@/components/CoverageMap3D'
 import { IconCheck, IconClock, IconClose, IconExpand, IconHome, IconStore, IconTruck } from '@/components/Icons'
-import { SITE, ZONES } from '@/site'
+import { SITE, ZONES, wholesaleMin } from '@/site'
 
 // Domicilios: mapa 3D real + qué se vende en cada municipio.
 //  · Al detal (para el hogar): solo Mosquera y Funza, domicilio gratis.
@@ -61,7 +61,7 @@ export default function Coverage({ initialSel = ALL }: { initialSel?: string }) 
                 <p className="mt-2 text-[0.72rem] leading-snug text-cream/70">
                   {place.kind === 'detal'
                     ? 'Domicilio gratis y sin pedido mínimo, desde 1 cubeta.'
-                    : 'Solo pedidos al por mayor, desde el mínimo de cada referencia.'}
+                    : `Solo pedidos al por mayor, desde ${wholesaleMin(place.name)} cubetas (puedes combinar referencias).`}
                 </p>
               </div>
             )}

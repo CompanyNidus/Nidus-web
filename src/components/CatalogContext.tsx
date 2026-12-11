@@ -37,6 +37,8 @@ export function useCatalog() {
   return {
     price,
     promo,
+    /** ¿Está agotado? `line`: «detal» (Para mi hogar) o «mayor» (Para mi negocio). */
+    soldOut: (line: 'detal' | 'mayor', id: string) => c.soldOut[`${line}:${id}`] === true,
     /** Valor de `n` cubetas con la promoción ya aplicada (null si no hay precio publicado). */
     cost: (id: string, n: number) => {
       const unit = price(id)

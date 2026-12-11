@@ -6,7 +6,7 @@
 //  el mismo texto cambiando solo el nombre (Google castiga eso).
 //  Para enriquecerlas, agrega en `sectors` los barrios o veredas a los que llegas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { SITE, WHOLESALE } from './site'
+import { MIN_MAYOR_TEXT, SITE } from './site'
 
 export type CityPage = {
   slug: string // dirección: avicolanidus.com/<slug>/
@@ -25,7 +25,7 @@ export type CityPage = {
 }
 
 const a = SITE.address
-const mins = WHOLESALE.map((p) => `${p.name.charAt(0).toLowerCase() + p.name.slice(1)} desde ${p.min} cubetas`).join(', ')
+const mins = `pedido mínimo de ${MIN_MAYOR_TEXT}`
 
 export const CITY_PAGES: CityPage[] = [
   {
@@ -110,20 +110,20 @@ export const CITY_PAGES: CityPage[] = [
     kind: 'mayor',
     title: 'Huevos al por mayor en Madrid, Cundinamarca | Nidus',
     description:
-      'Distribuidora de huevos al por mayor para negocios de Madrid, Cundinamarca: tiendas, restaurantes y panaderías. Cubetas AA, A, B, pack restaurante y huevo decolorado.',
+      'Distribuidora de huevos al por mayor para negocios de Madrid, Cundinamarca: tiendas, restaurantes y panaderías. Cubetas AA, A, B, pack restaurante y huevo semicriollo.',
     h1: 'Huevos al por mayor en',
     h1Em: 'Madrid',
     lead: 'Surtimos tiendas, restaurantes y panaderías de Madrid, Cundinamarca, con huevo por cubetas desde nuestra bodega en Mosquera.',
     infoTitle: 'Distribuidora de huevos para negocios en Madrid',
     info: [
       'Madrid limita con Mosquera, donde está nuestra bodega. Desde allí hacemos venta de huevos al por mayor para negocios del municipio, con fecha de entrega acordada contigo.',
-      `El pedido mínimo depende de la referencia: ${mins}. El precio de cada cubeta de huevos es por volumen y te lo confirmamos por WhatsApp.`,
+      `Manejamos un ${mins}. El precio de cada cubeta de huevos es por volumen y te lo confirmamos por WhatsApp.`,
       'En Madrid atendemos solo pedidos al por mayor; el domicilio para el hogar es en Mosquera y Funza.',
     ],
     points: [
       { t: 'Precio por volumen', d: 'El precio depende de la cantidad. Cotiza sin compromiso.' },
-      { t: 'Pack restaurante', d: 'Surtido A, AA, EX o Jumbo desde 5 cubetas.' },
-      { t: 'Precio especial', d: 'Huevo decolorado y manchado desde 50 cubetas.' },
+      { t: 'Mezcla referencias', d: 'Completa 30 cubetas con una sola referencia o con varias.' },
+      { t: 'Precio especial', d: 'Huevo semicriollo y manchado para preparaciones.' },
       { t: 'Entrega acordada', d: 'Definimos contigo el día de entrega en Madrid.' },
     ],
     sectors: [],
@@ -133,11 +133,11 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Dónde comprar huevos cerca de mí al por mayor en Madrid?',
         a: 'La bodega de Nidus está en Mosquera, el municipio vecino. Haces la compra de huevos por WhatsApp y te los llevamos hasta tu negocio en Madrid.' },
       { q: '¿Cuál es el pedido mínimo de huevos al por mayor?',
-        a: `Depende de la referencia: ${mins}.` },
+        a: `Es un ${mins}. Por ejemplo: 20 cubetas de AA y 10 de A.` },
       { q: '¿Hacen domicilio de huevos para el hogar en Madrid?',
         a: 'No. En Madrid solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
-      { q: '¿Qué es el huevo decolorado y el manchado?',
-        a: 'Son cubetas sin pesar, surtidas entre A, AA, EX y Jumbo, que vendemos a precio especial desde 50 cubetas. Sirven para negocios que usan mucho huevo en preparación.' },
+      { q: '¿Qué es el huevo semicriollo y el manchado?',
+        a: 'Son cubetas sin pesar, surtidas entre A, AA, EX y Jumbo, que vendemos a precio especial. Sirven para negocios que usan mucho huevo en preparación.' },
       { q: '¿Cómo cotizo huevos al por mayor para mi negocio en Madrid?',
         a: 'Elige la referencia y la cantidad en «Para mi negocio», selecciona Madrid como lugar de entrega y toca el botón de WhatsApp. Te respondemos con precio por volumen y fecha de entrega.' },
     ],
@@ -155,12 +155,12 @@ export const CITY_PAGES: CityPage[] = [
     infoTitle: 'Proveedor de huevos para negocios en Bogotá',
     info: [
       'Nuestra bodega está en Mosquera, municipio que limita con Bogotá por el occidente. Desde allí hacemos venta de huevos al por mayor a negocios de la ciudad, en la fecha que acordemos.',
-      'Para cocinas con alto consumo manejamos el pack restaurante (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo decolorado o manchado a precio especial.',
-      `Pedido mínimo según referencia: ${mins}. En Bogotá atendemos solo pedidos al por mayor.`,
+      'Para cocinas con alto consumo manejamos el pack restaurante (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo semicriollo o manchado a precio especial.',
+      `En Bogotá el pedido mínimo es de 60 cubetas en total, de una sola referencia o combinando varias. Atendemos solo pedidos al por mayor.`,
     ],
     points: [
       { t: 'Para tu negocio', d: 'Restaurantes, panaderías, cafeterías, tiendas y supermercados.' },
-      { t: 'AA, el más vendido', d: 'Desde 20 cubetas de 30 huevos.' },
+      { t: 'Mínimo 60 cubetas', d: 'Puedes combinar AA, A, B y las demás referencias.' },
       { t: 'Precio por volumen', d: 'Cotización por WhatsApp según cantidad y referencia.' },
       { t: 'Entrega acordada', d: 'Definimos contigo el día de entrega en Bogotá.' },
     ],
@@ -171,13 +171,13 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Cómo es la compra de huevos para negocio en Bogotá?',
         a: 'Eliges la referencia y la cantidad, cotizas por WhatsApp y te llevamos los huevos desde nuestra bodega en Mosquera, al occidente de Bogotá, en la fecha que acordemos.' },
       { q: '¿Cuál es el mínimo para comprar huevos al por mayor en Bogotá?',
-        a: `Depende de la referencia: ${mins}.` },
+        a: 'En Bogotá el pedido mínimo es de 60 cubetas en total. No tienen que ser de la misma referencia: por ejemplo, 40 de AA y 20 de A.' },
       { q: '¿Cuánto cuesta la cubeta de huevos al por mayor?',
         a: 'El precio es por volumen y cambia con el mercado. Elige la referencia y la cantidad en «Para mi negocio» y te enviamos la cotización por WhatsApp.' },
       { q: '¿Hacen domicilio de huevos para el hogar en Bogotá?',
         a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Qué huevo conviene para un restaurante o panadería?',
-        a: 'El pack restaurante (surtido A, AA, EX o Jumbo) desde 5 cubetas, o huevo decolorado y manchado a precio especial desde 50 cubetas para preparaciones.' },
+        a: 'El pack restaurante (surtido A, AA, EX o Jumbo), o huevo semicriollo y manchado a precio especial para preparaciones.' },
     ],
   },
 ]

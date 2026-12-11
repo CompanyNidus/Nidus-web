@@ -1,4 +1,4 @@
-// Precios y promociones de los productos «Para mi hogar».
+// Precios y promociones de «Para mi hogar» y productos agotados de las dos líneas.
 // Se editan en el panel de administrador y se guardan en la base de datos de
 // Hostinger. La página los lee al abrirse.
 import { API_URL } from '@/api-config'
@@ -20,10 +20,12 @@ export type Promo = {
 export type Catalog = {
   prices: Record<string, number | null>
   promos: Record<string, Promo>
+  /** Productos agotados. Clave «detal:aa» (Para mi hogar) o «mayor:aa» (Para mi negocio). */
+  soldOut: Record<string, boolean>
   updatedAt?: string
 }
 
-export const EMPTY_CATALOG: Catalog = { prices: {}, promos: {} }
+export const EMPTY_CATALOG: Catalog = { prices: {}, promos: {}, soldOut: {} }
 
 export const DEFAULT_PROMO: Promo = {
   on: false,
@@ -42,7 +44,9 @@ export function parseCatalog(raw: unknown): Catalog {
   for (const [k, v] of Object.entries(c.prices ?? {})) prices[k] = typeof v === 'number' && v > 0 ? Math.round(v) : null
   const promos: Catalog['promos'] = {}
   for (const [k, v] of Object.entries(c.promos ?? {})) promos[k] = { ...DEFAULT_PROMO, ...(v as Partial<Promo>) }
-  return { prices, promos, updatedAt: c.updatedAt }
+  const soldOut: Catalog['soldOut'] = {}
+  for (const [k, v] of Object.entries(c.soldOut ?? {})) if (v === true) soldOut[k] = true
+  return { prices, promos, soldOut, updatedAt: c.updatedAt }
 }
 
 /** Lee el catálogo publicado (lectura pública, sin iniciar sesión). */

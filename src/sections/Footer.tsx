@@ -1,4 +1,4 @@
-import bodega from '@/assets/img/bodega-nidus-mosquera-1152.webp'
+import cubetas from '@/assets/img/fondo-cubetas-de-huevos-960.webp'
 import Logo from '@/components/Brand'
 import { Container } from '@/components/ui'
 import { RatingBadge, Stars } from '@/components/ReviewBits'
@@ -7,25 +7,26 @@ import useOpenStatus from '@/components/useOpenStatus'
 import { GOOGLE_RATING, ratingText } from '@/data/reviews'
 import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconInstagram, IconTikTok, IconTruck, IconWhatsApp } from '@/components/Icons'
 import { SITE, WA_GENERAL, ZONES } from '@/site'
+import { CITY_PAGES, cityUrl } from '@/pages'
 
 export function FinalCta() {
   return (
-    <section aria-labelledby="cta-titulo" className="pb-16 sm:pb-24">
+    <section aria-labelledby="cta-titulo" className="pb-10 sm:pb-16">
       <Container>
         <div
-          className="relative isolate overflow-hidden rounded-[2.4rem] bg-[linear-gradient(135deg,#5a1a0c_0%,#8b2e1a_55%,#a53822_100%)] text-cream-lt shadow-[0_50px_90px_-50px_rgba(139,46,26,0.9)]"
+          className="relative isolate overflow-hidden rounded-[1.8rem] sm:rounded-[2.4rem] bg-[linear-gradient(135deg,#3D0710_0%,#6B0F1A_55%,#85172A_100%)] text-cream-lt shadow-[0_50px_90px_-50px_rgba(107,15,26,0.9)]"
           data-reveal
         >
-          {/* Foto real de la bodega teñida con el color de la marca */}
+          {/* Foto real de las cubetas teñida con el color de la marca */}
           <div aria-hidden="true" className="absolute inset-0 -z-10">
             <img
-              src={bodega}
+              src={cubetas}
               alt=""
-              width={1152}
-              height={822}
+              width={960}
+              height={473}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover opacity-30 mix-blend-multiply grayscale-[30%]"
+              className="h-full w-full object-cover opacity-40 mix-blend-multiply grayscale-[30%]"
             />
             <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(90_26_12/0.85)_0%,rgb(139_46_26/0.55)_60%,rgb(139_46_26/0.2)_100%)]" />
           </div>
@@ -33,9 +34,9 @@ export function FinalCta() {
           <div aria-hidden="true" className="gold-line absolute inset-x-10 top-0" />
           <div aria-hidden="true" className="gold-ring pointer-events-none absolute inset-0 rounded-[inherit]" />
 
-          <div className="grid items-center gap-6 px-6 py-10 sm:px-12 sm:py-16 lg:grid-cols-[1.2fr_0.8fr] lg:gap-10">
+          <div className="grid grid-cols-[1fr_6.5rem] items-center gap-x-3 gap-y-2.5 px-5 py-6 sm:grid-cols-[1.2fr_0.8fr] sm:gap-8 sm:px-12 sm:py-10 lg:gap-10">
             {/* Composición: cubetas Jumbo con huevos sueltos */}
-            <div aria-hidden="true" className="relative mx-auto h-44 w-full max-w-[340px] sm:h-60 lg:order-last lg:h-72 lg:max-w-[420px]">
+            <div aria-hidden="true" className="relative col-start-2 row-[1/3] h-24 w-full sm:row-[1/2] sm:h-48 lg:h-56 lg:max-w-[380px]">
               <span className="absolute bottom-1 left-1/2 h-[12%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/40 blur-lg" />
               <div className="absolute inset-x-[6%] bottom-[6%] aspect-[800/440]">
                 {[0, 1, 2].map((i) => (
@@ -44,18 +45,18 @@ export function FinalCta() {
                   </div>
                 ))}
               </div>
-              <EggShape className="float-slow absolute -left-1 top-0 z-10 h-16 w-14 -rotate-12 drop-shadow-[0_14px_14px_rgba(0,0,0,0.35)] sm:h-20 sm:w-16" />
-              <EggShape shell="blue" className="float-slow absolute -right-1 top-[8%] z-10 h-20 w-16 rotate-12 drop-shadow-[0_14px_14px_rgba(0,0,0,0.35)] [animation-delay:-2.5s] sm:h-24 sm:w-20" />
+              <EggShape className="float-slow absolute -left-1 top-0 z-10 h-9 w-8 -rotate-12 drop-shadow-[0_14px_14px_rgba(0,0,0,0.35)] sm:h-16 sm:w-14" />
+              <EggShape shell="blue" className="float-slow absolute -right-1 top-[4%] z-10 h-11 w-9 rotate-12 drop-shadow-[0_14px_14px_rgba(0,0,0,0.35)] [animation-delay:-2.5s] sm:h-20 sm:w-16" />
             </div>
 
-            <div>
-              <h2 id="cta-titulo" className="font-display text-[clamp(2.2rem,5vw,3.8rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-balance">
+            <div className="contents sm:block sm:min-w-0">
+              <h2 id="cta-titulo" className="font-display text-[clamp(1.75rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-balance">
                 ¿Se acabaron los huevos? <em className="gold-text italic">Te los llevamos.</em>
               </h2>
-              <p className="mt-4 max-w-xl text-lg text-cream/85">
+              <p className="max-w-xl self-start text-[0.9rem] leading-snug text-cream/85 sm:mt-3 sm:text-lg">
                 Domicilio gratis en {ZONES.free.join(' y ')}. Escríbenos y te confirmamos tu pedido.
               </p>
-              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-cream/85">
+              <ul className="col-span-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8rem] text-cream/85 sm:col-span-1 sm:mt-4 sm:text-sm">
                 <li className="inline-flex items-center gap-1.5">
                   <Stars value={GOOGLE_RATING} size={14} className="text-yolk-lt" />
                   <strong className="font-semibold">{ratingText(GOOGLE_RATING)}</strong> en Google
@@ -67,20 +68,20 @@ export function FinalCta() {
                   <IconClock size={16} className="text-yolk-lt" /> Todos los días
                 </li>
               </ul>
-              <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <div className="col-span-2 mt-1 grid w-full grid-cols-[1.7fr_1fr] gap-2 sm:col-span-1 sm:mt-6 sm:flex sm:w-auto sm:gap-3">
                 <a
                   href={WA_GENERAL}
                   target="_blank"
                   rel="noopener"
-                  className="btn-press shine relative inline-flex h-14 items-center justify-center gap-2.5 overflow-hidden rounded-full bg-cream-lt px-7 text-[1.05rem] font-semibold text-terra shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)] hover:bg-white"
+                  className="btn-press shine relative inline-flex h-12 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full bg-cream-lt px-2.5 text-[0.86rem] sm:h-14 sm:px-7 sm:text-[1.05rem] font-semibold text-terra shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)] hover:bg-white"
                 >
-                  <IconWhatsApp size={22} className="text-wa" /> Pedir por WhatsApp
+                  <IconWhatsApp size={20} className="shrink-0 text-wa" /> Pedir por WhatsApp
                 </a>
                 <a
                   href={`tel:${SITE.phoneCall}`}
-                  className="btn-press inline-flex h-14 items-center justify-center gap-2.5 rounded-full px-7 text-[1.05rem] font-semibold ring-1 ring-yolk-lt/50 hover:bg-cream-lt/10"
+                  className="btn-press inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[0.92rem] font-semibold ring-1 ring-yolk-lt/50 hover:bg-cream-lt/10 sm:h-14 sm:px-7 sm:text-[1.05rem]"
                 >
-                  <IconPhone size={20} /> Llamar · {SITE.phoneDisplay}
+                  <IconPhone size={18} /> Llamar<span className="hidden sm:inline"> · {SITE.phoneDisplay}</span>
                 </a>
               </div>
             </div>
@@ -101,8 +102,8 @@ export default function Footer() {
     { l: 'Facebook', h: SITE.facebook, icon: null },
   ].filter((s) => s.h)
   const links = [
-    { l: 'Huevos al detal', h: '#productos' },
-    { l: 'Huevos al por mayor', h: '#mayoristas' },
+    { l: 'Para mi hogar', h: '#hogar' },
+    { l: 'Para mi negocio', h: '#negocio' },
     { l: 'Zonas de domicilio', h: '#cobertura' },
     { l: 'Reseñas en Google', h: '#resenas' },
     { l: 'Preguntas frecuentes', h: '#preguntas' },
@@ -110,9 +111,9 @@ export default function Footer() {
   const head = 'mb-4 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-yolk-lt'
 
   return (
-    <footer className="relative isolate overflow-hidden bg-coal pb-28 pt-16 text-cream/75 sm:pt-20">
+    <footer className="relative isolate overflow-hidden bg-coal pb-40 pt-16 text-cream/75 sm:pt-20">
       <div aria-hidden="true" className="gold-line absolute inset-x-0 top-0" />
-      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(139,46,26,0.4),transparent)]" />
+      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(107,15,26,0.4),transparent)]" />
       <Container>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-8">
           <div>
@@ -139,7 +140,7 @@ export default function Footer() {
                         <span className="grid h-8 w-8 place-items-center rounded-full bg-cream-lt text-coal">
                           {s.icon ? <s.icon size={16} /> : s.l.charAt(0)}
                         </span>
-                        {s.l === 'TikTok' ? '@distribuidoranidus' : s.l === 'Instagram' ? '@distribudoranidus' : s.l}
+                        {s.l === 'TikTok' ? '@distribuidoranidus' : s.l === 'Instagram' ? '@distribuidoranidus' : s.l}
                       </a>
                     </li>
                   ))}
@@ -171,7 +172,7 @@ export default function Footer() {
               <li className="flex gap-3">
                 <IconWhatsApp size={18} className="mt-0.5 shrink-0 text-yolk" />
                 <a href={WA_GENERAL} target="_blank" rel="noopener" className="hover:text-cream-lt">
-                  WhatsApp {SITE.phoneDisplay}
+                  WhatsApp {SITE.whatsappHogarDisplay}
                 </a>
               </li>
               {SITE.email && (
@@ -225,14 +226,25 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
+            <h2 className={`${head} mt-8`}>Huevos por municipio</h2>
+            <ul className="space-y-2.5 text-sm">
+              {CITY_PAGES.map((c) => (
+                <li key={c.slug}>
+                  <a href={cityUrl(c)} className="group inline-flex items-center gap-2 hover:text-cream-lt">
+                    <span className="h-px w-3 bg-yolk/60 transition-all duration-300 group-hover:w-5 group-hover:bg-yolk-lt" aria-hidden="true" />
+                    {c.kind === 'detal' ? `Huevos en ${c.city}` : `Huevos al por mayor en ${c.city}`}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
         </div>
 
         <p
           aria-hidden="true"
-          className="wordmark pointer-events-none mt-14 select-none text-center font-display text-[clamp(6.5rem,30vw,19rem)] font-semibold italic leading-[0.8] tracking-[-0.05em]"
+          className="wordmark pointer-events-none mt-14 select-none whitespace-nowrap text-center font-brand text-[clamp(4.2rem,21vw,15rem)] font-semibold leading-[0.85] tracking-[0.04em]"
         >
-          Nidus
+          NIDUS<span className="align-super text-[0.32em]">°</span>
         </p>
 
         <div className="mt-6 flex flex-col gap-2 border-t border-cream/10 pt-6 text-xs text-cream/50 sm:flex-row sm:justify-between">

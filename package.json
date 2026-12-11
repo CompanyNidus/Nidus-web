@@ -8,12 +8,15 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
-    "images": "node scripts/optimize-images.mjs && node scripts/cutouts.mjs",
+    "images": "node scripts/optimize-images.mjs && node scripts/cutouts.mjs && node scripts/icons.mjs",
     "reviews": "node scripts/fetch-reviews.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/cinzel": "^5.3.1",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1",
+    "maplibre-gl": "^6.22.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

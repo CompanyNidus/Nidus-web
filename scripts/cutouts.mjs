@@ -289,11 +289,61 @@ const softBlue = (() => {
   return t.map((c) => Math.round(c + (l - c) * 0.64))
 })()
 
+// Huevo decolorado: se parte del color real de cada píxel (conserva brillo y sombra
+// de la foto) y se lleva a un melocotón claro con un toque rosado, como la cáscara real.
+const rgb2hsl = (r, g, b) => {
+  r /= 255; g /= 255; b /= 255
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2
+  let h = 0, s = 0
+  if (mx !== mn) {
+    const d = mx - mn
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
+    h /= 6
+  }
+  return [h * 360, s, l]
+}
+const hsl2rgb = (h, s, l) => {
+  h /= 360
+  if (!s) return [l * 255, l * 255, l * 255]
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q
+  const f = (t) => {
+    if (t < 0) t += 1
+    if (t > 1) t -= 1
+    if (t < 1 / 6) return p + (q - p) * 6 * t
+    if (t < 1 / 2) return q
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+    return p
+  }
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255]
+}
+const DECOLORADO = { hue: 16, sat: 0.55, lift: 0.27 }
+function decolorar(data, { hue, sat, lift }) {
+  for (let p = 0; p < data.length; p += 4) {
+    const [r, g, b] = [data[p], data[p + 1], data[p + 2]]
+    const w = Math.max(0, Math.min(1, (r - b - 40) / 18)) * (r > g ? 1 : 0) // solo cáscara, no la cubeta
+    if (!w) continue
+    const [, s, l] = rgb2hsl(r, g, b)
+    const [nr, ng, nb] = hsl2rgb(hue, s * sat, l + (1 - l) * lift)
+    data[p] = r + (nr - r) * w
+    data[p + 1] = g + (ng - g) * w
+    data[p + 2] = b + (nb - b) * w
+  }
+  return data
+}
+
 for (const rank of [1, 2, 3, 4, 5]) {
   const { data, info } = await sizedTray(SIZE_SCALE[rank])
   const name = `cubeta-30-t${rank}.webp`
   await sharp(data, { raw: info }).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(out(name))
   console.log('✓', name, `${info.width}×${info.height}`)
+  if (rank === 3) {
+    // Huevo decolorado: cáscara clara con un rosado natural (no gris ni opaco).
+    await sharp(decolorar(Buffer.from(data), DECOLORADO), { raw: info })
+      .webp({ quality: 80, alphaQuality: 90, effort: 6 })
+      .toFile(out('cubeta-30-decolorado.webp'))
+    console.log('✓ cubeta-30-decolorado.webp')
+  }
   if (rank === 4) {
     await sharp(recolorEggs(Buffer.from(data), softBlue), { raw: info })
       .webp({ quality: 80, alphaQuality: 90, effort: 6 })

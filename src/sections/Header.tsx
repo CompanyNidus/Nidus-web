@@ -6,12 +6,58 @@ import { IconBag, IconClose, IconMenu, IconTruck, IconWhatsApp } from '@/compone
 import { SITE, WA_GENERAL, ZONES } from '@/site'
 
 const NAV = [
-  { href: '#productos', label: 'Huevos' },
+  { href: '#hogar', label: 'Pide aquí' },
+  { href: '#negocio', label: 'Para negocios' },
   { href: '#cobertura', label: 'Domicilios' },
-  { href: '#mayoristas', label: 'Mayoristas' },
-  { href: '#nosotros', label: 'Nosotros' },
+  { href: '#resenas', label: 'Reseñas' },
+  { href: '/#nosotros', label: 'Nosotros' }, // solo existe en el inicio
   { href: '#preguntas', label: 'Preguntas' },
 ]
+
+// Franja superior animada: el beneficio principal (domicilio gratis) con un brillo
+// dorado que la recorre, el camión «en marcha» y mensajes que rotan.
+function FreeBar() {
+  const msgs = [
+    <>
+      <span className="freebar-pill">Gratis</span> Domicilio en {ZONES.free.join(' y ')}
+    </>,
+    <>
+      Sin pedido mínimo · <strong className="font-semibold text-yolk-lt">desde 1 cubeta</strong>
+    </>,
+    <>{SITE.hoursText}</>,
+  ]
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((k) => (k + 1) % msgs.length), 3800)
+    return () => clearInterval(t)
+  }, [msgs.length])
+
+  return (
+    <div className="freebar relative isolate overflow-hidden text-cream-lt">
+      <Container className="flex h-10 items-center justify-center gap-3 text-[0.8rem] sm:justify-between sm:text-[0.84rem]">
+        <a href="#hogar" className="flex min-w-0 items-center gap-2.5" aria-label={`Domicilio gratis en ${ZONES.free.join(' y ')}, sin pedido mínimo. Pide aquí`}>
+          <span className="freebar-truck relative shrink-0" aria-hidden="true">
+            <span className="freebar-speed">
+              <i />
+              <i />
+              <i />
+            </span>
+            <IconTruck size={19} />
+          </span>
+          <span className="relative h-5 min-w-0 overflow-hidden" aria-hidden="true">
+            <span key={i} className="freebar-msg flex h-5 items-center gap-1.5 whitespace-nowrap">
+              {msgs[i]}
+            </span>
+          </span>
+          <span className="sr-only">Domicilio gratis</span>
+        </a>
+        <a href={`tel:${SITE.phoneCall}`} className="relative hidden font-medium underline-offset-4 hover:underline sm:block">
+          {SITE.phoneDisplay}
+        </a>
+      </Container>
+    </div>
+  )
+}
 
 export default function Header() {
   const { count, setOpen } = useCart()
@@ -27,26 +73,11 @@ export default function Header() {
 
   return (
     <>
-      {/* Franja superior: el beneficio principal siempre visible */}
-      <div className="bg-terra text-cream-lt">
-        <Container className="flex h-10 items-center justify-center gap-2 text-center text-[0.82rem] sm:justify-between">
-          <p className="flex items-center gap-2">
-            <IconTruck size={17} />
-            <span>
-              <strong className="font-semibold">Domicilio gratis</strong> en <span className="hidden sm:inline">todo </span>
-              {ZONES.free.join(' y ')}
-              <span className="hidden sm:inline"> · sin pedido mínimo</span>
-            </span>
-          </p>
-          <a href={`tel:${SITE.phoneCall}`} className="hidden font-medium underline-offset-4 hover:underline sm:block">
-            {SITE.phoneDisplay}
-          </a>
-        </Container>
-      </div>
+      <FreeBar />
 
       <header
         className={`sticky top-0 z-30 transition-[background-color,box-shadow] duration-300 ${
-          scrolled || menu ? 'bg-cream-lt/90 shadow-[0_1px_0_rgba(139,46,26,0.10)] backdrop-blur-md' : 'bg-transparent'
+          scrolled || menu ? 'bg-cream-lt/90 shadow-[0_1px_0_rgba(107,15,26,0.10)] backdrop-blur-md' : 'bg-transparent'
         }`}
       >
         <Container className="flex h-[68px] items-center justify-between gap-4">

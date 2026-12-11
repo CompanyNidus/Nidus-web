@@ -40,7 +40,7 @@ export function initials(name: string) {
     .toLocaleUpperCase('es')
 }
 
-const TONES = ['#8b2e1a', '#3d4958', '#d4890a', '#6e6257', '#a53822', '#128c48']
+const TONES = ['#6B0F1A', '#4a2a2e', '#B8893E', '#76605b', '#85172A', '#128c48']
 export function tone(name: string) {
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0

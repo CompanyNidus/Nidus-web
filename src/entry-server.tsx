@@ -3,13 +3,15 @@
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import App from './App'
+import { cityPageFor } from './pages'
 
-export { structuredData } from './seo'
+export { structuredData, pageMeta } from './seo'
+export { CITY_PAGES } from './pages'
 
-export function render() {
+export function render(path = '/') {
   return renderToString(
     <StrictMode>
-      <App />
+      <App page={cityPageFor(path)} />
     </StrictMode>,
   )
 }

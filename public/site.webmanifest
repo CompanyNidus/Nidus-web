@@ -2,8 +2,8 @@
   "name": "Avícola Nidus",
   "short_name": "Nidus",
   "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
-  "theme_color": "#FAF7F2",
-  "background_color": "#FAF7F2",
+  "theme_color": "#F7F2E8",
+  "background_color": "#F7F2E8",
   "display": "browser",
   "lang": "es-CO"
 }

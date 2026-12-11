@@ -7,8 +7,8 @@ export function Container({ children, className = '' }: { children: ReactNode; c
 
 export function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
   return (
-    <p className={`mb-4 flex items-center gap-3 text-[0.8rem] font-semibold uppercase tracking-[0.18em] ${light ? 'text-yolk' : 'text-terra'}`}>
-      <span className={`h-px w-8 ${light ? 'bg-yolk' : 'bg-terra'}`} aria-hidden="true" />
+    <p className={`mb-4 flex items-center gap-3 font-brand text-[0.74rem] font-semibold uppercase tracking-[0.22em] ${light ? 'text-yolk-lt' : 'text-terra'}`}>
+      <span className={`h-px w-8 ${light ? 'bg-yolk-lt' : 'bg-terra'}`} aria-hidden="true" />
       {children}
     </p>
   )
@@ -18,7 +18,7 @@ export function H2({ id, children, light = false, className = '' }: { id?: strin
   return (
     <h2
       id={id}
-      className={`font-display text-[clamp(2rem,4.4vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.025em] text-balance ${
+      className={`font-display text-[clamp(2.3rem,5vw,3.9rem)] font-semibold leading-[1] tracking-[-0.015em] text-balance ${
         light ? 'text-cream-lt' : 'text-ink'
       } ${className}`}
     >

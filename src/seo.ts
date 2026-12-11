@@ -1,6 +1,7 @@
 // Datos estructurados (schema.org) para que Google entienda el negocio local.
 // Se insertan en el HTML final durante la compilación (scripts/prerender.mjs).
 import { SITE, ZONES, RETAIL, WHOLESALE, FAQ } from './site'
+import { cityPageFor } from './pages'
 
 const DAY: Record<string, string> = {
   Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday', Su: 'Sunday',
@@ -11,7 +12,9 @@ const city = (name: string) => ({
   name: `${name}, ${name === 'Bogotá' ? 'D. C.' : 'Cundinamarca'}`,
 })
 
-export function structuredData() {
+export function structuredData(path = '/') {
+  const page = cityPageFor(path)
+  const pageUrl = page ? `${SITE.url}/${page.slug}/` : `${SITE.url}/`
   const id = `${SITE.url}/#negocio`
   const a = SITE.address
 
@@ -22,7 +25,7 @@ export function structuredData() {
     alternateName: SITE.shortName,
     slogan: SITE.slogan,
     description:
-      `Venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y sin pedido mínimo en ${ZONES.free.join(' y ')}. ` +
+      `Distribuidora y venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y sin pedido mínimo en ${ZONES.free.join(' y ')}. ` +
       `Huevos al por mayor con envío a ${ZONES.wholesale.join(' y ')}.`,
     url: `${SITE.url}/`,
     telephone: SITE.phoneCall,
@@ -68,28 +71,76 @@ export function structuredData() {
     }))
   }
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      business,
-      {
-        '@type': 'WebSite',
-        '@id': `${SITE.url}/#sitio`,
-        url: `${SITE.url}/`,
-        name: SITE.name,
-        inLanguage: 'es-CO',
-        publisher: { '@id': id },
-      },
-      {
-        '@type': 'FAQPage',
-        '@id': `${SITE.url}/#preguntas`,
-        mainEntity: FAQ.map((f) => ({
-          '@type': 'Question',
-          name: f.q,
-          acceptedAnswer: { '@type': 'Answer', text: f.a },
-        })),
-      },
+  const site = {
+    '@type': 'WebSite',
+    '@id': `${SITE.url}/#sitio`,
+    url: `${SITE.url}/`,
+    name: SITE.name,
+    inLanguage: 'es-CO',
+    publisher: { '@id': id },
+  }
+  const meta = pageMeta(path)
+  const webPage: Record<string, unknown> = {
+    '@type': 'WebPage',
+    '@id': `${pageUrl}#pagina`,
+    url: pageUrl,
+    name: meta.title,
+    description: meta.description,
+    inLanguage: 'es-CO',
+    isPartOf: { '@id': `${SITE.url}/#sitio` },
+    about: { '@id': id },
+  }
+  const faq = (items: { q: string; a: string }[]) => ({
+    '@type': 'FAQPage',
+    '@id': `${pageUrl}#preguntas`,
+    mainEntity: items.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  })
+
+  if (!page) return { '@context': 'https://schema.org', '@graph': [business, site, webPage, faq(FAQ)] }
+
+  // Página de un municipio: el servicio en esa ciudad + ruta de navegación.
+  webPage.breadcrumb = { '@id': `${pageUrl}#ruta` }
+  const service = {
+    '@type': 'Service',
+    '@id': `${pageUrl}#servicio`,
+    name: page.kind === 'detal' ? `Huevos a domicilio en ${page.city}` : `Huevos al por mayor en ${page.city}`,
+    serviceType: page.kind === 'detal' ? 'Venta y domicilio de huevos' : 'Distribución de huevos al por mayor',
+    description: page.description,
+    provider: { '@id': id },
+    areaServed: city(page.city),
+    url: pageUrl,
+    ...(page.kind === 'detal' ? { offers: { '@type': 'Offer', name: 'Domicilio gratis sin pedido mínimo', price: 0, priceCurrency: 'COP' } } : {}),
+  }
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#ruta`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: service.name, item: pageUrl },
     ],
+  }
+  return { '@context': 'https://schema.org', '@graph': [business, site, webPage, service, breadcrumb, faq(page.faq)] }
+}
+
+// Título, descripción y lugar de cada página (se insertan en el HTML al compilar).
+export const HOME_META = {
+  title: 'Huevos a domicilio en Mosquera y Funza: compra tu cubeta | Nidus',
+  description:
+    'Compra huevos en Mosquera y Funza con domicilio gratis y sin pedido mínimo. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos. Por mayor a Madrid y Bogotá.',
+}
+
+export function pageMeta(path = '/') {
+  const page = cityPageFor(path)
+  if (!page) return { ...HOME_META, url: `${SITE.url}/`, place: `${SITE.address.locality}, ${SITE.address.region}` }
+  return {
+    title: page.title,
+    description: page.description,
+    url: `${SITE.url}/${page.slug}/`,
+    place: page.city === 'Bogotá' ? 'Bogotá D. C.' : `${page.city}, Cundinamarca`,
   }
 }
 

@@ -6,7 +6,7 @@ import path from 'node:path'
 import siteConfiguration from './.figma/make/site.json'
 
 // Vite config — https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
       // Las fotos (huevos recortados) se repiten muchas veces en la página:
       // mejor un archivo en caché que copiarlas en el HTML en cada uso.
       assetsInlineLimit: (file: string) => (/\.(webp|jpe?g|png)$/i.test(file) ? false : undefined),
+      // Dos páginas: la tienda (index.html) y el panel de administrador, que no
+      // tiene enlaces desde la página: solo se entra con la dirección /admin-nidus/
+      rolldownOptions: isSsrBuild
+        ? undefined
+        : { input: { main: path.resolve(__dirname, 'index.html'), admin: path.resolve(__dirname, 'admin-nidus/index.html') } },
     },
     plugins: [
       react(),

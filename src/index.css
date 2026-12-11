@@ -1,23 +1,25 @@
-@import '@fontsource-variable/fraunces/opsz.css';
-@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource-variable/cormorant-garamond/wght.css';
+@import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+@import '@fontsource-variable/cinzel/wght.css';
 @import '@fontsource-variable/outfit/index.css';
 @import 'tailwindcss';
 
-/* Colores y fuentes de la marca Nidus */
+/* Colores y fuentes de la marca Nidus (manual: borgoña #6B0F1A + crema #F7F2E8) */
 @theme {
-  --color-cream: #f2ece3;
-  --color-cream-lt: #faf7f2;
-  --color-cream-dk: #e5ddd1;
-  --color-terra: #8b2e1a;
-  --color-terra-br: #a53822;
-  --color-ink: #3d4958;
-  --color-coal: #1a1510;
-  --color-bark: #6e6257;
-  --color-yolk: #d4890a;
-  --color-yolk-lt: #f2b65a;
+  --color-cream: #efe6d8;
+  --color-cream-lt: #F7F2E8;
+  --color-cream-dk: #e2d5c2;
+  --color-terra: #6B0F1A;
+  --color-terra-br: #85172A;
+  --color-ink: #2e1216;
+  --color-coal: #1c0a0c;
+  --color-bark: #76605b;
+  --color-yolk: #B8893E;
+  --color-yolk-lt: #E2C48C;
   --color-wa: #128c48;
 
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-brand: 'Cinzel Variable', 'Cinzel', 'Times New Roman', serif;
   --font-sans: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -90,7 +92,7 @@ body::before {
   width: 100%;
   height: 46px;
   border-radius: 12px;
-  border: 1px solid rgb(139 46 26 / 0.2);
+  border: 1px solid rgb(107 15 26 / 0.2);
   background: var(--color-cream-lt);
   padding: 0 14px;
   font-size: 16px; /* evita el zoom automático en iPhone */
@@ -99,7 +101,7 @@ body::before {
 .field:focus {
   outline: none;
   border-color: var(--color-terra);
-  box-shadow: 0 0 0 3px rgb(139 46 26 / 0.15);
+  box-shadow: 0 0 0 3px rgb(107 15 26 / 0.15);
 }
 
 /* Entrada de la portada */
@@ -147,7 +149,7 @@ body::before {
   background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.35), transparent 60%);
 }
 .spot-dark::after {
-  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(212 137 10 / 0.16), transparent 60%);
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(184 137 62 / 0.16), transparent 60%);
 }
 .spot:hover::after { opacity: 1; }
 
@@ -178,7 +180,7 @@ body::before {
 .stage {
   background:
     radial-gradient(60% 55% at 50% 55%, rgb(250 247 242 / 0.9), transparent 70%),
-    radial-gradient(40% 40% at 80% 15%, rgb(212 137 10 / 0.16), transparent 70%),
+    radial-gradient(40% 40% at 80% 15%, rgb(184 137 62 / 0.16), transparent 70%),
     var(--color-cream-dk);
 }
 .egg-size {
@@ -275,14 +277,14 @@ body::before {
 /* Velo cálido sobre la foto de la portada: el texto siempre se lee */
 .hero-veil {
   background:
-    radial-gradient(90% 60% at 100% 100%, rgb(139 46 26 / 0.55), transparent 70%),
-    linear-gradient(180deg, rgb(26 21 16 / 0.88) 0%, rgb(26 21 16 / 0.74) 55%, rgb(26 21 16 / 0.6) 100%);
+    radial-gradient(90% 60% at 100% 100%, rgb(107 15 26 / 0.55), transparent 70%),
+    linear-gradient(180deg, rgb(28 10 12 / 0.88) 0%, rgb(28 10 12 / 0.74) 55%, rgb(28 10 12 / 0.6) 100%);
 }
 @media (min-width: 1024px) {
   .hero-veil {
     background:
-      radial-gradient(70% 80% at 100% 100%, rgb(139 46 26 / 0.5), transparent 70%),
-      linear-gradient(100deg, rgb(26 21 16 / 0.92) 0%, rgb(26 21 16 / 0.74) 48%, rgb(26 21 16 / 0.3) 100%);
+      radial-gradient(70% 80% at 100% 100%, rgb(107 15 26 / 0.5), transparent 70%),
+      linear-gradient(100deg, rgb(28 10 12 / 0.92) 0%, rgb(28 10 12 / 0.74) 48%, rgb(28 10 12 / 0.3) 100%);
   }
 }
 
@@ -317,8 +319,8 @@ body::before {
   box-shadow:
     0 0 0 1px rgb(201 160 92 / 0.35),
     0 1px 0 0 rgb(255 255 255 / 0.9) inset,
-    0 40px 70px -45px rgb(139 46 26 / 0.65),
-    0 18px 30px -24px rgb(26 21 16 / 0.35);
+    0 40px 70px -45px rgb(107 15 26 / 0.65),
+    0 18px 30px -24px rgb(28 10 12 / 0.35);
 }
 
 /* Vitrina: luz cenital cálida sobre un pedestal */
@@ -341,7 +343,7 @@ body::before {
   color: #3b2606;
   background:
     radial-gradient(circle at 30% 25%, #fff3d6 0%, transparent 45%),
-    conic-gradient(from 210deg, #f6d48f, #d4890a, #f2b65a, #b8740a, #f6d48f);
+    conic-gradient(from 210deg, #F3DFB4, #B8893E, #E2C48C, #9A6F2C, #F3DFB4);
   box-shadow:
     0 0 0 3px rgb(255 255 255 / 0.65),
     0 10px 22px -8px rgb(139 80 10 / 0.6);
@@ -376,7 +378,7 @@ body::before {
 
 /* Número grande con brillo dorado */
 .gold-text {
-  background: linear-gradient(160deg, #fbe3b4 0%, #f2b65a 40%, #d4890a 75%, #a7660a 100%);
+  background: linear-gradient(160deg, #F6E7C8 0%, #E2C48C 40%, #B8893E 75%, #8E6428 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -394,7 +396,7 @@ body::before {
   z-index: -1;
   border-radius: inherit;
   padding: 1px;
-  background: conic-gradient(from var(--a, 0deg), rgb(242 182 90 / 0.9), rgb(250 247 242 / 0.08) 25%, rgb(250 247 242 / 0.08) 75%, rgb(242 182 90 / 0.9));
+  background: conic-gradient(from var(--a, 0deg), rgb(226 196 140 / 0.9), rgb(250 247 242 / 0.08) 25%, rgb(250 247 242 / 0.08) 75%, rgb(226 196 140 / 0.9));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -431,7 +433,7 @@ body::before {
 .luxe-dark {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.025));
   box-shadow:
-    inset 0 0 0 1px rgb(242 182 90 / 0.16),
+    inset 0 0 0 1px rgb(226 196 140 / 0.16),
     inset 0 1px 0 0 rgb(255 255 255 / 0.08),
     0 30px 60px -40px rgb(0 0 0 / 0.7);
 }
@@ -442,8 +444,8 @@ body::before {
 /* Panel oscuro del mapa: luces cálidas sobre carbón */
 .map-dark {
   background:
-    radial-gradient(55% 60% at 28% 62%, rgb(139 46 26 / 0.55), transparent 70%),
-    radial-gradient(45% 50% at 85% 20%, rgb(212 137 10 / 0.16), transparent 70%),
+    radial-gradient(55% 60% at 28% 62%, rgb(107 15 26 / 0.55), transparent 70%),
+    radial-gradient(45% 50% at 85% 20%, rgb(184 137 62 / 0.16), transparent 70%),
     linear-gradient(180deg, #221b15 0%, #1a1510 100%);
 }
 
@@ -455,12 +457,12 @@ body::before {
 /* Número romano/ordinal en dorado con contorno */
 .num-outline {
   color: transparent;
-  -webkit-text-stroke: 1px rgb(242 182 90 / 0.7);
+  -webkit-text-stroke: 1px rgb(226 196 140 / 0.7);
 }
 
 /* Nombre gigante del pie de página */
 .wordmark {
-  background: linear-gradient(180deg, rgb(242 182 90 / 0.22), rgb(242 182 90 / 0.02) 85%);
+  background: linear-gradient(180deg, rgb(226 196 140 / 0.22), rgb(226 196 140 / 0.02) 85%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -492,4 +494,248 @@ body::before {
     transition-duration: 0.01ms !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }
+}
+
+/* Cormorant usa números «antiguos» (el 1 parece una I): en la marca van alineados */
+.font-display { font-variant-numeric: lining-nums; }
+
+/* ── Mapa 3D de domicilios ─────────────────────────────────────────────── */
+.map-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 14px;
+  position: relative;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  font-family: var(--font-sans);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.map-pin::after {
+  /* palito que une la etiqueta con el suelo */
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgb(247 242 232 / 0.9), rgb(247 242 232 / 0));
+}
+.map-pin__dot {
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 3px rgb(247 242 232 / 0.85), 0 4px 10px rgb(0 0 0 / 0.5);
+}
+.map-pin--detal .map-pin__dot { background: #b8893e; }
+.map-pin--mayor .map-pin__dot { background: #c2283f; }
+.map-pin__name {
+  border-radius: 999px;
+  padding: 5px 11px 4px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1c0a0c;
+  background: linear-gradient(180deg, #fffaf0, #f1e6d2);
+  box-shadow: 0 10px 22px -8px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(201 160 92 / 0.6);
+  white-space: nowrap;
+}
+.map-pin__tag {
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
+}
+.map-pin--detal .map-pin__tag { background: #e2c48c; color: #3b2606; }
+.map-pin--mayor .map-pin__tag { background: #c2283f; color: #fff; }
+.map-pin.is-on { transform: scale(1.12) translateY(-4px); z-index: 2; }
+/* En celular la etiqueta pequeña solo se ve en el municipio elegido (la leyenda explica los colores) */
+@media (max-width: 639px) {
+  .map-pin__tag { display: none; }
+  .map-pin.is-on .map-pin__tag { display: block; }
+  .map-pin__name { font-size: 15px; padding: 4px 9px 3px; }
+}
+.map-pin--detal .map-pin__name::before,
+.map-pin--mayor .map-pin__name::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 999px;
+  vertical-align: 2px;
+}
+.map-pin--detal .map-pin__name::before { background: #b8893e; }
+.map-pin--mayor .map-pin__name::before { background: #c2283f; }
+.map-pin.is-on .map-pin__name { background: linear-gradient(135deg, #86182a, #6b0f1a 60%, #4a0a12); color: #f7f2e8; }
+
+.map-home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: default;
+  filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.45));
+  z-index: 3;
+}
+.map-home__pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 25%, #a5223a, #6b0f1a 55%, #3d0710);
+  box-shadow: 0 0 0 2.5px #e2c48c, 0 0 0 5px rgb(107 15 26 / 0.55), 0 0 26px 6px rgb(226 196 140 / 0.45);
+  animation: home-bob 3.2s ease-in-out infinite;
+}
+.map-home__pin svg { width: 24px; height: 33px; margin-top: 1px; }
+.map-home__name {
+  margin-top: -7px;
+  position: relative;
+  z-index: 1;
+  border-radius: 999px;
+  padding: 2px 8px 1px;
+  background: linear-gradient(135deg, #f1dcae, #b8893e);
+  color: #3d0710;
+  font-family: var(--font-brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.6);
+}
+.map-home__name sup { font-size: 0.6em; top: -0.5em; margin-left: 1px; }
+.map-home__stem { width: 2px; height: 12px; background: linear-gradient(#e2c48c, rgb(226 196 140 / 0.2)); }
+.map-home__ground { position: relative; width: 10px; height: 10px; margin-top: -5px; }
+.map-home__ground::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  background: #e2c48c;
+  box-shadow: 0 0 0 2px #6b0f1a;
+}
+.map-home__ground i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 24px;
+  margin: -12px 0 0 -30px;
+  border-radius: 50%;
+  border: 2px solid rgb(226 196 140 / 0.9);
+  animation: home-ring 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  opacity: 0;
+}
+.map-home__ground i:nth-child(2) { animation-delay: 1.2s; }
+@keyframes home-ring {
+  0% { transform: scale(0.15); opacity: 0.95; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes home-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-home__pin, .map-home__ground i { animation: none; }
+}
+/* Controles del mapa con la paleta de la marca */
+.maplibregl-ctrl-group { background: rgb(247 242 232 / 0.92) !important; border-radius: 14px !important; overflow: hidden; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
+.maplibregl-cooperative-gesture-screen { font-family: var(--font-sans); background: rgb(28 10 12 / 0.55) !important; }
+
+/* ─── Franja «Domicilio gratis» ─────────────────────────────────────────── */
+.freebar {
+  background: linear-gradient(100deg, #55091a 0%, #6b0f1a 25%, #8c1a2d 50%, #6b0f1a 75%, #55091a 100%);
+  background-size: 220% 100%;
+  animation: freebar-bg 9s ease-in-out infinite alternate;
+}
+.freebar::before {
+  /* hilo dorado inferior */
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(226 196 140 / 0.7), transparent);
+}
+.freebar::after {
+  /* destello que cruza la franja */
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 0%, rgb(226 196 140 / 0.28) 50%, transparent 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: freebar-shine 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes freebar-bg { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@keyframes freebar-shine {
+  0%, 35% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(340%) skewX(-18deg); }
+}
+.freebar-truck { display: inline-grid; place-items: center; color: #e2c48c; animation: truck-ride 0.5s ease-in-out infinite alternate; }
+@keyframes truck-ride { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+.freebar-speed { position: absolute; right: 100%; top: 50%; width: 12px; height: 10px; margin-top: -6px; }
+.freebar-speed i {
+  position: absolute;
+  right: 1px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: rgb(226 196 140 / 0.85);
+  animation: truck-speed 0.9s linear infinite;
+}
+.freebar-speed i:nth-child(1) { top: 1px; width: 7px; }
+.freebar-speed i:nth-child(2) { top: 5px; width: 11px; animation-delay: 0.3s; }
+.freebar-speed i:nth-child(3) { top: 9px; width: 6px; animation-delay: 0.6s; }
+@keyframes truck-speed {
+  0% { transform: translateX(4px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateX(-10px); opacity: 0; }
+}
+.freebar-msg { animation: freebar-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes freebar-in {
+  from { transform: translateY(105%); opacity: 0; filter: blur(2px); }
+  to { transform: translateY(0); opacity: 1; filter: blur(0); }
+}
+.freebar-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 8px 0;
+  background: linear-gradient(135deg, #f1dcae, #b8893e);
+  color: #3d0710;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.45;
+}
+.freebar-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: pill-shine 2.6s ease-in-out infinite 0.6s;
+}
+@keyframes pill-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  .freebar, .freebar::after, .freebar-truck, .freebar-speed i, .freebar-msg, .freebar-pill::after { animation: none; }
+  .freebar-speed { display: none; }
 }

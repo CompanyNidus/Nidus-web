@@ -1,12 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import App from './App'
+import { cityPageFor } from './pages'
 import './index.css'
 
 const root = document.getElementById('root')!
 const app = (
   <StrictMode>
-    <App />
+    <App page={cityPageFor(location.pathname)} />
   </StrictMode>
 )
 

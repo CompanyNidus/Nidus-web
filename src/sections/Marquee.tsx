@@ -8,7 +8,7 @@ const ITEMS = [
   `Domicilio gratis en ${ZONES.free[1]}`,
   'Huevo Jumbo',
   `Al por mayor a ${ZONES.wholesale.join(' y ')}`,
-  'Huevo campesino azul',
+  'Huevo criollo',
   'Cubetas de 30 huevos',
 ]
 

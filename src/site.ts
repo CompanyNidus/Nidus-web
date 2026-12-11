@@ -12,7 +12,11 @@ export const SITE = {
   slogan: 'Huevos frescos, calidad a tus antojos',
 
   // Contacto
-  whatsapp: '573102166781', // con indicativo 57, sin espacios ni +
+  // WhatsApp «Para mi hogar» y botón flotante (pedidos al detal)
+  whatsappHogar: '573223834678', // con indicativo 57, sin espacios ni +
+  whatsappHogarDisplay: '322 383 4678',
+  // WhatsApp «Para mi negocio» (pedidos al por mayor) y llamadas
+  whatsapp: '573102166781',
   phoneDisplay: '310 216 6781',
   phoneCall: '+573102166781', // número para llamadas (tel:)
   email: '', // ej.: 'pedidos@avicolanidus.com'
@@ -41,7 +45,7 @@ export const SITE = {
   googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ2YZe06ydP44RXeQ0MOVls44',
 
   // Redes sociales (opcional)
-  instagram: 'https://www.instagram.com/distribudoranidus',
+  instagram: 'https://www.instagram.com/distribuidoranidus',
   facebook: '',
   tiktok: 'https://www.tiktok.com/@distribuidoranidus',
 }
@@ -79,22 +83,22 @@ export const RETAIL: Product[] = [
     desc: 'Un huevo grande en cada plato. Rinde más en preparaciones.' },
   { id: 'jumbo', short: 'Jumbo', name: 'Huevo Jumbo', size: 'Extragrande', sizeRank: 5,
     desc: 'Nuestros huevos más grandes, con más contenido por unidad.' },
-  { id: 'azul', short: 'Azul', name: 'Huevo campesino azul', size: 'Grande', sizeRank: 4, shell: 'blue', badge: 'Especial',
-    desc: 'Huevos de cáscara azul, para un desayuno diferente.' },
+  { id: 'criollo', short: 'Criollo', name: 'Huevo criollo', size: 'Grande', sizeRank: 4, shell: 'blue', badge: 'Especial',
+    desc: 'Huevo criollo de cáscara azulada, para un desayuno diferente.' },
 ]
 
 export const WHOLESALE: Product[] = [
-  { id: 'b', name: 'Huevo B', size: 'Pequeño', sizeRank: 1, min: 10,
+  { id: 'b', short: 'B', name: 'Huevo B', size: 'Pequeño', sizeRank: 1, min: 10,
     desc: 'Para cocinas con producción constante.' },
-  { id: 'a', name: 'Huevo A', size: 'Mediano', sizeRank: 2, min: 20,
+  { id: 'a', short: 'A', name: 'Huevo A', size: 'Mediano', sizeRank: 2, min: 20,
     desc: 'Para tiendas y distribuidores de alto volumen.' },
-  { id: 'aa', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, min: 20,
+  { id: 'aa', short: 'AA', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, min: 20, badge: 'Más vendido',
     desc: 'El más vendido en tiendas y supermercados.' },
-  { id: 'pack', name: 'Pack restaurante', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3, min: 5,
+  { id: 'pack', short: 'Pack', name: 'Pack restaurante', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3, min: 5,
     desc: 'Pensado para restaurantes, panaderías y cafeterías.' },
-  { id: 'decolorado', name: 'Huevo decolorado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50,
+  { id: 'decolorado', short: 'Decolorado', name: 'Huevo decolorado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50, badge: 'Precio especial',
     desc: 'Cubetas sin pesar, a precio especial.' },
-  { id: 'manchado', name: 'Huevo manchado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50,
+  { id: 'manchado', short: 'Manchado', name: 'Huevo manchado', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, min: 50, badge: 'Precio especial',
     desc: 'Cubetas sin pesar, a precio especial.' },
 ]
 
@@ -115,21 +119,23 @@ export const FAQ: { q: string; a: string }[] = [
   { q: `¿Envían huevos a ${wholesale}?`,
     a: `Sí, para pedidos al por mayor enviamos a ${wholesale}. Escríbenos por WhatsApp con la cantidad de cubetas y te confirmamos precio y fecha de entrega.` },
   { q: '¿Cuánto vale la cubeta de huevos?',
-    a: 'El precio de la cubeta cambia según el tamaño del huevo y el mercado de la semana. Envíanos tu pedido por WhatsApp y te confirmamos el precio del día antes de despachar.' },
+    a: 'El precio de cada cubeta para el hogar aparece en «Pide aquí» y cambia según el tamaño del huevo y el mercado de la semana. Al por mayor el precio depende del volumen. Siempre te confirmamos el valor por WhatsApp antes de despachar.' },
   { q: '¿Qué tamaños de huevo venden?',
-    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevo campesino de cáscara azul. Al por mayor también manejamos huevo decolorado y manchado.' },
+    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevo criollo de cáscara azulada. Al por mayor también manejamos huevo decolorado y manchado.' },
   { q: '¿Cuál es el pedido mínimo al por mayor?',
     a: 'Depende de la referencia: el pack restaurante va desde 5 cubetas, el huevo B desde 10, el A y el AA desde 20, y el decolorado y el manchado desde 50 cubetas.' },
   { q: '¿Cómo hago un pedido?',
-    a: `Elige tus huevos en esta página, toca "Enviar pedido por WhatsApp" y te respondemos para confirmar precio y hora de entrega. También puedes escribirnos directo al ${SITE.phoneDisplay}.` },
+    a: `Elige tus huevos en «Pide aquí» (para tu hogar o para tu negocio), toca el botón de WhatsApp y te respondemos para confirmar precio y hora de entrega. También puedes escribirnos directo al ${SITE.whatsappHogarDisplay}.` },
   { q: '¿Cuántos huevos trae una cubeta?',
     a: 'Cada cubeta trae 30 huevos.' },
 ]
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
-export function waLink(text: string) {
-  return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`
+/** Enlace de WhatsApp. «hogar» va al número de pedidos al detal; «negocio», al de mayoristas. */
+export function waLink(text: string, line: 'hogar' | 'negocio' = 'hogar') {
+  const number = line === 'negocio' ? SITE.whatsapp : SITE.whatsappHogar
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 }
 
 export const WA_GENERAL = waLink(

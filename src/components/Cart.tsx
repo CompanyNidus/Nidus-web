@@ -4,6 +4,8 @@ import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, type Product } from
 import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
 import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconInstagram, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
 import { trayFor } from './trays'
+import { useCatalog } from './CatalogContext'
+import { money } from '@/data/catalog'
 
 export type Line = 'detal' | 'mayor'
 type Key = `${Line}:${string}`
@@ -160,7 +162,7 @@ export function CartToast() {
       }`}
     >
       {toast && (
-        <div className="flex items-center gap-3 whitespace-nowrap rounded-full bg-coal p-2 text-sm text-cream-lt shadow-[0_18px_40px_-14px_rgba(26,21,16,0.6)]">
+        <div className="flex items-center gap-3 whitespace-nowrap rounded-full bg-coal p-2 text-sm text-cream-lt shadow-[0_18px_40px_-14px_rgba(28,10,12,0.6)]">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-wa">
             <IconCheck size={16} />
           </span>
@@ -180,35 +182,58 @@ export function CartToast() {
 
 // ─── Redes fijas (abajo a la izquierda): Instagram arriba, TikTok abajo ───────
 
+/** True mientras la tienda («Pide aquí») o el mapa ocupan la pantalla:
+ *  ahí los botones de redes taparían controles que se están usando. */
+function useShopInView() {
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const els = ['pide', 'cobertura', 'ciudad'].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
+    if (!els.length || !('IntersectionObserver' in window)) return
+    const on = new Set<Element>()
+    // Franja central de la pantalla: si una sección la cruza, se está usando.
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.isIntersecting ? on.add(e.target) : on.delete(e.target)
+        setInView(on.size > 0)
+      },
+      { rootMargin: '-35% 0px -35% 0px' },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [])
+  return inView
+}
+
 export function TikTokFab() {
   const { count } = useCart()
+  const hide = useShopInView()
   if (!SITE.tiktok && !SITE.instagram) return null
   const fab =
-    'btn-press grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-transform hover:scale-105'
+    'btn-press grid h-12 w-12 place-items-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-transform hover:scale-105 sm:h-14 sm:w-14'
   return (
     <div
-      className={`fixed left-5 z-40 flex flex-col gap-3 transition-all duration-300 ${
+      className={`fixed left-4 z-40 flex flex-col gap-2.5 transition-all duration-300 sm:left-5 sm:gap-3 ${
         count > 0 ? 'bottom-[5.75rem] sm:bottom-[6.5rem]' : 'bottom-5'
-      }`}
+      } ${hide ? 'pointer-events-none -translate-x-4 opacity-0' : ''}`}
     >
       {SITE.instagram && (
         <a
           href={SITE.instagram}
           target="_blank"
           rel="noopener"
-          aria-label="Síguenos en Instagram: @distribudoranidus"
+          aria-label="Síguenos en Instagram: @distribuidoranidus"
           className={`${fab} bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fd5949_45%,#d6249f_60%,#285AEB_90%)]`}
         >
-          <IconInstagram size={26} />
+          <IconInstagram size={24} />
         </a>
       )}
       {SITE.tiktok && (
         <a href={SITE.tiktok} target="_blank" rel="noopener" aria-label="Síguenos en TikTok: @distribuidoranidus" className={`${fab} bg-black`}>
           {/* Ícono con los toques cian y rosa de la marca */}
-          <span className="relative block h-7 w-7">
-            <IconTikTok size={28} className="absolute -translate-x-[1.5px] -translate-y-[1.5px] text-[#25F4EE]" />
-            <IconTikTok size={28} className="absolute translate-x-[1.5px] translate-y-[1.5px] text-[#FE2C55]" />
-            <IconTikTok size={28} className="absolute text-white" />
+          <span className="relative block h-[26px] w-[26px]">
+            <IconTikTok size={26} className="absolute -translate-x-[1.5px] -translate-y-[1.5px] text-[#25F4EE]" />
+            <IconTikTok size={26} className="absolute translate-x-[1.5px] translate-y-[1.5px] text-[#FE2C55]" />
+            <IconTikTok size={26} className="absolute text-white" />
           </span>
         </a>
       )}
@@ -219,7 +244,13 @@ export function TikTokFab() {
 // ─── Barra fija inferior + botón flotante de WhatsApp ─────────────────────────
 
 export function CartBar() {
-  const { count, setOpen } = useCart()
+  const { count, setOpen, qty } = useCart()
+  const { price } = useCatalog()
+  // Total en la barra: solo cuando todo es al detal y cada cubeta tiene precio publicado.
+  const retail = RETAIL.filter((p) => qty('detal', p.id) > 0)
+  const priced =
+    retail.length > 0 && WHOLESALE.every((p) => qty('mayor', p.id) === 0) && retail.every((p) => price(p.id))
+  const subtotal = priced ? retail.reduce((a, p) => a + (price(p.id) ?? 0) * qty('detal', p.id), 0) : 0
 
   if (count === 0) {
     return (
@@ -237,7 +268,7 @@ export function CartBar() {
 
   return (
     <div className="bar-in fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-6 sm:pb-5">
-      <div className="mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl bg-coal/95 p-2.5 pl-5 text-cream-lt shadow-[0_20px_40px_-12px_rgba(26,21,16,0.5)] backdrop-blur">
+      <div className="mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl bg-coal/95 p-2.5 pl-5 text-cream-lt shadow-[0_20px_40px_-12px_rgba(28,10,12,0.5)] backdrop-blur">
         <div className="flex items-center gap-3">
           <span className="relative">
             <IconBag size={22} />
@@ -250,7 +281,15 @@ export function CartBar() {
           </span>
           <span className="text-sm leading-tight">
             <strong className="block font-semibold">{plural(count)}</strong>
-            <span className="text-xs text-cream/70 sm:text-sm">Domicilio gratis</span>
+            <span className="text-xs text-cream/70 sm:text-sm">
+              {priced ? (
+                <>
+                  <span className="font-semibold text-yolk-lt">{money(subtotal)}</span> · domicilio gratis
+                </>
+              ) : (
+                'Domicilio gratis'
+              )}
+            </span>
           </span>
         </div>
         <button
@@ -272,6 +311,7 @@ const STEPS = ['Carrito', 'Entrega', 'WhatsApp']
 
 export function OrderDrawer() {
   const { open, setOpen, qty, add, zone, setZone } = useCart()
+  const { price } = useCatalog()
   const [address, setAddress] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -295,27 +335,36 @@ export function OrderDrawer() {
   const total =
     retail.reduce((a, p) => a + qty('detal', p.id), 0) + wholesale.reduce((a, p) => a + qty('mayor', p.id), 0)
   const suggestions = RETAIL.filter((p) => qty('detal', p.id) === 0).slice(0, 4)
+  // Total publicado: solo si todo el pedido es al detal y cada cubeta tiene precio.
+  const priced = retail.length > 0 && wholesale.length === 0 && retail.every((p) => price(p.id))
+  const subtotal = priced ? retail.reduce((a, p) => a + (price(p.id) ?? 0) * qty('detal', p.id), 0) : 0
   const step = empty ? 0 : zone ? 2 : 1
 
   const message = () => {
     const lines = (list: Product[], line: Line) =>
-      list.map((p) => `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)`).join('\n')
+      list
+        .map((p) => {
+          const pv = line === 'detal' ? price(p.id) : null
+          return `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)${pv ? ` · ${money(pv)} c/u` : ''}`
+        })
+        .join('\n')
     const parts = ['Hola Nidus, quiero hacer este pedido:', '']
     if (retail.length && !wholesaleOnlyZone) parts.push('*Al detal*', lines(retail, 'detal'), '')
     if (wholesale.length) parts.push('*Al por mayor*', lines(wholesale, 'mayor'), '')
+    if (priced && !wholesaleOnlyZone) parts.push(`Total publicado: ${money(subtotal)}`, '')
     parts.push(`Entrega en: ${zone || '(por definir)'}`)
     if (address.trim()) parts.push(`Dirección: ${address.trim()}`)
     if (name.trim()) parts.push(`Nombre: ${name.trim()}`)
-    parts.push('', '¿Me confirman el precio y la hora de entrega?')
+    parts.push('', priced ? '¿Me confirman la hora de entrega?' : '¿Me confirman el precio y la hora de entrega?')
     return parts.join('\n')
   }
 
   const send = () => {
     if (!zone) return setError('Elige el municipio de entrega.')
     if (wholesaleOnlyZone && wholesale.length === 0)
-      return setError(`A ${zone} enviamos solo pedidos al por mayor. Agrega productos de la sección Mayoristas.`)
+      return setError(`A ${zone} enviamos solo pedidos al por mayor. Agrega productos de «Para mi negocio».`)
     setError('')
-    window.open(waLink(message()), '_blank', 'noopener')
+    window.open(waLink(message(), wholesale.length ? 'negocio' : 'hogar'), '_blank', 'noopener')
   }
 
   return (
@@ -328,13 +377,13 @@ export function OrderDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="pedido-titulo"
-        className={`absolute right-0 top-0 flex h-full w-full max-w-[460px] flex-col bg-cream-lt shadow-[-30px_0_80px_-30px_rgba(26,21,16,0.6)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
+        className={`absolute right-0 top-0 flex h-full w-full max-w-[460px] flex-col bg-cream-lt shadow-[-30px_0_80px_-30px_rgba(28,10,12,0.6)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Encabezado oscuro con pasos del pedido */}
         <header className="relative isolate overflow-hidden bg-coal px-5 pb-5 pt-5 text-cream-lt sm:px-6">
-          <div aria-hidden="true" className="absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,rgba(139,46,26,0.6),transparent)]" />
+          <div aria-hidden="true" className="absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,rgba(107,15,26,0.6),transparent)]" />
           <div aria-hidden="true" className="gold-line absolute inset-x-0 bottom-0" />
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -398,7 +447,7 @@ export function OrderDrawer() {
                   <IconPlus size={16} /> Agregar 1 cubeta {RETAIL[0].short}
                 </button>
                 <a
-                  href="#productos"
+                  href="#hogar"
                   onClick={() => setOpen(false)}
                   className="btn-press inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-terra ring-1 ring-terra/25 hover:bg-terra/5"
                 >
@@ -468,7 +517,7 @@ export function OrderDrawer() {
                           }}
                           className={`btn-press relative rounded-2xl px-3.5 py-3 text-left text-sm transition-all ${
                             on
-                              ? 'bg-ink text-cream-lt shadow-[0_12px_24px_-14px_rgba(26,21,16,0.8)] ring-1 ring-yolk-lt/40'
+                              ? 'bg-ink text-cream-lt shadow-[0_12px_24px_-14px_rgba(28,10,12,0.8)] ring-1 ring-yolk-lt/40'
                               : 'bg-cream-lt text-ink ring-1 ring-terra/10 hover:ring-terra/30'
                           }`}
                         >
@@ -531,8 +580,10 @@ export function OrderDrawer() {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-bark">Precio</dt>
-                    <dd className="font-semibold text-ink">Del día, por WhatsApp</dd>
+                    <dt className="text-bark">{priced ? 'Total' : 'Precio'}</dt>
+                    <dd className={`font-semibold ${priced ? 'font-display text-lg text-terra' : 'text-ink'}`}>
+                      {priced ? money(subtotal) : 'Del día, por WhatsApp'}
+                    </dd>
                   </div>
                 </dl>
               </section>
@@ -556,7 +607,7 @@ export function OrderDrawer() {
         </div>
 
         {!empty && (
-          <footer className="relative border-t border-[rgb(201_160_92/0.3)] bg-cream-lt px-5 pb-5 pt-4 shadow-[0_-20px_40px_-30px_rgba(26,21,16,0.5)] sm:px-6">
+          <footer className="relative border-t border-[rgb(201_160_92/0.3)] bg-cream-lt px-5 pb-5 pt-4 shadow-[0_-20px_40px_-30px_rgba(28,10,12,0.5)] sm:px-6">
             {error && (
               <p role="alert" className="mb-3 rounded-xl bg-terra/10 px-3.5 py-2.5 text-sm font-medium text-terra">
                 {error}
@@ -600,6 +651,7 @@ export function OrderDrawer() {
 
 function Group({ title, line, list }: { title: string; line: Line; list: Product[] }) {
   const { qty, clear } = useCart()
+  const { price } = useCatalog()
   return (
     <section>
       <h3 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-terra">
@@ -610,9 +662,9 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
         {list.map((p) => {
           const q = qty(line, p.id)
           return (
-            <li key={p.id} className="flex gap-3 rounded-[1.4rem] bg-white/70 p-2.5 shadow-[0_10px_24px_-18px_rgba(26,21,16,0.5)] ring-1 ring-[rgb(201_160_92/0.25)]">
+            <li key={p.id} className="flex gap-3 rounded-[1.4rem] bg-white/70 p-2.5 shadow-[0_10px_24px_-18px_rgba(28,10,12,0.5)] ring-1 ring-[rgb(201_160_92/0.25)]">
               <span className="vitrine relative grid h-[5.2rem] w-[5.6rem] shrink-0 place-items-center overflow-hidden rounded-2xl">
-                <img src={trayFor(p)} alt="" width={800} height={440} className="w-[94%] drop-shadow-[0_6px_6px_rgba(26,21,16,0.25)]" />
+                <img src={trayFor(p)} alt="" width={800} height={440} className="w-[94%] drop-shadow-[0_6px_6px_rgba(28,10,12,0.25)]" />
                 <span className="seal absolute bottom-1 right-1 rounded-full px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums">×{q}</span>
               </span>
               <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -622,6 +674,12 @@ function Group({ title, line, list }: { title: string; line: Line; list: Product
                     <p className="text-xs text-bark">
                       {(q * 30).toLocaleString('es-CO')} huevos{p.min ? ` · mínimo ${p.min}` : ` · ${p.size.toLowerCase()}`}
                     </p>
+                    {line === 'detal' && price(p.id) && (
+                      <p className="mt-0.5 text-xs font-semibold text-terra">
+                        {money(price(p.id)! * q)}
+                        {q > 1 && <span className="font-normal text-bark"> · {money(price(p.id)!)} c/u</span>}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

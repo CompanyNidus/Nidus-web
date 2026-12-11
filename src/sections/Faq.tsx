@@ -3,10 +3,11 @@ import { Container, Eyebrow, H2 } from '@/components/ui'
 import { RatingBadge } from '@/components/ReviewBits'
 import useOpenStatus from '@/components/useOpenStatus'
 import { IconClock, IconPhone, IconPlus, IconWhatsApp } from '@/components/Icons'
+import type { ReactNode } from 'react'
 import { FAQ, SITE, WA_GENERAL } from '@/site'
 
 // Preguntas desplegables. El texto completo está en el HTML, así que Google lo lee igual.
-export default function Faq() {
+export default function Faq({ items = FAQ, title }: { items?: { q: string; a: string }[]; title?: ReactNode }) {
   const status = useOpenStatus()
   return (
     <section id="preguntas" aria-labelledby="preguntas-titulo" className="scroll-mt-24 py-16 sm:py-24">
@@ -14,11 +15,15 @@ export default function Faq() {
         <div className="lg:sticky lg:top-28 lg:self-start" data-reveal>
           <Eyebrow>Preguntas frecuentes</Eyebrow>
           <H2 id="preguntas-titulo">
-            Todo sobre tus <em className="italic text-terra">pedidos de huevos</em>
+            {title ?? (
+              <>
+                Todo sobre tus <em className="italic text-terra">pedidos de huevos</em>
+              </>
+            )}
           </H2>
 
           {/* Tarjeta de ayuda */}
-          <div className="relative isolate mt-8 overflow-hidden rounded-[2rem] bg-coal p-6 pt-28 text-cream-lt shadow-[0_40px_70px_-45px_rgba(26,21,16,0.9)] sm:pt-32">
+          <div className="relative isolate mt-8 overflow-hidden rounded-[2rem] bg-coal p-6 pt-28 text-cream-lt shadow-[0_40px_70px_-45px_rgba(28,10,12,0.9)] sm:pt-32">
             <div aria-hidden="true" className="absolute inset-0 -z-10">
               <img
                 src={huevos}
@@ -55,7 +60,7 @@ export default function Faq() {
                 rel="noopener"
                 className="btn-press shine relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-full bg-wa px-5 text-sm font-semibold text-white shadow-[0_14px_30px_-14px_rgba(18,140,72,0.9)] hover:brightness-110"
               >
-                <IconWhatsApp size={18} /> {SITE.phoneDisplay}
+                <IconWhatsApp size={18} /> {SITE.whatsappHogarDisplay}
               </a>
               <a
                 href={`tel:${SITE.phoneCall}`}
@@ -69,7 +74,7 @@ export default function Faq() {
 
         {/* Lista editorial con filos dorados */}
         <div className="luxe-card overflow-hidden rounded-[2rem] bg-cream-lt" data-reveal>
-          {FAQ.map((f, i) => (
+          {items.map((f, i) => (
             <details key={f.q} name="faq" open={i === 0} className="faq group border-b border-[rgb(201_160_92/0.28)] last:border-b-0">
               <summary className="flex cursor-pointer list-none items-center gap-4 p-5 transition-colors hover:bg-cream/60 sm:gap-5 sm:p-6">
                 <span className="w-8 shrink-0 font-display text-lg font-semibold italic tabular-nums text-yolk transition-colors group-open:text-terra sm:text-xl">

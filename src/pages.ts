@@ -108,16 +108,17 @@ export const CITY_PAGES: CityPage[] = [
     slug: 'huevos-al-por-mayor-madrid',
     city: 'Madrid',
     kind: 'mayor',
-    title: 'Huevos al por mayor en Madrid, Cundinamarca | Nidus',
+    title: 'Distribuidora de huevos al por mayor en Madrid, Cundinamarca | Nidus',
     description:
-      'Distribuidora de huevos al por mayor para negocios de Madrid, Cundinamarca: tiendas, restaurantes y panaderías. Cubetas AA, A, B, huevo de rotura y huevo semicriollo.',
+      'Compra y venta de huevos frescos en Madrid, Cundinamarca. Cubeta de huevos de 30 para tiendas, restaurantes y panaderías. Huevos al por mayor AA, A, B, criollos y de rotura. Cotiza por WhatsApp.',
     h1: 'Huevos al por mayor en',
     h1Em: 'Madrid',
     lead: 'Surtimos tiendas, restaurantes y panaderías de Madrid, Cundinamarca, con huevo por cubetas desde nuestra bodega en Mosquera.',
     infoTitle: 'Distribuidora de huevos para negocios en Madrid',
     info: [
       'Madrid limita con Mosquera, donde está nuestra bodega. Desde allí hacemos venta de huevos al por mayor para negocios del municipio, con fecha de entrega acordada contigo.',
-      `Manejamos un ${mins}. El precio de cada cubeta de huevos es por volumen y te lo confirmamos por WhatsApp.`,
+      `Somos distribuidora de huevos al por mayor en Madrid: compra de huevos y venta de huevos por cubeta de 30, con huevos frescos AA, A, B, criollos y de rotura. Manejamos un ${mins}. El precio de cada cubeta es por volumen y te lo confirmamos por WhatsApp.`,
+      'Si buscas huevos cerca de ti para tu negocio en Madrid, escríbenos: te cotizamos la cubeta de 30 y acordamos la entrega a tu local.',
       'En Madrid atendemos solo pedidos al por mayor; el domicilio para el hogar es en Mosquera y Funza.',
     ],
     points: [
@@ -146,9 +147,9 @@ export const CITY_PAGES: CityPage[] = [
     slug: 'huevos-al-por-mayor-bogota',
     city: 'Bogotá',
     kind: 'mayor',
-    title: 'Huevos al por mayor en Bogotá para negocios | Nidus',
+    title: 'Distribuidora de huevos al por mayor en Bogotá para negocios | Nidus',
     description:
-      'Proveedor de huevos al por mayor para restaurantes, panaderías, cafeterías y tiendas de Bogotá. Cubetas de 30 por volumen desde Mosquera. Cotiza por WhatsApp.',
+      'Compra y venta de huevos frescos en Bogotá por cubeta de 30 para restaurantes, panaderías y tiendas. Huevos al por mayor AA, A, B, criollos y de rotura desde Mosquera. Cotiza por WhatsApp.',
     h1: 'Huevos al por mayor en',
     h1Em: 'Bogotá',
     lead: 'Proveedor de huevo por cubetas para restaurantes, panaderías, cafeterías y tiendas de Bogotá, desde Mosquera, al occidente de la ciudad.',
@@ -156,7 +157,8 @@ export const CITY_PAGES: CityPage[] = [
     info: [
       'Nuestra bodega está en Mosquera, municipio que limita con Bogotá por el occidente. Desde allí hacemos venta de huevos al por mayor a negocios de la ciudad, en la fecha que acordemos.',
       'Para cocinas con alto consumo manejamos el huevo de rotura (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo semicriollo o manchado a precio especial.',
-      `En Bogotá el pedido mínimo es de 60 cubetas en total, de una sola referencia o combinando varias. Atendemos solo pedidos al por mayor.`,
+      `Somos distribuidora de huevos al por mayor para Bogotá: compra de huevos y venta de huevos por cubeta de 30, con huevos frescos AA, A, B, criollos y de rotura. En Bogotá el pedido mínimo es de 60 cubetas en total, de una sola referencia o combinando varias.`,
+      'Si buscas huevos cerca de ti para tu negocio en Bogotá, escríbenos por WhatsApp: cotizamos por volumen y acordamos la entrega a tu local.',
     ],
     points: [
       { t: 'Para tu negocio', d: 'Restaurantes, panaderías, cafeterías, tiendas y supermercados.' },

@@ -158,10 +158,9 @@ export function pageMeta(path = '/') {
   }
 }
 
+// Cada referencia va como oferta del catálogo, sin marcarla como «Product»:
+// los precios se publican desde el panel después de cargar la página, y Google
+// exige precio, reseña o calificación en todo «Product» (si no, lo marca como no válido).
 function offer(name: string, description: string) {
-  return {
-    '@type': 'Offer',
-    availability: 'https://schema.org/InStock',
-    itemOffered: { '@type': 'Product', name, description, category: 'Huevos' },
-  }
+  return { '@type': 'Offer', name, description, category: 'Huevos', availability: 'https://schema.org/InStock' }
 }

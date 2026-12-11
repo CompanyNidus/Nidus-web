@@ -112,7 +112,7 @@ body {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
-.hero-in > *:not([aria-hidden]) {
+.hero-in > *:not([aria-hidden]):not(.hero-foto) {
   animation: hero-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .hero-in > *:nth-child(2) { animation-delay: 0.06s; }

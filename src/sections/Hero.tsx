@@ -14,7 +14,7 @@ export default function Hero({ page }: { page?: CityPage | null }) {
     <section id="inicio" aria-labelledby="hero-titulo" className="pb-3 pt-2 sm:pb-5 sm:pt-4">
       <Container>
         <div className="hero-in relative isolate overflow-hidden rounded-[1.8rem] bg-coal px-6 py-6 text-cream-lt shadow-[0_30px_60px_-40px_rgba(28,10,12,0.9)] sm:rounded-[2.2rem] sm:px-10 sm:py-10 lg:px-14 lg:py-12">
-          <div aria-hidden="true" className="absolute inset-0 -z-10">
+          <div className="hero-foto absolute inset-0 -z-10">
             {/* En celular va siempre la versión liviana: está detrás de un velo oscuro */}
             <picture>
               <source type="image/avif" media="(max-width: 767px)" srcSet={avif720} />
@@ -22,7 +22,11 @@ export default function Hero({ page }: { page?: CityPage | null }) {
               <source media="(max-width: 767px)" srcSet={bg720} />
               <img
                 src={bg1152}
-                alt=""
+                alt={
+                  page
+                    ? `${page.kind === 'detal' ? 'Huevos a domicilio' : 'Huevos al por mayor'} en ${page.city}: cubetas en la bodega de Nidus`
+                    : 'Compra de huevos frescos: cubetas en la bodega de Nidus en Mosquera'
+                }
                 width={1152}
                 height={822}
                 fetchPriority="high"
@@ -30,7 +34,7 @@ export default function Hero({ page }: { page?: CityPage | null }) {
                 className="ken-burns h-full w-full object-cover object-[50%_55%]"
               />
             </picture>
-            <div className="hero-veil absolute inset-0" />
+            <div aria-hidden="true" className="hero-veil absolute inset-0" />
           </div>
           {/* Filo dorado y sello de la marca */}
           <div aria-hidden="true" className="gold-line absolute inset-x-8 top-0" />

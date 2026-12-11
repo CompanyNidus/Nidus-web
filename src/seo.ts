@@ -7,6 +7,14 @@ const DAY: Record<string, string> = {
   Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday', Su: 'Sunday',
 }
 
+const PHOTO_SQUARE = `${SITE.url}/huevos-nidus-mosquera.jpg`
+const PHOTO_WIDE = `${SITE.url}/og-image.jpg`
+
+const KEYWORDS = [
+  'huevos', 'compra de huevos', 'comprar huevos', 'venta de huevos', 'huevos a domicilio', 'huevos cerca de mí',
+  'huevos frescos', 'cubeta de huevos', 'distribuidora de huevos', 'huevos al por mayor', 'huevos criollos',
+]
+
 const city = (name: string) => ({
   '@type': 'City',
   name: `${name}, ${name === 'Bogotá' ? 'D. C.' : 'Cundinamarca'}`,
@@ -24,12 +32,13 @@ export function structuredData(path = '/') {
     name: SITE.name,
     alternateName: SITE.shortName,
     slogan: SITE.slogan,
+    keywords: KEYWORDS.join(', '),
     description:
-      `Distribuidora y venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y sin pedido mínimo en ${ZONES.free.join(' y ')}. ` +
+      `Distribuidora de huevos: compra y venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y sin pedido mínimo en ${ZONES.free.join(' y ')}. ` +
       `Huevos al por mayor con envío a ${ZONES.wholesale.join(' y ')}.`,
     url: `${SITE.url}/`,
     telephone: SITE.phoneCall,
-    image: [`${SITE.url}/og-image.jpg`],
+    image: [PHOTO_SQUARE, PHOTO_WIDE],
     logo: `${SITE.url}/icon-512.png`,
     currenciesAccepted: 'COP',
     address: {
@@ -75,7 +84,9 @@ export function structuredData(path = '/') {
     '@type': 'WebSite',
     '@id': `${SITE.url}/#sitio`,
     url: `${SITE.url}/`,
-    name: SITE.name,
+    // Nombre que Google muestra encima del título en los resultados
+    name: SITE.shortName,
+    alternateName: SITE.name,
     inLanguage: 'es-CO',
     publisher: { '@id': id },
   }
@@ -87,6 +98,9 @@ export function structuredData(path = '/') {
     name: meta.title,
     description: meta.description,
     inLanguage: 'es-CO',
+    // La foto que queremos que Google ponga al lado del resultado: la bodega
+    primaryImageOfPage: { '@type': 'ImageObject', url: PHOTO_SQUARE, width: 1200, height: 1200 },
+    thumbnailUrl: PHOTO_SQUARE,
     isPartOf: { '@id': `${SITE.url}/#sitio` },
     about: { '@id': id },
   }
@@ -128,9 +142,9 @@ export function structuredData(path = '/') {
 
 // Título, descripción y lugar de cada página (se insertan en el HTML al compilar).
 export const HOME_META = {
-  title: 'Huevos a domicilio en Mosquera y Funza: compra tu cubeta | Nidus',
+  title: 'Nidus: Huevos a domicilio en Mosquera y Funza',
   description:
-    'Compra huevos en Mosquera y Funza con domicilio gratis y sin pedido mínimo. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos. Por mayor a Madrid y Bogotá.',
+    'Compra de huevos frescos en Mosquera y Funza con domicilio gratis. Venta por cubeta AA, A, B, Extra, Jumbo y criollos. Huevos al por mayor en Madrid y Bogotá.',
 }
 
 export function pageMeta(path = '/') {

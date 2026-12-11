@@ -48,6 +48,13 @@ for (const w of [720, 1152]) {
   console.log(`✓ bodega-nidus-mosquera-${w}.avif`)
 }
 
+// Foto cuadrada de la bodega: la miniatura que Google pone junto al resultado.
+await sharp(src('WhatsApp_Image_2026-08-11_at_4.24.10_PM.jpeg'))
+  .resize(1200, 1200, { fit: 'cover', position: 'centre' })
+  .jpeg({ quality: 80, mozjpeg: true })
+  .toFile(path.join(publicDir, 'huevos-nidus-mosquera.jpg'))
+console.log('✓ public/huevos-nidus-mosquera.jpg')
+
 // Imagen para compartir en WhatsApp / Facebook / Google (1200×630)
 await sharp(src('WhatsApp_Image_2026-08-11_at_4.24.10_PM.jpeg'))
   .resize(1200, 630, { fit: 'cover', position: 'centre' })

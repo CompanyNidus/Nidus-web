@@ -65,8 +65,13 @@ for (const route of routes) {
 // Sitemap con todas las páginas públicas (el panel /admin-nidus/ no va).
 const today = new Date().toISOString().slice(0, 10)
 const sitemap =
-  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  routes.map((r) => `  <url>\n    <loc>${SITE_URL}${r}</loc>\n    <lastmod>${today}</lastmod>\n  </url>\n`).join('') +
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
+  routes
+    .map(
+      (r) =>
+        `  <url>\n    <loc>${SITE_URL}${r}</loc>\n    <lastmod>${today}</lastmod>\n    <image:image><image:loc>${SITE_URL}/huevos-nidus-mosquera.jpg</image:loc></image:image>\n  </url>\n`,
+    )
+    .join('') +
   '</urlset>\n'
 await writeFile(path.join(dist, 'sitemap.xml'), sitemap)
 console.log(`✓ Sitemap: ${routes.length} páginas`)

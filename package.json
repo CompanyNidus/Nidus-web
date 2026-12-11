@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build:panel": "vite build --mode panel && node scripts/panel.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
     "images": "node scripts/optimize-images.mjs && node scripts/cutouts.mjs && node scripts/icons.mjs",

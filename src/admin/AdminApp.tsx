@@ -1,4 +1,4 @@
-// Panel de administrador de Nidus (avicolanidus.com/admin-nidus/).
+// Panel de administrador de Nidus (admin.avicolanidus.com).
 // Pensado para el celular: editar precios de «Para mi hogar» y sus promociones,
 // con vista previa exacta de cómo se verá en la página.
 import { useEffect, useState, type ReactNode } from 'react'
@@ -7,7 +7,7 @@ import PromoTag, { PROMO_FONTS, PROMO_ICONS, PROMO_THEMES, PromoIcon } from '@/c
 import { trayFor } from '@/components/trays'
 import { EggScale, IconArrow, IconCheck, IconClose } from '@/components/Icons'
 import { DEFAULT_PROMO, EMPTY_CATALOG, money, type Catalog, type Promo, type PromoFont, type PromoIcon as PIcon, type PromoTheme } from '@/data/catalog'
-import { RETAIL, type Product } from '@/site'
+import { RETAIL, SITE, type Product } from '@/site'
 import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
 import Team from './Team'
 
@@ -139,7 +139,7 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
           )}
         </form>
 
-        <a href="/" className="mx-auto mt-auto pt-8 text-xs text-cream/60 hover:text-cream-lt">
+        <a href={SITE.url} className="mx-auto mt-auto pt-8 text-xs text-cream/60 hover:text-cream-lt">
           ← Volver a avicolanidus.com
         </a>
       </div>
@@ -226,7 +226,7 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
             </span>
           </span>
           <span className="flex items-center gap-1.5">
-            <a href="/" target="_blank" rel="noopener" className="h-9 rounded-full px-3 text-xs font-semibold leading-9 text-cream-lt ring-1 ring-cream-lt/25 hover:bg-cream-lt/10">
+            <a href={SITE.url} target="_blank" rel="noopener" className="h-9 rounded-full px-3 text-xs font-semibold leading-9 text-cream-lt ring-1 ring-cream-lt/25 hover:bg-cream-lt/10">
               Ver página
             </a>
             <button type="button" onClick={onLogout} className="h-9 rounded-full bg-cream-lt/10 px-3 text-xs font-semibold text-cream-lt hover:bg-cream-lt/20">

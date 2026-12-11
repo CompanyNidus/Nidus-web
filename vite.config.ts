@@ -9,20 +9,24 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode, isSsrBuild }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  // `npm run build:panel`: solo el panel de administrador (admin.avicolanidus.com)
+  const isPanel = mode === 'panel'
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    publicDir: isPanel ? false : 'public',
     build: {
+      outDir: isPanel ? 'dist-panel' : 'dist',
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
       // Las fotos (huevos recortados) se repiten muchas veces en la página:
       // mejor un archivo en caché que copiarlas en el HTML en cada uso.
       assetsInlineLimit: (file: string) => (/\.(avif|webp|jpe?g|png)$/i.test(file) ? false : undefined),
-      // Dos páginas: la tienda (index.html) y el panel de administrador, que no
-      // tiene enlaces desde la página: solo se entra con la dirección /admin-nidus/
+      // La tienda (index.html) y el panel (panel/index.html) se compilan por separado:
+      // el panel se publica en su propio dominio, no junto a la página.
       rolldownOptions: isSsrBuild
         ? undefined
-        : { input: { main: path.resolve(__dirname, 'index.html'), admin: path.resolve(__dirname, 'admin-nidus/index.html') } },
+        : { input: path.resolve(__dirname, isPanel ? 'panel/index.html' : 'index.html') },
     },
     plugins: [
       react(),

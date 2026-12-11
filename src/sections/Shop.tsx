@@ -7,6 +7,7 @@ import useOpenStatus from '@/components/useOpenStatus'
 import { ALL_TRAYS, trayFor } from '@/components/trays'
 import { plural, useCart, type Line } from '@/components/Cart'
 import { useCatalog } from '@/components/CatalogContext'
+import { orderMessage } from '@/data/mensajes'
 import PromoTag, { PROMO_THEMES, PromoIcon } from '@/components/PromoTag'
 import { money } from '@/data/catalog'
 import { EggScale, IconBag, IconCheck, IconClock, IconHome, IconMinus, IconPlus, IconStore, IconTruck, IconWhatsApp } from '@/components/Icons'
@@ -382,14 +383,12 @@ function Detail({
   const label = 'text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bark'
 
   const send = () => {
-    const msg =
-      mode === 'hogar'
-        ? `Hola Nidus, quiero ${plural(n)} de ${p.name} (30 huevos c/u) a domicilio en ${zone}.${
-            val
-              ? `\nPrecio publicado: ${money(val.unit)} por cubeta.\nTotal: ${money(val.total)}${val.saving ? ` (con promoción, ahorro ${money(val.saving)})` : ''}.`
-              : ''
-          }${pr ? `\nPromoción: ${pr.text.trim()}` : ''}\n\n¿Me confirman la hora de entrega?`
-        : `Hola Nidus, para mi negocio quiero ${plural(n)} de ${p.name} (al por mayor) con entrega en ${zone}.\n\n¿Me confirman precio por volumen y fecha de entrega?`
+    const item = { name: p.name, n, cost: val, promo: pr?.text }
+    const msg = orderMessage({
+      retail: mode === 'hogar' ? [item] : [],
+      wholesale: mode === 'negocio' ? [item] : [],
+      zone,
+    })
     window.open(waLink(msg, mode), '_blank', 'noopener')
   }
 

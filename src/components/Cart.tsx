@@ -6,6 +6,7 @@ import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus,
 import { trayFor } from './trays'
 import { useCatalog } from './CatalogContext'
 import { money } from '@/data/catalog'
+import { orderMessage } from '@/data/mensajes'
 
 export type Line = 'detal' | 'mayor'
 type Key = `${Line}:${string}`
@@ -287,7 +288,7 @@ const STEPS = ['Carrito', 'Entrega', 'WhatsApp']
 
 export function OrderDrawer() {
   const { open, setOpen, qty, add, zone, setZone } = useCart()
-  const { price, cost } = useCatalog()
+  const { price, cost, promo } = useCatalog()
   const [address, setAddress] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -319,23 +320,21 @@ export function OrderDrawer() {
   const step = empty ? 0 : zone ? 2 : 1
 
   const message = () => {
-    const lines = (list: Product[], line: Line) =>
-      list
-        .map((p) => {
-          const val = line === 'detal' ? cost(p.id, qty(line, p.id)) : null
-          const value = !val ? '' : val.saving ? ` · ${money(val.total)} con promoción` : ` · ${money(val.unit)} c/u`
-          return `• ${qty(line, p.id)} × ${p.name} (cubeta de 30)${value}`
-        })
-        .join('\n')
-    const parts = ['Hola Nidus, quiero hacer este pedido:', '']
-    if (retail.length && !wholesaleOnlyZone) parts.push('*Al detal*', lines(retail, 'detal'), '')
-    if (wholesale.length) parts.push('*Al por mayor*', lines(wholesale, 'mayor'), '')
-    if (priced && !wholesaleOnlyZone) parts.push(`Total publicado: ${money(subtotal)}`, '')
-    parts.push(`Entrega en: ${zone || '(por definir)'}`)
-    if (address.trim()) parts.push(`Dirección: ${address.trim()}`)
-    if (name.trim()) parts.push(`Nombre: ${name.trim()}`)
-    parts.push('', priced ? '¿Me confirman la hora de entrega?' : '¿Me confirman el precio y la hora de entrega?')
-    return parts.join('\n')
+    const items = (list: Product[], line: Line) =>
+      list.map((p) => ({
+        name: p.name,
+        n: qty(line, p.id),
+        cost: line === 'detal' ? cost(p.id, qty(line, p.id)) : null,
+        promo: line === 'detal' ? promo(p.id)?.text : undefined,
+      }))
+    return orderMessage({
+      // A los municipios de solo mayoristas no se envía al detal.
+      retail: wholesaleOnlyZone ? [] : items(retail, 'detal'),
+      wholesale: items(wholesale, 'mayor'),
+      zone,
+      address,
+      name,
+    })
   }
 
   const send = () => {
@@ -584,7 +583,9 @@ export function OrderDrawer() {
                   </span>
                 </summary>
                 <p className="mx-3 mb-3 whitespace-pre-line rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3.5 py-3 text-[0.8rem] leading-relaxed text-coal shadow-sm">
-                  {message()}
+                  {message()
+                    .split(/\*([^*\n]+)\*/)
+                    .map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t))}
                 </p>
               </details>
             </div>

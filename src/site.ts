@@ -141,7 +141,14 @@ export function waLink(text: string, line: 'hogar' | 'negocio' = 'hogar') {
 }
 
 export const WA_GENERAL = waLink(
-  `Hola ${SITE.shortName}, quiero pedir huevos a domicilio. ¿Me ayudan con precio y disponibilidad?`,
+  [
+    `*MENSAJE DESDE LA PÁGINA WEB*\n${SITE.url.replace('https://', '')}`,
+    `Hola ${SITE.shortName}, quiero pedir huevos a domicilio.`,
+    '*MI PEDIDO*\n- Tipo de huevo: \n- Cantidad de cubetas: ',
+    '*DATOS DE ENTREGA*\n- Municipio y barrio: \n- Nombre: ',
+    '*Por favor confírmenme:*\n1. Precio total\n2. Si hay disponibilidad\n3. Hora de entrega',
+    '¡Gracias!',
+  ].join('\n\n'),
 )
 
 export const ZONES_TEXT = { free, wholesale }

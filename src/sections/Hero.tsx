@@ -1,5 +1,7 @@
 import bg720 from '@/assets/img/bodega-nidus-mosquera-720.webp'
 import bg1152 from '@/assets/img/bodega-nidus-mosquera-1152.webp'
+import avif720 from '@/assets/img/bodega-nidus-mosquera-720.avif'
+import avif1152 from '@/assets/img/bodega-nidus-mosquera-1152.avif'
 import { Container } from '@/components/ui'
 import { LogoMark } from '@/components/Brand'
 import type { CityPage } from '@/pages'
@@ -13,17 +15,21 @@ export default function Hero({ page }: { page?: CityPage | null }) {
       <Container>
         <div className="hero-in relative isolate overflow-hidden rounded-[1.8rem] bg-coal px-6 py-6 text-cream-lt shadow-[0_30px_60px_-40px_rgba(28,10,12,0.9)] sm:rounded-[2.2rem] sm:px-10 sm:py-10 lg:px-14 lg:py-12">
           <div aria-hidden="true" className="absolute inset-0 -z-10">
-            <img
-              src={bg720}
-              srcSet={`${bg720} 720w, ${bg1152} 1152w`}
-              sizes="(min-width: 1240px) 1200px, 100vw"
-              alt=""
-              width={1152}
-              height={822}
-              fetchPriority="high"
-              decoding="async"
-              className="ken-burns h-full w-full object-cover object-[50%_55%]"
-            />
+            {/* En celular va siempre la versión liviana: está detrás de un velo oscuro */}
+            <picture>
+              <source type="image/avif" media="(max-width: 767px)" srcSet={avif720} />
+              <source type="image/avif" srcSet={avif1152} />
+              <source media="(max-width: 767px)" srcSet={bg720} />
+              <img
+                src={bg1152}
+                alt=""
+                width={1152}
+                height={822}
+                fetchPriority="high"
+                decoding="async"
+                className="ken-burns h-full w-full object-cover object-[50%_55%]"
+              />
+            </picture>
             <div className="hero-veil absolute inset-0" />
           </div>
           {/* Filo dorado y sello de la marca */}

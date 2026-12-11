@@ -1,7 +1,7 @@
 // Precios y promociones de los productos «Para mi hogar».
-// Se editan en el panel de administrador y se guardan en Firestore
-// (documento site/catalog). La página los lee al abrirse.
-import { FIREBASE, firebaseReady } from '@/firebase-config'
+// Se editan en el panel de administrador y se guardan en la base de datos de
+// Hostinger. La página los lee al abrirse.
+import { API_URL } from '@/api-config'
 
 export type PromoTheme = 'borgona' | 'dorado' | 'rojo' | 'verde' | 'negro' | 'crema'
 export type PromoFont = 'elegante' | 'moderna' | 'clasica'
@@ -35,10 +35,7 @@ export const DEFAULT_PROMO: Promo = {
   shine: true,
 }
 
-export const docUrl = () =>
-  `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/site/catalog`
-
-/** Convierte lo guardado en Firestore a un catálogo válido (tolera datos viejos o incompletos). */
+/** Convierte lo guardado en la base de datos a un catálogo válido (tolera datos viejos o incompletos). */
 export function parseCatalog(raw: unknown): Catalog {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<Catalog>
   const prices: Catalog['prices'] = {}
@@ -49,14 +46,11 @@ export function parseCatalog(raw: unknown): Catalog {
 }
 
 /** Lee el catálogo publicado (lectura pública, sin iniciar sesión). */
-export async function fetchCatalog(signal?: AbortSignal): Promise<Catalog | null> {
-  if (!firebaseReady()) return null
-  const res = await fetch(`${docUrl()}?key=${FIREBASE.apiKey}`, { signal, cache: 'no-store' })
-  if (res.status === 404) return EMPTY_CATALOG
-  if (!res.ok) throw new Error(`Firestore ${res.status}`)
+export async function fetchCatalog(signal?: AbortSignal): Promise<Catalog> {
+  const res = await fetch(`${API_URL}?r=catalog`, { signal, cache: 'no-store' })
+  if (!res.ok) throw new Error(`Catálogo ${res.status}`)
   const json = await res.json()
-  const data = json?.fields?.data?.stringValue
-  return parseCatalog(data ? JSON.parse(data) : {})
+  return parseCatalog(json?.catalog ?? {})
 }
 
 const CACHE = 'nidus-catalog-v1'

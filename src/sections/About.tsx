@@ -1,5 +1,5 @@
-import cuarto from '@/assets/img/cuarto-de-almacenamiento-720.webp'
-import pallets from '@/assets/img/bodega-pedidos-mayoristas-720.webp'
+import cuarto from '@/assets/img/cuarto-de-almacenamiento-480.webp'
+import pallets from '@/assets/img/bodega-pedidos-mayoristas-480.webp'
 import { Container, Eyebrow, H2 } from '@/components/ui'
 import { EggScale, EggShape, IconCheck } from '@/components/Icons'
 
@@ -56,7 +56,7 @@ export default function About() {
             >
               {s.img && (
                 <div className="absolute inset-0 -z-10">
-                  <img src={s.img} alt={s.alt} width={720} height={540} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <img src={s.img} alt={s.alt} width={480} height={360} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   <div aria-hidden="true" className={`absolute inset-0 ${s.veil}`} />
                 </div>
               )}

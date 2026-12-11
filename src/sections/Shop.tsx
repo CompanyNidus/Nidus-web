@@ -51,8 +51,16 @@ export default function Shop({ initialMode = 'hogar', initialZone }: { initialMo
 
   // Precarga las cubetas para que el cambio sea instantáneo.
   useEffect(() => {
-    const t = setTimeout(() => ALL_TRAYS.forEach((src) => (new Image().src = src)), 1500)
-    return () => clearTimeout(t)
+    let t = 0
+    const later = () => {
+      t = window.setTimeout(() => ALL_TRAYS.forEach((src) => (new Image().src = src)), 2500)
+    }
+    if (document.readyState === 'complete') later()
+    else window.addEventListener('load', later, { once: true })
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('load', later)
+    }
   }, [])
 
   return (

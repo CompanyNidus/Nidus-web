@@ -1,7 +1,7 @@
 // Después de "vite build": genera el HTML ya renderizado de cada página
 // (inicio + una por municipio) con su título, descripción, URL canónica y
 // datos estructurados (schema.org), y escribe el sitemap con todas las URL.
-import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -14,6 +14,21 @@ const { render, structuredData, pageMeta, CITY_PAGES } = await import(pathToFile
 
 const template = await readFile(path.join(dist, 'index.html'), 'utf8')
 if (!template.includes('<div id="root"></div>')) throw new Error('No se encontró <div id="root"></div> en dist/index.html')
+
+// El CSS va dentro de cada HTML: así la página se dibuja sin esperar otra descarga.
+const cssLinks = [...template.matchAll(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/g)]
+let inlined = template
+for (const [tag, href] of cssLinks) {
+  const css = await readFile(path.join(dist, 'assets', path.basename(href)), 'utf8')
+  inlined = inlined.replace(tag, () => `<style>${css}</style>`)
+}
+
+// Las letras de la portada se piden de una vez (si no, el navegador las descubre tarde).
+const fontLinks = (await readdir(path.join(dist, 'assets')))
+  .filter((f) => /^(cormorant-garamond-latin-wght-(normal|italic)|outfit-latin-wght-normal)-.*\.woff2$/.test(f))
+  .map((f) => `<link rel="preload" href="/assets/${f}" as="font" type="font/woff2" crossorigin />`)
+if (fontLinks.length !== 3) throw new Error(`Se esperaban 3 fuentes para precargar y hay ${fontLinks.length}`)
+inlined = inlined.replace('<style>', () => `${fontLinks.join('')}<style>`)
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -28,7 +43,7 @@ const routes = ['/', ...CITY_PAGES.map((p) => `/${p.slug}/`)]
 
 for (const route of routes) {
   const meta = pageMeta(route)
-  let html = template
+  let html = inlined
   html = swap(html, /<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`, '<title>')
   html = swap(html, /<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(meta.description)}" />`, 'meta description')
   html = swap(html, /<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${meta.url}" />`, 'canonical')
@@ -37,7 +52,7 @@ for (const route of routes) {
   html = swap(html, /<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${esc(meta.description)}" />`, 'og:description')
   html = swap(html, /<meta name="geo.placename" content="[^"]*"\s*\/?>/, `<meta name="geo.placename" content="${esc(meta.place)}" />`, 'geo.placename')
 
-  html = html.replace('<div id="root"></div>', `<div id="root">${render(route)}</div>`)
+  html = html.replace('<div id="root"></div>', () => `<div id="root">${render(route)}</div>`)
   const json = JSON.stringify(structuredData(route)).replace(/</g, '\\u003c')
   html = html.replace('<!--structured-data-->', `<script type="application/ld+json">${json}</script>`)
 

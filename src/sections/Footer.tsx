@@ -1,3 +1,4 @@
+import cubetas640 from '@/assets/img/fondo-cubetas-de-huevos-640.webp'
 import cubetas from '@/assets/img/fondo-cubetas-de-huevos-960.webp'
 import Logo from '@/components/Brand'
 import { Container } from '@/components/ui'
@@ -21,6 +22,8 @@ export function FinalCta() {
           <div aria-hidden="true" className="absolute inset-0 -z-10">
             <img
               src={cubetas}
+              srcSet={`${cubetas640} 640w, ${cubetas} 960w`}
+              sizes="(min-width: 768px) 960px, 90vw"
               alt=""
               width={960}
               height={473}

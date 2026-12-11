@@ -182,39 +182,16 @@ export function CartToast() {
 
 // ─── Redes fijas (abajo a la izquierda): Instagram arriba, TikTok abajo ───────
 
-/** True mientras la tienda («Pide aquí») o el mapa ocupan la pantalla:
- *  ahí los botones de redes taparían controles que se están usando. */
-function useShopInView() {
-  const [inView, setInView] = useState(false)
-  useEffect(() => {
-    const els = ['pide', 'cobertura', 'ciudad'].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
-    if (!els.length || !('IntersectionObserver' in window)) return
-    const on = new Set<Element>()
-    // Franja central de la pantalla: si una sección la cruza, se está usando.
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) e.isIntersecting ? on.add(e.target) : on.delete(e.target)
-        setInView(on.size > 0)
-      },
-      { rootMargin: '-35% 0px -35% 0px' },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [])
-  return inView
-}
-
 export function TikTokFab() {
   const { count } = useCart()
-  const hide = useShopInView()
   if (!SITE.tiktok && !SITE.instagram) return null
   const fab =
-    'btn-press grid h-12 w-12 place-items-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-transform hover:scale-105 sm:h-14 sm:w-14'
+    'btn-press grid h-11 w-11 place-items-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/15 transition-transform hover:scale-105 sm:h-14 sm:w-14'
   return (
     <div
-      className={`fixed left-4 z-40 flex flex-col gap-2.5 transition-all duration-300 sm:left-5 sm:gap-3 ${
+      className={`fixed left-3 z-40 flex flex-col gap-2 transition-[bottom] duration-300 sm:left-5 sm:gap-3 ${
         count > 0 ? 'bottom-[5.75rem] sm:bottom-[6.5rem]' : 'bottom-5'
-      } ${hide ? 'pointer-events-none -translate-x-4 opacity-0' : ''}`}
+      }`}
     >
       {SITE.instagram && (
         <a

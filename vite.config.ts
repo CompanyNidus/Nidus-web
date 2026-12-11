@@ -17,7 +17,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       minify: !emitSourcemaps,
       // Las fotos (huevos recortados) se repiten muchas veces en la página:
       // mejor un archivo en caché que copiarlas en el HTML en cada uso.
-      assetsInlineLimit: (file: string) => (/\.(webp|jpe?g|png)$/i.test(file) ? false : undefined),
+      assetsInlineLimit: (file: string) => (/\.(avif|webp|jpe?g|png)$/i.test(file) ? false : undefined),
       // Dos páginas: la tienda (index.html) y el panel de administrador, que no
       // tiene enlaces desde la página: solo se entra con la dirección /admin-nidus/
       rolldownOptions: isSsrBuild

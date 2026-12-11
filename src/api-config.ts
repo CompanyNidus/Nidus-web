@@ -1,17 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  CONEXIÓN CON LA BASE DE DATOS (Firebase)
+//  BASE DE DATOS (Hostinger)
 //  Aquí se guardan los precios y promociones que se editan en el panel de
 //  administrador (avicolanidus.com/admin-nidus/).
 //
-//  Estos dos datos NO son secretos: Firebase los usa para identificar el
-//  proyecto. Quién puede modificar los precios lo deciden las reglas de
-//  seguridad de Firestore (solo el correo del administrador).
-//  Mientras estén vacíos, la página funciona igual, sin precios publicados.
+//  Esta dirección no es secreta: leer los precios es público y cambiarlos exige
+//  iniciar sesión. Las claves de la base de datos viven solo en el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const FIREBASE = {
-  apiKey: '',
-  projectId: '',
-}
-
-export const firebaseReady = () => Boolean(FIREBASE.apiKey && FIREBASE.projectId)
+export const API_URL = 'https://august-lavenderblush-swan-20.hostingersite.com/'

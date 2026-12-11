@@ -47,15 +47,18 @@ body {
   border-radius: 6px;
 }
 
-/* Textura de grano muy sutil para quitar lo "plano" */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Textura de grano muy sutil para quitar lo "plano". Solo en computador: en celular
+   es una capa a pantalla completa que vuelve más pesado el desplazamiento. */
+@media (min-width: 1024px) and (hover: hover) {
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 }
 
 .skip-link {
@@ -109,8 +112,8 @@ body::before {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
-.hero-in > * {
-  animation: hero-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.hero-in > *:not([aria-hidden]) {
+  animation: hero-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .hero-in > *:nth-child(2) { animation-delay: 0.06s; }
 .hero-in > *:nth-child(3) { animation-delay: 0.12s; }
@@ -478,8 +481,8 @@ body::before {
 /* Aparición al hacer scroll (solo si hay JavaScript) */
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translateY(14px);
+  transition: opacity 0.35s ease-out, transform 0.35s ease-out;
 }
 .js [data-reveal].is-visible {
   opacity: 1;
@@ -661,8 +664,6 @@ body::before {
 /* ─── Franja «Domicilio gratis» ─────────────────────────────────────────── */
 .freebar {
   background: linear-gradient(100deg, #55091a 0%, #6b0f1a 25%, #8c1a2d 50%, #6b0f1a 75%, #55091a 100%);
-  background-size: 220% 100%;
-  animation: freebar-bg 9s ease-in-out infinite alternate;
 }
 .freebar::before {
   /* hilo dorado inferior */
@@ -683,7 +684,6 @@ body::before {
   transform: translateX(-120%) skewX(-18deg);
   animation: freebar-shine 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-@keyframes freebar-bg { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 @keyframes freebar-shine {
   0%, 35% { transform: translateX(-120%) skewX(-18deg); }
   100% { transform: translateX(340%) skewX(-18deg); }
@@ -736,6 +736,6 @@ body::before {
 }
 @keyframes pill-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) {
-  .freebar, .freebar::after, .freebar-truck, .freebar-speed i, .freebar-msg, .freebar-pill::after { animation: none; }
+  .freebar::after, .freebar-truck, .freebar-speed i, .freebar-msg, .freebar-pill::after { animation: none; }
   .freebar-speed { display: none; }
 }

@@ -16,7 +16,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const ctrl = new AbortController()
     fetchCatalog(ctrl.signal)
       .then((c) => {
-        if (!c) return
         setCatalog(c)
         writeCachedCatalog(c)
       })

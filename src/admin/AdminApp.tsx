@@ -7,20 +7,17 @@ import PromoTag, { PROMO_FONTS, PROMO_ICONS, PROMO_THEMES, PromoIcon } from '@/c
 import { trayFor } from '@/components/trays'
 import { EggScale, IconArrow, IconCheck, IconClose } from '@/components/Icons'
 import { DEFAULT_PROMO, EMPTY_CATALOG, money, type Catalog, type Promo, type PromoFont, type PromoIcon as PIcon, type PromoTheme } from '@/data/catalog'
-import { firebaseReady } from '@/firebase-config'
 import { RETAIL, type Product } from '@/site'
-import { clearSession, demoSession, loadCatalog, loadSession, saveCatalog, sendReset, signIn, type Session } from './api'
+import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
+import Team from './Team'
 
 export default function AdminApp() {
-  const [session, setSession] = useState<Session | null>(() => {
-    const s = loadSession()
-    return s && (s.demo || firebaseReady()) ? s : null
-  })
+  const [session, setSession] = useState<Session | null>(loadSession)
   const logout = () => {
-    clearSession()
+    if (session) signOut(session)
     setSession(null)
   }
-  return session ? <Panel session={session} setSession={setSession} onLogout={logout} /> : <Login onIn={setSession} />
+  return session ? <Panel session={session} onLogout={logout} /> : <Login onIn={setSession} />
 }
 
 // ─── Inicio de sesión ────────────────────────────────────────────────────────
@@ -28,32 +25,26 @@ export default function AdminApp() {
 function Login({ onIn }: { onIn: (s: Session) => void }) {
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
+  const [code, setCode] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const ready = firebaseReady()
+  const [msg, setMsg] = useState<string | null>(null)
+  const [setup, setSetup] = useState(false) // true = todavía no existe ninguna cuenta
+
+  useEffect(() => {
+    needsSetup()
+      .then(setSetup)
+      .catch(() => {})
+  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!ready) return
     setBusy(true)
     setMsg(null)
     try {
-      onIn(await signIn(email, pass))
+      onIn(setup ? await activate(code, email, pass) : await signIn(email, pass))
     } catch (err) {
-      setMsg({ ok: false, text: (err as Error).message })
-    } finally {
-      setBusy(false)
-    }
-  }
-  const reset = async () => {
-    if (!email.trim()) return setMsg({ ok: false, text: 'Escribe tu correo arriba y vuelve a tocar «¿Olvidaste tu contraseña?».' })
-    setBusy(true)
-    try {
-      await sendReset(email)
-      setMsg({ ok: true, text: `Te enviamos un enlace a ${email.trim()} para crear una contraseña nueva.` })
-    } catch (err) {
-      setMsg({ ok: false, text: (err as Error).message })
+      setMsg((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -74,14 +65,24 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
         </div>
 
         <form onSubmit={submit} className="hero-in mt-10 rounded-[2rem] bg-cream-lt p-6 text-ink shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)]" style={{ animationDelay: '0.1s' }}>
-          <h1 className="font-display text-[1.9rem] font-semibold leading-none text-terra">Bienvenido</h1>
-          <p className="mt-1.5 text-sm text-bark">Ingresa para cambiar precios y promociones.</p>
+          <h1 className="font-display text-[1.9rem] font-semibold leading-none text-terra">{setup ? 'Crea tu cuenta' : 'Bienvenido'}</h1>
+          <p className="mt-1.5 text-sm text-bark">
+            {setup ? 'Es la primera vez: usa tu código de activación y elige una contraseña.' : 'Ingresa para cambiar precios y promociones.'}
+          </p>
 
-          {!ready && (
-            <div className="mt-5 rounded-2xl bg-yolk/15 p-4 text-sm leading-relaxed text-[#6b4a12] ring-1 ring-yolk/30">
-              <strong className="font-semibold">Falta conectar la base de datos.</strong> Cuando esté lista podrás ingresar con tu correo y
-              contraseña. Mientras tanto puedes probar el panel en modo demostración.
-            </div>
+          {setup && (
+            <label className="mt-5 block">
+              <span className="text-sm font-semibold">Código de activación</span>
+              <input
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                autoCapitalize="characters"
+                autoComplete="off"
+                className="field mt-1.5 h-12 tracking-widest"
+                placeholder="NIDUS-XXXX-XXXX"
+              />
+            </label>
           )}
 
           <label className="mt-5 block">
@@ -93,7 +94,6 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={!ready}
               className="field mt-1.5 h-12"
               placeholder="tucorreo@ejemplo.com"
             />
@@ -103,13 +103,13 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
             <span className="relative mt-1.5 block">
               <input
                 type={show ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete={setup ? 'new-password' : 'current-password'}
                 required
+                minLength={setup ? 8 : undefined}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                disabled={!ready}
                 className="field h-12 pr-20"
-                placeholder="••••••••"
+                placeholder={setup ? 'Mínimo 8 caracteres' : '••••••••'}
               />
               <button
                 type="button"
@@ -122,34 +122,23 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
           </label>
 
           {msg && (
-            <p role="alert" className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm font-medium ${msg.ok ? 'bg-wa/10 text-wa' : 'bg-terra/10 text-terra'}`}>
-              {msg.text}
+            <p role="alert" className="mt-4 rounded-xl bg-terra/10 px-3.5 py-2.5 text-sm font-medium text-terra">
+              {msg}
             </p>
           )}
 
           <button
             type="submit"
-            disabled={!ready || busy}
+            disabled={busy}
             className="btn-press shine relative mt-5 flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#86182A,#6B0F1A_60%,#4A0A12)] text-[1.02rem] font-semibold text-cream-lt shadow-[0_18px_34px_-16px_rgba(107,15,26,0.9)] disabled:opacity-50"
           >
-            {busy ? <Spinner /> : <>Ingresar <IconArrow size={18} /></>}
+            {busy ? <Spinner /> : <>{setup ? 'Crear mi cuenta' : 'Ingresar'} <IconArrow size={18} /></>}
           </button>
-          {ready && (
-            <button type="button" onClick={reset} disabled={busy} className="mt-3 w-full text-center text-sm font-medium text-bark underline-offset-4 hover:text-terra hover:underline">
-              ¿Olvidaste tu contraseña?
-            </button>
+          {!setup && (
+            <p className="mt-3 text-center text-xs leading-relaxed text-bark">¿Olvidaste tu contraseña? Otro administrador puede quitar tu cuenta y crearla de nuevo.</p>
           )}
         </form>
 
-        {!ready && (
-          <button
-            type="button"
-            onClick={() => onIn(demoSession())}
-            className="btn-press mx-auto mt-5 inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold text-cream-lt ring-1 ring-cream-lt/30 hover:bg-cream-lt/10"
-          >
-            Probar el panel (demostración)
-          </button>
-        )}
         <a href="/" className="mx-auto mt-auto pt-8 text-xs text-cream/60 hover:text-cream-lt">
           ← Volver a avicolanidus.com
         </a>
@@ -160,24 +149,25 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
 
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
-function Panel({ session, setSession, onLogout }: { session: Session; setSession: (s: Session) => void; onLogout: () => void }) {
+function Panel({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const [saved, setSaved] = useState<Catalog | null>(null)
   const [draft, setDraft] = useState<Catalog>(EMPTY_CATALOG)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false)
 
-  useEffect(() => {
-    loadCatalog(session.demo)
+  // Si no se puede leer lo publicado, no se deja editar: así nunca se borra por accidente.
+  const load = () => {
+    setLoadError(false)
+    loadCatalog()
       .then((c) => {
         setSaved(c)
         setDraft(c)
       })
-      .catch(() => {
-        setSaved(EMPTY_CATALOG)
-        setDraft(EMPTY_CATALOG)
-      })
-  }, [session.demo])
+      .catch(() => setLoadError(true))
+  }
+  useEffect(load, [])
 
   useEffect(() => {
     if (!toast) return
@@ -202,13 +192,13 @@ function Panel({ session, setSession, onLogout }: { session: Session; setSession
     }
     setBusy(true)
     try {
-      const { session: s, updatedAt } = await saveCatalog(session, draft)
-      setSession(s)
+      const updatedAt = await saveCatalog(session, draft)
       const next = { ...draft, updatedAt }
       setSaved(next)
       setDraft(next)
-      setToast({ ok: true, text: session.demo ? 'Guardado en modo demostración (solo en este celular).' : '¡Publicado! Ya se ve en la página.' })
+      setToast({ ok: true, text: '¡Publicado! Ya se ve en la página.' })
     } catch (err) {
+      if (err instanceof ApiError && err.expired) return onLogout()
       setToast({ ok: false, text: (err as Error).message })
     } finally {
       setBusy(false)
@@ -251,11 +241,6 @@ function Panel({ session, setSession, onLogout }: { session: Session; setSession
             Para los productos de <strong className="font-semibold text-cream-lt">«Para mi hogar»</strong>.
           </p>
         </div>
-        {session.demo && (
-          <p className="mx-auto mt-4 max-w-xl rounded-xl bg-yolk-lt/15 px-3 py-2 text-xs font-medium text-yolk-lt ring-1 ring-yolk-lt/25">
-            Modo demostración: los cambios se guardan solo en este celular.
-          </p>
-        )}
       </header>
 
       <main className="relative z-10 mx-auto -mt-10 max-w-xl px-4">
@@ -269,7 +254,14 @@ function Panel({ session, setSession, onLogout }: { session: Session; setSession
           <p className="mt-3 text-center text-xs text-bark">Última publicación: {new Date(saved.updatedAt).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p>
         )}
 
-        {!saved ? (
+        {loadError ? (
+          <div className="mt-6 rounded-2xl bg-cream-lt p-5 text-center text-sm text-ink ring-1 ring-terra/20">
+            No se pudieron cargar los precios. Revisa tu internet.
+            <button type="button" onClick={load} className="btn-press mx-auto mt-3 block h-11 rounded-full bg-terra px-6 font-semibold text-cream-lt">
+              Reintentar
+            </button>
+          </div>
+        ) : !saved ? (
           <div className="grid place-items-center py-20 text-terra">
             <Spinner />
           </div>
@@ -294,6 +286,7 @@ function Panel({ session, setSession, onLogout }: { session: Session; setSession
           <br />
           Los productos «Para mi negocio» siempre se cotizan por WhatsApp.
         </p>
+        <Team session={session} onExpired={onLogout} />
       </main>
 
       {/* Barra para publicar */}

@@ -335,18 +335,18 @@ function decolorar(data, { hue, sat, lift }) {
 for (const rank of [1, 2, 3, 4, 5]) {
   const { data, info } = await sizedTray(SIZE_SCALE[rank])
   const name = `cubeta-30-t${rank}.webp`
-  await sharp(data, { raw: info }).webp({ quality: 80, alphaQuality: 90, effort: 6 }).toFile(out(name))
+  await sharp(data, { raw: info }).resize({ width: 640 }).webp({ quality: 76, alphaQuality: 85, effort: 6 }).toFile(out(name))
   console.log('✓', name, `${info.width}×${info.height}`)
   if (rank === 3) {
     // Huevo decolorado: cáscara clara con un rosado natural (no gris ni opaco).
     await sharp(decolorar(Buffer.from(data), DECOLORADO), { raw: info })
-      .webp({ quality: 80, alphaQuality: 90, effort: 6 })
+      .resize({ width: 640 }).webp({ quality: 76, alphaQuality: 85, effort: 6 })
       .toFile(out('cubeta-30-decolorado.webp'))
     console.log('✓ cubeta-30-decolorado.webp')
   }
   if (rank === 4) {
     await sharp(recolorEggs(Buffer.from(data), softBlue), { raw: info })
-      .webp({ quality: 80, alphaQuality: 90, effort: 6 })
+      .resize({ width: 640 }).webp({ quality: 76, alphaQuality: 85, effort: 6 })
       .toFile(out('cubeta-30-azul.webp'))
     console.log('✓ cubeta-30-azul.webp', softBlue.join(','))
   }

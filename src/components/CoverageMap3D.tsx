@@ -1,6 +1,7 @@
 // Mapa 3D real de la zona de entregas: imagen satelital, relieve del terreno
 // (la sabana y los cerros orientales de Bogotá), vías principales y los límites
-// reales de cada municipio. Se carga solo cuando la sección está cerca de verse.
+// reales de cada municipio. Se carga solo cuando la sección está cerca de verse;
+// mientras tanto se muestra una foto del mismo mapa.
 //
 // Fuentes libres (no necesitan clave):
 //  · Satélite: Sentinel-2 cloudless 2016 de EOX (CC BY 4.0)
@@ -10,6 +11,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MLMap, Marker } from 'maplibre-gl'
 import municipios from '@/data/municipios.json'
+// Fotos del mapa ya armado (vista «Todos»). Si cambian la vista, los colores o los
+// marcadores, hay que volver a tomarlas.
+import fotoMovil from '@/assets/img/mapa-nidus-movil.webp'
+import fotoEscritorio from '@/assets/img/mapa-nidus-escritorio.webp'
 import { SITE } from '@/site'
 
 export type Kind = 'detal' | 'mayor'
@@ -36,11 +41,11 @@ const boundsOf = (names: string[]): Bounds => {
 
 // Vista general orientada como Google Maps: norte arriba (Madrid al noroccidente,
 // Bogotá al oriente), con una inclinación suave para que se note el relieve.
-const overview = (narrow: boolean, start = false) => ({
+const overview = (narrow: boolean) => ({
   center: (narrow ? [-74.203, 4.716] : [-74.19, 4.712]) as [number, number],
-  zoom: (narrow ? 10.0 : 10.95) - (start ? 0.35 : 0),
+  zoom: narrow ? 10.0 : 10.95,
   bearing: 0,
-  pitch: start ? 0 : narrow ? 38 : 45,
+  pitch: narrow ? 38 : 45,
 })
 
 const GOLD = '#E2C48C'
@@ -65,7 +70,7 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
           setState('loading')
         }
       },
-      { rootMargin: '500px 0px' },
+      { rootMargin: '700px 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -85,10 +90,16 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
         if (cancelled || !box.current) return
         ml.setWorkerUrl(worker)
         const narrow = box.current.clientWidth < 640
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        // En celular: menos píxeles que dibujar, menos imágenes que bajar y sin la
+        // capa de sombras. El relieve 3D se mantiene.
+        const sombras = !narrow
 
         const m = new ml.Map({
           container: box.current,
+          pixelRatio: Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 2),
+          fadeDuration: 0,
+          refreshExpiredTiles: false,
           style: {
             version: 8,
             sources: {
@@ -96,7 +107,7 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
                 type: 'raster',
                 tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'],
                 tileSize: 256,
-                maxzoom: 13,
+                maxzoom: narrow ? 12 : 13,
                 attribution:
                   '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> de EOX (datos Copernicus 2016)',
               },
@@ -105,16 +116,18 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
                 tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
                 encoding: 'terrarium',
                 tileSize: 256,
-                maxzoom: 12,
+                maxzoom: narrow ? 10 : 12,
                 attribution: 'Relieve: Mapzen / AWS',
               },
-              shade: {
-                type: 'raster-dem',
-                tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-                encoding: 'terrarium',
-                tileSize: 256,
-                maxzoom: 12,
-              },
+              ...(sombras && {
+                shade: {
+                  type: 'raster-dem' as const,
+                  tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+                  encoding: 'terrarium' as const,
+                  tileSize: 256,
+                  maxzoom: 12,
+                },
+              }),
               omt: {
                 type: 'vector',
                 url: 'https://tiles.openfreemap.org/planet',
@@ -128,19 +141,23 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
                 id: 'sat',
                 type: 'raster',
                 source: 'sat',
-                paint: { 'raster-saturation': -0.08, 'raster-contrast': 0.12, 'raster-brightness-max': 0.96, 'raster-fade-duration': 250 },
+                paint: { 'raster-saturation': -0.08, 'raster-contrast': 0.12, 'raster-brightness-max': 0.96, 'raster-fade-duration': 0 },
               },
-              {
-                id: 'relieve',
-                type: 'hillshade',
-                source: 'shade',
-                paint: {
-                  'hillshade-exaggeration': 0.4,
-                  'hillshade-shadow-color': 'rgba(28,10,12,0.55)',
-                  'hillshade-highlight-color': 'rgba(255,240,215,0.25)',
-                  'hillshade-accent-color': 'rgba(28,10,12,0.2)',
-                },
-              },
+              ...(sombras
+                ? [
+                    {
+                      id: 'relieve',
+                      type: 'hillshade' as const,
+                      source: 'shade',
+                      paint: {
+                        'hillshade-exaggeration': 0.4,
+                        'hillshade-shadow-color': 'rgba(28,10,12,0.55)',
+                        'hillshade-highlight-color': 'rgba(255,240,215,0.25)',
+                        'hillshade-accent-color': 'rgba(28,10,12,0.2)',
+                      },
+                    },
+                  ]
+                : []),
               {
                 id: 'vias',
                 type: 'line',
@@ -224,7 +241,7 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
               'atmosphere-blend': 0.7,
             },
           },
-          ...overview(narrow, true),
+          ...overview(narrow),
           maxPitch: 78,
           minZoom: 8.5,
           maxZoom: 14,
@@ -279,10 +296,8 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
         m.once('load', () => {
           if (cancelled) return
           setState('ready')
-          // Entrada: de vista cenital (como un mapa plano) a una inclinación suave, siempre con el norte arriba.
           // La atribución arranca cerrada (se abre con la «i»).
           box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
-          if (!reduce) m.easeTo({ ...overview(narrow), duration: 5200, easing: (t) => 1 - Math.pow(1 - t, 3) })
         })
         m.on('error', (e) => console.warn('[mapa]', e?.error?.message ?? e))
       } catch (err) {
@@ -326,20 +341,35 @@ export default function CoverageMap3D({ sel, onSel }: { sel: string; onSel: (nam
     <div className="absolute inset-0">
       {/* MapLibre pone position: relative al contenedor: por eso alto y ancho explícitos */}
       <div ref={box} className="h-full w-full" />
-      {state !== 'ready' && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[radial-gradient(70%_60%_at_50%_60%,#3b3326,#1c0a0c)]">
-          {state === 'error' ? (
-            <p className="max-w-[16rem] text-center text-sm text-cream/75">
-              No pudimos cargar el mapa 3D. Entregamos en Mosquera, Funza, Madrid y Bogotá.
-            </p>
-          ) : (
-            <span className="flex flex-col items-center gap-3 text-xs font-medium uppercase tracking-[0.2em] text-yolk-lt/80">
-              <span className="h-9 w-9 animate-spin rounded-full border-2 border-yolk-lt/20 border-t-yolk-lt" />
-              Cargando mapa 3D
-            </span>
-          )}
-        </div>
-      )}
+      {/* Foto del mapa: se ve al instante mientras el mapa 3D carga por detrás */}
+      <div
+        aria-hidden={state === 'ready'}
+        className={`pointer-events-none absolute inset-0 z-[5] bg-coal transition-opacity duration-500 ${state === 'ready' ? 'opacity-0' : 'opacity-100'}`}
+      >
+        <picture>
+          <source media="(max-width: 639px)" srcSet={fotoMovil} />
+          <img
+            src={fotoEscritorio}
+            alt="Mapa de la zona de domicilios de Nidus: Mosquera, Funza, Madrid y Bogotá"
+            width={1176}
+            height={520}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </picture>
+        {state === 'loading' && (
+          <span className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-coal/75 px-3 py-1.5 text-[0.68rem] font-semibold text-yolk-lt">
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-yolk-lt/25 border-t-yolk-lt" />
+            Activando 3D
+          </span>
+        )}
+        {state === 'error' && (
+          <p className="absolute inset-x-6 top-1/2 mx-auto max-w-[18rem] -translate-y-1/2 rounded-2xl bg-coal/85 p-3 text-center text-sm text-cream">
+            No pudimos cargar el mapa 3D. Entregamos en Mosquera, Funza, Madrid y Bogotá.
+          </p>
+        )}
+      </div>
     </div>
   )
 }

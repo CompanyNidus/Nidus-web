@@ -60,7 +60,8 @@ export function useRevealOnScroll() {
             io.unobserve(e.target)
           }
         }),
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
+      // empieza un poco antes de que se vea, para que al bajar ya esté ahí
+      { threshold: 0, rootMargin: '0px 0px 160px 0px' },
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()

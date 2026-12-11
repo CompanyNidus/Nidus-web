@@ -123,7 +123,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Cuánto vale la cubeta de huevos?',
     a: 'El precio de cada cubeta para el hogar aparece en «Pide aquí» y cambia según el tamaño del huevo y el mercado de la semana. Al por mayor el precio depende del volumen. Siempre te confirmamos el valor por WhatsApp antes de despachar.' },
   { q: '¿Qué tamaños de huevo venden?',
-    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevo criollo de cáscara azulada. Al por mayor también manejamos huevo decolorado y manchado.' },
+    a: 'Vendemos cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevos criollos de cáscara azulada. Al por mayor también manejamos huevo decolorado y manchado.' },
   { q: '¿Cuál es el pedido mínimo al por mayor?',
     a: 'Depende de la referencia: el pack restaurante va desde 5 cubetas, el huevo B desde 10, el A y el AA desde 20, y el decolorado y el manchado desde 50 cubetas.' },
   { q: '¿Cómo hago la compra de huevos a domicilio?',

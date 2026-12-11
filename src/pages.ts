@@ -41,7 +41,7 @@ export const CITY_PAGES: CityPage[] = [
     infoTitle: 'Comprar huevos en Mosquera',
     info: [
       `Avícola Nidus es una distribuidora de huevos con bodega propia en Mosquera, en la ${a.streetAddress}. Los huevos salen de aquí mismo hacia tu casa: no viajan desde otra ciudad.`,
-      'Vendemos la cubeta de 30 huevos en todos los tamaños —B, A, AA, Extra (EX) y Jumbo— y huevo criollo de cáscara azulada. El precio del día aparece arriba, en «Pide aquí», y te lo confirmamos por WhatsApp antes de despachar.',
+      'Vendemos la cubeta de 30 huevos en todos los tamaños —B, A, AA, Extra (EX) y Jumbo— y huevos criollos de cáscara azulada. El precio del día aparece arriba, en «Pide aquí», y te lo confirmamos por WhatsApp antes de despachar.',
       'Si tienes tienda, restaurante, panadería o cafetería en Mosquera, también te surtimos al por mayor con precio por volumen.',
     ],
     points: [
@@ -78,9 +78,9 @@ export const CITY_PAGES: CityPage[] = [
     lead: 'Llevamos huevos frescos a tu casa en Funza desde Mosquera, el municipio vecino. Domicilio gratis, sin pedido mínimo.',
     infoTitle: 'Comprar huevos en Funza',
     info: [
-      'Nuestra bodega está en Mosquera, municipio vecino de Funza, así que el recorrido hasta tu casa es corto y el huevo llega fresco.',
-      'Pide la cubeta de 30 huevos del tamaño que prefieras —B, A, AA, Extra (EX) o Jumbo— o huevo criollo de cáscara azulada. El domicilio a Funza no tiene costo y no hay mínimo de compra.',
-      'Para negocios de Funza (tiendas, restaurantes, panaderías) manejamos pedidos al por mayor con precio por volumen.',
+      'Somos una distribuidora de huevos con bodega en Mosquera, municipio vecino de Funza, así que el recorrido hasta tu casa es corto y el huevo llega fresco.',
+      'Pide la cubeta de 30 huevos del tamaño que prefieras —B, A, AA, Extra (EX) o Jumbo— o huevos criollos de cáscara azulada. El domicilio a Funza no tiene costo y no hay mínimo de compra.',
+      'Para negocios de Funza (tiendas, restaurantes, panaderías) hacemos venta de huevos al por mayor con precio por volumen.',
     ],
     points: [
       { t: 'Domicilio gratis', d: 'Sin costo de envío a Funza, sin pedido mínimo.' },
@@ -91,7 +91,7 @@ export const CITY_PAGES: CityPage[] = [
     sectors: [],
     faq: [
       { q: '¿Dónde comprar huevos en Funza?',
-        a: 'Con Avícola Nidus los compras sin salir de casa: eliges tus huevos aquí, nos escribes por WhatsApp y te los llevamos a Funza con domicilio gratis.' },
+        a: 'Con Avícola Nidus haces la compra de huevos sin salir de casa: los eliges aquí, nos escribes por WhatsApp y te los llevamos a Funza con domicilio gratis.' },
       { q: '¿Dónde encuentro huevos cerca de mí en Funza?',
         a: 'No tienes que salir a buscarlos: la bodega está en Mosquera, el municipio vecino, y te llevamos los huevos hasta tu casa en Funza con domicilio gratis.' },
       { q: '¿El domicilio de huevos a Funza tiene costo?',
@@ -116,8 +116,8 @@ export const CITY_PAGES: CityPage[] = [
     lead: 'Surtimos tiendas, restaurantes y panaderías de Madrid, Cundinamarca, con huevo por cubetas desde nuestra bodega en Mosquera.',
     infoTitle: 'Distribuidora de huevos para negocios en Madrid',
     info: [
-      'Madrid limita con Mosquera, donde está nuestra bodega. Desde allí despachamos pedidos al por mayor para negocios del municipio, con fecha de entrega acordada contigo.',
-      `El pedido mínimo depende de la referencia: ${mins}. El precio es por volumen y te lo confirmamos por WhatsApp.`,
+      'Madrid limita con Mosquera, donde está nuestra bodega. Desde allí hacemos venta de huevos al por mayor para negocios del municipio, con fecha de entrega acordada contigo.',
+      `El pedido mínimo depende de la referencia: ${mins}. El precio de cada cubeta de huevos es por volumen y te lo confirmamos por WhatsApp.`,
       'En Madrid atendemos solo pedidos al por mayor; el domicilio para el hogar es en Mosquera y Funza.',
     ],
     points: [
@@ -130,12 +130,12 @@ export const CITY_PAGES: CityPage[] = [
     faq: [
       { q: '¿Venden huevos al por mayor en Madrid, Cundinamarca?',
         a: 'Sí. Despachamos huevo por cubetas a negocios de Madrid desde nuestra bodega en Mosquera, el municipio vecino.' },
-      { q: '¿Dónde hacer la compra de huevos por mayor cerca de Madrid?',
-        a: 'En Mosquera, el municipio vecino, está la bodega de Nidus. Cotizas por WhatsApp y te llevamos los huevos hasta tu negocio en Madrid.' },
+      { q: '¿Dónde comprar huevos cerca de mí al por mayor en Madrid?',
+        a: 'La bodega de Nidus está en Mosquera, el municipio vecino. Haces la compra de huevos por WhatsApp y te los llevamos hasta tu negocio en Madrid.' },
       { q: '¿Cuál es el pedido mínimo de huevos al por mayor?',
         a: `Depende de la referencia: ${mins}.` },
       { q: '¿Hacen domicilio de huevos para el hogar en Madrid?',
-        a: 'No. En Madrid solo atendemos pedidos al por mayor. El domicilio para el hogar, gratis y sin mínimo, es en Mosquera y Funza.' },
+        a: 'No. En Madrid solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Qué es el huevo decolorado y el manchado?',
         a: 'Son cubetas sin pesar, surtidas entre A, AA, EX y Jumbo, que vendemos a precio especial desde 50 cubetas. Sirven para negocios que usan mucho huevo en preparación.' },
       { q: '¿Cómo cotizo huevos al por mayor para mi negocio en Madrid?',
@@ -154,7 +154,7 @@ export const CITY_PAGES: CityPage[] = [
     lead: 'Proveedor de huevo por cubetas para restaurantes, panaderías, cafeterías y tiendas de Bogotá, desde Mosquera, al occidente de la ciudad.',
     infoTitle: 'Proveedor de huevos para negocios en Bogotá',
     info: [
-      'Nuestra bodega está en Mosquera, municipio que limita con Bogotá por el occidente. Desde allí llevamos pedidos al por mayor a negocios de la ciudad, en la fecha que acordemos.',
+      'Nuestra bodega está en Mosquera, municipio que limita con Bogotá por el occidente. Desde allí hacemos venta de huevos al por mayor a negocios de la ciudad, en la fecha que acordemos.',
       'Para cocinas con alto consumo manejamos el pack restaurante (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo decolorado o manchado a precio especial.',
       `Pedido mínimo según referencia: ${mins}. En Bogotá atendemos solo pedidos al por mayor.`,
     ],
@@ -166,8 +166,8 @@ export const CITY_PAGES: CityPage[] = [
     ],
     sectors: [],
     faq: [
-      { q: '¿Son proveedores de huevos para negocios en Bogotá?',
-        a: 'Sí. Somos una distribuidora de huevos con bodega en Mosquera y llevamos pedidos al por mayor a restaurantes, panaderías, cafeterías y tiendas de Bogotá.' },
+      { q: '¿Hay un proveedor de huevos cerca de mí para mi negocio en Bogotá?',
+        a: 'Sí. Somos una distribuidora de huevos con bodega en Mosquera, al lado de Bogotá, y llevamos pedidos al por mayor a restaurantes, panaderías, cafeterías y tiendas de la ciudad.' },
       { q: '¿Cómo es la compra de huevos para negocio en Bogotá?',
         a: 'Eliges la referencia y la cantidad, cotizas por WhatsApp y te llevamos los huevos desde nuestra bodega en Mosquera, al occidente de Bogotá, en la fecha que acordemos.' },
       { q: '¿Cuál es el mínimo para comprar huevos al por mayor en Bogotá?',
@@ -175,7 +175,7 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Cuánto cuesta la cubeta de huevos al por mayor?',
         a: 'El precio es por volumen y cambia con el mercado. Elige la referencia y la cantidad en «Para mi negocio» y te enviamos la cotización por WhatsApp.' },
       { q: '¿Hacen domicilio de huevos para el hogar en Bogotá?',
-        a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar, gratis y sin mínimo, es en Mosquera y Funza.' },
+        a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Qué huevo conviene para un restaurante o panadería?',
         a: 'El pack restaurante (surtido A, AA, EX o Jumbo) desde 5 cubetas, o huevo decolorado y manchado a precio especial desde 50 cubetas para preparaciones.' },
     ],

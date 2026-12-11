@@ -499,11 +499,14 @@ export function OrderDrawer() {
                     {ALL_ZONES.map((z) => {
                       const on = zone === z
                       const free = ZONES.free.includes(z)
+                      // Sin productos para negocio no se puede elegir Madrid ni Bogotá.
+                      const off = !free && wholesale.length === 0
                       return (
                         <button
                           key={z}
                           type="button"
                           aria-pressed={on}
+                          disabled={off}
                           onClick={() => {
                             setZone(z)
                             setError('')
@@ -511,12 +514,14 @@ export function OrderDrawer() {
                           className={`btn-press relative rounded-2xl px-3.5 py-3 text-left text-sm transition-all ${
                             on
                               ? 'bg-ink text-cream-lt shadow-[0_12px_24px_-14px_rgba(28,10,12,0.8)] ring-1 ring-yolk-lt/40'
-                              : 'bg-cream-lt text-ink ring-1 ring-terra/10 hover:ring-terra/30'
+                              : off
+                                ? 'cursor-not-allowed bg-cream-lt/60 text-ink/40 ring-1 ring-terra/5'
+                                : 'bg-cream-lt text-ink ring-1 ring-terra/10 hover:ring-terra/30'
                           }`}
                         >
                           <span className="block font-semibold">{z}</span>
                           <span className={`text-xs ${on ? (free ? 'text-yolk-lt' : 'text-cream/75') : free ? 'text-wa' : 'text-bark'}`}>
-                            {free ? 'Domicilio gratis' : 'Solo al por mayor'}
+                            {free ? 'Domicilio gratis' : off ? 'Solo para negocio' : 'Solo al por mayor'}
                           </span>
                           {on && (
                             <span className="seal absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full">

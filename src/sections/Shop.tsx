@@ -77,7 +77,7 @@ export default function Shop({ initialMode = 'hogar', initialZone }: { initialMo
       <span id="productos" className="block scroll-mt-20" aria-hidden="true" />
       <Container>
         <div className="luxe-card overflow-clip rounded-[2rem] bg-cream-lt">
-          <ShopHeader mode={mode} setMode={setMode} />
+          <ShopHeader mode={mode} setMode={setMode} zone={zone} />
           <div className="grid lg:grid-cols-[1.05fr_1fr]">
             <div className="min-w-0 lg:border-r lg:border-[rgb(201_160_92/0.25)]">
               {/* En escritorio la vitrina acompaña el scroll del detalle */}
@@ -96,7 +96,9 @@ export default function Shop({ initialMode = 'hogar', initialZone }: { initialMo
 
 // ─── Encabezado: título + selector hogar / negocio ───────────────────────────
 
-function ShopHeader({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
+function ShopHeader({ mode, setMode, zone }: { mode: Mode; setMode: (m: Mode) => void; zone: string }) {
+  // A Madrid y Bogotá solo se despacha al por mayor: con esos municipios «Para mi hogar» no se puede elegir.
+  const onlyBusiness = mode === 'negocio' && ZONES.wholesale.includes(zone)
   const status = useOpenStatus()
   const refs = useRef<Record<Mode, HTMLButtonElement | null>>({ hogar: null, negocio: null })
   const keys = Object.keys(MODES) as Mode[]
@@ -136,6 +138,7 @@ function ShopHeader({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
         className="relative mt-3 grid grid-cols-2 rounded-2xl bg-cream p-1 ring-1 ring-[rgb(201_160_92/0.35)] sm:mt-4 sm:p-1.5"
         onKeyDown={(e) => {
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+          if (onlyBusiness) return
           const next = mode === 'hogar' ? 'negocio' : 'hogar'
           setMode(next)
           refs.current[next]?.focus()
@@ -148,6 +151,7 @@ function ShopHeader({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
         />
         {keys.map((k) => {
           const on = mode === k
+          const off = onlyBusiness && k === 'hogar'
           const Icon = MODES[k].icon
           return (
             <button
@@ -158,10 +162,13 @@ function ShopHeader({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
               role="tab"
               type="button"
               aria-selected={on}
+              aria-disabled={off || undefined}
+              disabled={off}
+              title={off ? `Para el hogar solo llevamos a ${ZONES.free.join(' y ')}` : undefined}
               tabIndex={on ? 0 : -1}
               onClick={() => setMode(k)}
               className={`relative z-10 flex h-11 items-center justify-center gap-2 rounded-xl text-[0.95rem] sm:h-12 font-semibold transition-colors duration-300 ${
-                on ? 'text-cream-lt' : 'text-terra/75 hover:text-terra'
+                on ? 'text-cream-lt' : off ? 'cursor-not-allowed text-terra/30 line-through decoration-terra/30' : 'text-terra/75 hover:text-terra'
               }`}
             >
               <Icon size={19} />
@@ -170,7 +177,14 @@ function ShopHeader({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
           )
         })}
       </div>
-      {mode === 'negocio' && <p className="fade-swap mt-2 text-center text-[0.72rem] text-bark">{CLIENTS}</p>}
+      {onlyBusiness ? (
+        <p className="fade-swap mt-2 rounded-xl bg-terra/[0.07] px-3 py-2 text-center text-[0.75rem] leading-snug text-ink">
+          A <strong className="font-semibold">{zone}</strong> solo llevamos pedidos <strong className="font-semibold">para negocio</strong>. El domicilio para el
+          hogar es solo en {ZONES.free.join(' y ')}.
+        </p>
+      ) : (
+        mode === 'negocio' && <p className="fade-swap mt-2 text-center text-[0.72rem] text-bark">{CLIENTS}</p>
+      )}
     </div>
   )
 }

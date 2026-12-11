@@ -100,7 +100,7 @@ export const WHOLESALE: Product[] = [
     desc: 'Para tiendas y distribuidores de alto volumen.' },
   { id: 'aa', short: 'AA', name: 'Huevo AA', size: 'Mediano-grande', sizeRank: 3, badge: 'Más vendido',
     desc: 'El más vendido en tiendas y supermercados.' },
-  { id: 'pack', short: 'Pack', name: 'Pack restaurante', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3,
+  { id: 'pack', short: 'Rotura', name: 'Huevo de rotura', size: 'Surtido A, AA, EX o Jumbo', sizeRank: 3,
     desc: 'Pensado para restaurantes, panaderías y cafeterías.' },
   { id: 'semicriollo', short: 'Semicriollo', name: 'Huevo semicriollo', size: 'Surtido A, AA, EX y Jumbo', sizeRank: 3, badge: 'Precio especial',
     desc: 'Cubetas sin pesar, a precio especial.' },

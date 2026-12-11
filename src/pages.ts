@@ -110,7 +110,7 @@ export const CITY_PAGES: CityPage[] = [
     kind: 'mayor',
     title: 'Huevos al por mayor en Madrid, Cundinamarca | Nidus',
     description:
-      'Distribuidora de huevos al por mayor para negocios de Madrid, Cundinamarca: tiendas, restaurantes y panaderías. Cubetas AA, A, B, pack restaurante y huevo semicriollo.',
+      'Distribuidora de huevos al por mayor para negocios de Madrid, Cundinamarca: tiendas, restaurantes y panaderías. Cubetas AA, A, B, huevo de rotura y huevo semicriollo.',
     h1: 'Huevos al por mayor en',
     h1Em: 'Madrid',
     lead: 'Surtimos tiendas, restaurantes y panaderías de Madrid, Cundinamarca, con huevo por cubetas desde nuestra bodega en Mosquera.',
@@ -155,7 +155,7 @@ export const CITY_PAGES: CityPage[] = [
     infoTitle: 'Proveedor de huevos para negocios en Bogotá',
     info: [
       'Nuestra bodega está en Mosquera, municipio que limita con Bogotá por el occidente. Desde allí hacemos venta de huevos al por mayor a negocios de la ciudad, en la fecha que acordemos.',
-      'Para cocinas con alto consumo manejamos el pack restaurante (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo semicriollo o manchado a precio especial.',
+      'Para cocinas con alto consumo manejamos el huevo de rotura (surtido A, AA, EX o Jumbo), el huevo AA —el más vendido en tiendas y supermercados— y huevo semicriollo o manchado a precio especial.',
       `En Bogotá el pedido mínimo es de 60 cubetas en total, de una sola referencia o combinando varias. Atendemos solo pedidos al por mayor.`,
     ],
     points: [
@@ -177,7 +177,7 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Hacen domicilio de huevos para el hogar en Bogotá?',
         a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Qué huevo conviene para un restaurante o panadería?',
-        a: 'El pack restaurante (surtido A, AA, EX o Jumbo), o huevo semicriollo y manchado a precio especial para preparaciones.' },
+        a: 'El huevo de rotura (surtido A, AA, EX o Jumbo), o huevo semicriollo y manchado a precio especial para preparaciones.' },
     ],
   },
 ]

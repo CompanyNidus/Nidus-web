@@ -142,9 +142,9 @@ export function structuredData(path = '/') {
 
 // Título, descripción y lugar de cada página (se insertan en el HTML al compilar).
 export const HOME_META = {
-  title: 'Nidus: Huevos a domicilio en Mosquera y Funza',
+  title: 'Huevos a domicilio en Mosquera y Funza | Nidus',
   description:
-    'Compra de huevos frescos en Mosquera y Funza con domicilio gratis. Venta por cubeta AA, A, B, Extra, Jumbo y criollos. Huevos al por mayor en Madrid y Bogotá.',
+    'Distribuidora de huevos cerca de mí en Mosquera y Funza: domicilio gratis y sin pedido mínimo. Cubetas AA, A, B, Extra y Jumbo. Para negocios en Madrid y Bogotá.',
 }
 
 export function pageMeta(path = '/') {

@@ -118,6 +118,22 @@ export default function Footer() {
       <div aria-hidden="true" className="gold-line absolute inset-x-0 top-0" />
       <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(107,15,26,0.4),transparent)]" />
       <Container>
+        <a
+          href="https://sinapforge.com"
+          target="_blank"
+          rel="noopener"
+          aria-label="Página creada por SinapForge (abre sinapforge.com)"
+          className="group mx-auto mb-10 flex w-full max-w-sm items-center justify-between gap-4 rounded-2xl bg-[linear-gradient(100deg,#E2C48C,#B8893E)] px-5 py-3.5 text-coal shadow-[0_18px_34px_-20px_rgba(226,196,140,0.85)] ring-1 ring-yolk-lt/60 transition-transform hover:-translate-y-0.5 sm:max-w-md"
+        >
+          <span className="flex flex-col">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-[#6B0F1A]">Página creada por</span>
+            <span className="font-display text-xl font-semibold italic leading-tight text-[#3D0710]">SinapForge</span>
+          </span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#6B0F1A] text-yolk-lt shadow-[0_8px_16px_-8px_rgba(107,15,26,0.9)] transition-transform group-hover:translate-x-0.5">
+            <IconArrow size={16} />
+          </span>
+        </a>
+
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-8">
           <div>
             <Logo light />
@@ -256,22 +272,6 @@ export default function Footer() {
           </p>
           <p>{SITE.slogan}.</p>
         </div>
-
-        <a
-          href="https://sinapforge.com"
-          target="_blank"
-          rel="noopener"
-          aria-label="Página creada por SinapForge (abre sinapforge.com)"
-          className="luxe-dark group mx-auto mt-8 flex w-full max-w-sm items-center justify-between gap-4 rounded-2xl px-5 py-3.5 transition-transform hover:-translate-y-0.5 sm:max-w-md"
-        >
-          <span className="flex flex-col">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-cream/55">Página creada por</span>
-            <span className="gold-text font-display text-xl font-semibold italic leading-tight">SinapForge</span>
-          </span>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(100deg,#E2C48C,#B8893E)] text-coal transition-transform group-hover:translate-x-0.5">
-            <IconArrow size={16} />
-          </span>
-        </a>
       </Container>
     </footer>
   )

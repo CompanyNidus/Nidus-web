@@ -43,6 +43,7 @@ export const CITY_PAGES: CityPage[] = [
       `Avícola Nidus es una distribuidora de huevos con bodega propia en Mosquera, en la ${a.streetAddress}. Los huevos salen de aquí mismo hacia tu casa: no viajan desde otra ciudad.`,
       'Vendemos la cubeta de 30 huevos en todos los tamaños —B, A, AA, Extra (EX) y Jumbo— y huevos criollos de cáscara azulada. El precio del día aparece arriba, en «Pide aquí», y te lo confirmamos por WhatsApp antes de despachar.',
       'Si tienes tienda, restaurante, panadería o cafetería en Mosquera, también te surtimos al por mayor con precio por volumen.',
+      'Desde nuestra bodega en Mosquera llevamos huevos a domicilio gratis a Cuatro Esquinas, La Arboleda, Santana, Alicante, El Poblado, El Diamante y La Esperanza, y también a las veredas Balsillas, San José, San Jorge, San Francisco, Siete Trojes y Serrezuelita.',
     ],
     points: [
       { t: 'Bodega en Mosquera', d: `${a.streetAddress}. Despachamos dentro del mismo municipio.` },
@@ -106,6 +107,7 @@ export const CITY_PAGES: CityPage[] = [
     info: [
       'Somos una distribuidora de huevos con bodega en Mosquera, municipio vecino de Funza, así que el recorrido hasta tu casa es corto y el huevo llega fresco.',
       'Pide la cubeta de 30 huevos del tamaño que prefieras —B, A, AA, Extra (EX) o Jumbo— o huevos criollos de cáscara azulada. El domicilio a Funza no tiene costo y no hay mínimo de compra.',
+      'Llevamos huevos a domicilio en Funza, en barrios como Ciudad Jardín, Renacer, La Fortuna, Senderos, Nueva Gerona y Altos de Gualí, y en sectores como La Florida, El Cocli, El Papayo, San Antonio Los Pinos y Tienda Nueva.',
       'Para negocios de Funza (tiendas, restaurantes, panaderías) hacemos venta de huevos al por mayor con precio por volumen.',
     ],
     points: [
@@ -164,6 +166,7 @@ export const CITY_PAGES: CityPage[] = [
       'Somos también proveedor de huevos al por mayor para tiendas, restaurantes y panaderías de Madrid, con cubetas de 30 en la referencia que necesites.',
       'Hacemos venta de huevos al por mayor para Madrid y sus alrededores, con la fecha de entrega acordada contigo. Vendemos huevo al por mayor en cubetas de 30 para tu negocio.',
       'En Madrid atendemos solo pedidos al por mayor; el domicilio para el hogar es en Mosquera y Funza.',
+      'Atendemos negocios en Madrid, Cundinamarca, en zonas como San Pablo, El Triunfo, Lorena, Serrezuela y La Virgen, y en las veredas Los Árboles, Carrasquillita, Valle del Abra y Santa Cruz. Si tu tienda, restaurante o panadería está en alguno de estos sectores, cotiza tu cubeta de 30 por WhatsApp.',
     ],
     points: [
       { t: 'Precio por volumen', d: 'El precio depende de la cantidad. Cotiza sin compromiso.' },
@@ -219,6 +222,7 @@ export const CITY_PAGES: CityPage[] = [
       'Para cocinas con alto consumo manejamos el huevo de rotura (surtido A, AA, EX o Jumbo), el huevo AA y huevo semicriollo o manchado a precio especial.',
       `Somos distribuidora de huevos al por mayor para Bogotá: compra de huevos y venta de huevos por cubeta de 30, con huevos frescos AA, A, B, criollos y de rotura. En Bogotá el pedido mínimo es de 60 cubetas en total, de una sola referencia o combinando varias. Vendemos huevo al por mayor en cubetas de 30 para tu negocio en Bogotá, con precio por volumen y entrega acordada.`,
       'Si buscas huevos cerca de ti para tu negocio en Bogotá, escríbenos por WhatsApp: cotizamos por volumen y acordamos la entrega a tu local.',
+      'Entregamos a negocios en las 20 localidades de Bogotá, como Usaquén, Chapinero, Suba, Kennedy, Fontibón, Engativá y Puente Aranda. Cotiza tu pedido por WhatsApp y acordamos el día de entrega.',
     ],
     points: [
       { t: 'Para tu negocio', d: 'Restaurantes, panaderías, cafeterías, tiendas y supermercados.' },

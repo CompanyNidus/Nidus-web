@@ -256,6 +256,22 @@ export default function Footer() {
           </p>
           <p>{SITE.slogan}.</p>
         </div>
+
+        <a
+          href="https://sinapforge.com"
+          target="_blank"
+          rel="noopener"
+          aria-label="Página creada por SinapForge (abre sinapforge.com)"
+          className="luxe-dark group mx-auto mt-8 flex w-full max-w-sm items-center justify-between gap-4 rounded-2xl px-5 py-3.5 transition-transform hover:-translate-y-0.5 sm:max-w-md"
+        >
+          <span className="flex flex-col">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-cream/55">Página creada por</span>
+            <span className="gold-text font-display text-xl font-semibold italic leading-tight">SinapForge</span>
+          </span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(100deg,#E2C48C,#B8893E)] text-coal transition-transform group-hover:translate-x-0.5">
+            <IconArrow size={16} />
+          </span>
+        </a>
       </Container>
     </footer>
   )

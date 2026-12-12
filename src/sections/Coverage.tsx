@@ -2,8 +2,17 @@ import { useState } from 'react'
 import { Container, Eyebrow, H2 } from '@/components/ui'
 import useOpenStatus from '@/components/useOpenStatus'
 import CoverageMap3D, { ALL, PLACES } from '@/components/CoverageMap3D'
-import { IconCheck, IconClock, IconClose, IconExpand, IconHome, IconStore, IconTruck } from '@/components/Icons'
+import { IconArrow, IconCheck, IconClock, IconClose, IconExpand, IconHome, IconStore, IconTruck } from '@/components/Icons'
 import { SITE, ZONES, wholesaleMin } from '@/site'
+import { CITY_PAGES, cityUrl } from '@/pages'
+
+// Texto descriptivo de cada enlace (lo que busca la gente, no solo el nombre).
+const ENLACES: Record<string, string> = {
+  'huevos-a-domicilio-mosquera': 'Huevos a domicilio gratis en Mosquera',
+  'huevos-a-domicilio-funza': 'Huevos a domicilio gratis en Funza',
+  'huevos-al-por-mayor-madrid': 'Huevos al por mayor en Madrid para tiendas y restaurantes',
+  'huevos-al-por-mayor-bogota': 'Huevos al por mayor en Bogotá para restaurantes y panaderías',
+}
 
 // Domicilios: mapa 3D real + qué se vende en cada municipio.
 //  · Al detal (para el hogar): solo Mosquera y Funza, domicilio gratis.
@@ -130,6 +139,25 @@ export default function Coverage({ initialSel = ALL }: { initialSel?: string }) 
             <p className="mt-1 text-sm text-cream/75">{all.join(' · ')}</p>
           </div>
         </div>
+
+        {/* Enlaces a cada municipio con texto descriptivo (solo en el inicio) */}
+        {initialSel === ALL && (
+          <nav aria-label="Huevos por municipio" className="mt-4 sm:mt-5" data-reveal>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {CITY_PAGES.map((c) => (
+                <li key={c.slug}>
+                  <a
+                    href={cityUrl(c)}
+                    className="btn-press group flex items-center justify-between gap-3 rounded-2xl bg-cream-lt/70 px-4 py-3 text-sm font-semibold text-terra ring-1 ring-terra/10 hover:bg-cream-lt"
+                  >
+                    {ENLACES[c.slug] ?? c.h1}
+                    <IconArrow size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-bark">
           <span className="inline-flex items-center gap-2">

@@ -6,7 +6,7 @@
 //  el mismo texto cambiando solo el nombre (Google castiga eso).
 //  Para enriquecerlas, agrega en `sectors` los barrios o veredas a los que llegas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MIN_MAYOR_TEXT, SITE } from './site'
+import { MIN_MAYOR, MIN_MAYOR_BOGOTA, MIN_MAYOR_TEXT, SITE } from './site'
 
 export type CityPage = {
   slug: string // dirección: avicolanidus.com/<slug>/
@@ -20,12 +20,29 @@ export type CityPage = {
   infoTitle: string
   info: string[] // párrafos propios de la ciudad
   points: { t: string; d: string }[]
+  steps?: { t: string; d: string }[] // «Cómo cotizar» (solo páginas al por mayor)
   sectors: string[] // barrios o sectores (vacío = no se muestra)
   faq: { q: string; a: string }[]
 }
 
 const a = SITE.address
 const mins = `pedido mínimo de ${MIN_MAYOR_TEXT}`
+
+/** Pasos para cotizar en una página al por mayor: mismo flujo que «Para mi negocio». */
+const cotizar = (city: string, min: number): { t: string; d: string }[] => [
+  {
+    t: 'Elige la referencia',
+    d: 'En «Para mi negocio» eliges AA, A, B, criollo, rotura, semicriollo o manchado, y cuántas cubetas necesitas.',
+  },
+  {
+    t: 'Envíanos el pedido',
+    d: `Toca el botón de WhatsApp indicando la entrega en ${city}. El pedido mínimo es de ${min} cubetas en total.`,
+  },
+  {
+    t: 'Acordamos precio y entrega',
+    d: 'Te confirmamos el precio por volumen y el día de entrega en tu negocio.',
+  },
+]
 
 export const CITY_PAGES: CityPage[] = [
   {
@@ -174,6 +191,7 @@ export const CITY_PAGES: CityPage[] = [
       { t: 'Precio especial', d: 'Huevo semicriollo y manchado para preparaciones.' },
       { t: 'Entrega acordada', d: 'Definimos contigo el día de entrega en Madrid.' },
     ],
+    steps: cotizar('Madrid', MIN_MAYOR),
     sectors: [
       'San Pablo',
       'El Triunfo',
@@ -230,6 +248,7 @@ export const CITY_PAGES: CityPage[] = [
       { t: 'Precio por volumen', d: 'Cotización por WhatsApp según cantidad y referencia.' },
       { t: 'Entrega acordada', d: 'Definimos contigo el día de entrega en Bogotá.' },
     ],
+    steps: cotizar('Bogotá', MIN_MAYOR_BOGOTA),
     sectors: [
       'Usaquén',
       'Chapinero',

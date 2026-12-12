@@ -83,6 +83,23 @@ export default function CityInfo({ page }: { page: CityPage }) {
                 ))}
               </ul>
 
+              {/* Cómo cotizar: solo en páginas al por mayor */}
+              {page.steps && (
+                <div className="rounded-xl bg-cream-lt/[0.04] px-2.5 py-2 ring-1 ring-cream-lt/10 sm:px-3 sm:py-2.5">
+                  <h3 className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-cream/60">Cómo cotizar en 3 pasos</h3>
+                  <ol className="mt-1.5 space-y-1">
+                    {page.steps.map((s, i) => (
+                      <li key={s.t} className="flex gap-2">
+                        <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-yolk-lt/15 text-[0.6rem] font-bold text-yolk-lt">{i + 1}</span>
+                        <p className="text-[0.66rem] leading-[1.28] text-cream/70 sm:text-[0.78rem]">
+                          <span className="font-semibold text-cream-lt/90">{s.t}.</span> {s.d}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
               {/* Enlaces entre municipios: ayudan a Google a recorrer el sitio */}
               <nav aria-label="Huevos en otros municipios">
                 <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-cream/60">También llegamos a</p>

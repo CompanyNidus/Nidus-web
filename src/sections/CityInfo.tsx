@@ -52,9 +52,19 @@ export default function CityInfo({ page }: { page: CityPage }) {
                 ))}
               </div>
               {page.sectors.length > 0 && (
-                <p className="mt-2 text-[0.74rem] text-cream/85">
-                  <span className="font-semibold text-yolk-lt">Llegamos a:</span> {page.sectors.join(' · ')}
-                </p>
+                <div className="mt-3">
+                  <p className="text-[0.56rem] font-semibold uppercase tracking-[0.18em] text-cream/45">Zonas que atendemos</p>
+                  <ul className="mt-1 flex flex-wrap gap-1" aria-label="Zonas que atendemos">
+                    {page.sectors.map((z) => (
+                      <li
+                        key={z}
+                        className="rounded-full bg-cream-lt/[0.04] px-1.5 py-px text-[0.6rem] leading-[1.6] text-cream/55 ring-1 ring-cream-lt/10"
+                      >
+                        {z}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
 

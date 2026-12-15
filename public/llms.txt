@@ -1,6 +1,6 @@
 # Avícola Nidus (Nidus)
 
-> Distribuidora de huevos en Mosquera, Cundinamarca, Colombia. Vende huevo por cubetas de 30 huevos. Para hogares entrega a domicilio gratis en Mosquera y Funza, sin pedido mínimo. Para negocios vende al por mayor en Mosquera, Funza, Madrid y Bogotá, con pedido mínimo de 30 cubetas (60 en Bogotá), combinando referencias.
+> Distribuidora de huevos en Mosquera, Cundinamarca, Colombia. Vende huevo por cubetas de 30 huevos. Para hogares entrega a domicilio gratis y contraentrega (pago al recibir) en Mosquera y Funza, con pedido mínimo de 3 cubetas en total. Para negocios vende al por mayor en Mosquera, Funza, Madrid y Bogotá, con pedido mínimo de 30 cubetas (60 en Bogotá), combinando referencias.
 
 ## Datos del negocio
 
@@ -21,8 +21,8 @@
 
 ## Zonas de entrega y páginas por municipio
 
-- Mosquera (Cundinamarca): bodega y domicilio gratis para hogares, sin pedido mínimo, desde 1 cubeta. También pedidos al por mayor. Página: https://avicolanidus.com/huevos-a-domicilio-mosquera/
-- Funza (Cundinamarca): domicilio gratis para hogares, sin pedido mínimo, desde 1 cubeta. También pedidos al por mayor. Página: https://avicolanidus.com/huevos-a-domicilio-funza/
+- Mosquera (Cundinamarca): bodega y domicilio gratis y contraentrega para hogares, desde 3 cubetas en total. También pedidos al por mayor. Página: https://avicolanidus.com/huevos-a-domicilio-mosquera/
+- Funza (Cundinamarca): domicilio gratis y contraentrega para hogares, desde 3 cubetas en total. También pedidos al por mayor. Página: https://avicolanidus.com/huevos-a-domicilio-funza/
 - Madrid (Cundinamarca): solo pedidos al por mayor, pedido mínimo de 30 cubetas combinando referencias. Página: https://avicolanidus.com/huevos-al-por-mayor-madrid/
 - Bogotá D. C.: solo pedidos al por mayor, pedido mínimo de 60 cubetas combinando referencias. Página: https://avicolanidus.com/huevos-al-por-mayor-bogota/
 
@@ -33,8 +33,8 @@
 
 ## Preguntas frecuentes
 
-- ¿Hacen domicilio de huevos en Mosquera? Sí, gratis y sin pedido mínimo, desde una cubeta.
-- ¿Hacen domicilio de huevos en Funza? Sí, gratis y sin pedido mínimo.
+- ¿Hacen domicilio de huevos en Mosquera? Sí, gratis y contraentrega (pago al recibir), desde 3 cubetas en total.
+- ¿Hacen domicilio de huevos en Funza? Sí, gratis y contraentrega, desde 3 cubetas en total.
 - ¿Venden huevos al por mayor? Sí, para tiendas, restaurantes, panaderías y cafeterías en Mosquera, Funza, Madrid y Bogotá. Pedido mínimo de 30 cubetas (60 en Bogotá), combinando referencias.
 - ¿Cuántos huevos trae una cubeta? 30 huevos.
 - ¿Cómo se pide? Desde la página, eligiendo el producto y la cantidad, y tocando el botón de WhatsApp.

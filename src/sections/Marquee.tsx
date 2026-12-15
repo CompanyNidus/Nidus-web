@@ -1,11 +1,13 @@
 import { EGG_IMG } from '@/components/Icons'
-import { ZONES } from '@/site'
+import { MIN_HOGAR, ZONES } from '@/site'
 
 const ITEMS = [
   `Domicilio gratis en ${ZONES.free[0]}`,
+  'Pago contraentrega',
   'Huevo AA',
-  'Sin pedido mínimo',
+  `Desde ${MIN_HOGAR} cubetas`,
   `Domicilio gratis en ${ZONES.free[1]}`,
+  'Pagas al recibir',
   'Huevo Jumbo',
   `Al por mayor a ${ZONES.wholesale.join(' y ')}`,
   'Huevo criollo',

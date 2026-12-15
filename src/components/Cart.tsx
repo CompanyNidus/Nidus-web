@@ -1,6 +1,7 @@
 // Carrito de pedido → se envía como mensaje de WhatsApp.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, wholesaleMin, type Product } from '@/site'
+import { MIN_HOGAR, RETAIL, SITE, WHOLESALE, ZONES, waLink, WA_GENERAL, wholesaleMin, type Product } from '@/site'
+import Contraentrega from './Contraentrega'
 import { GOOGLE_COUNT, GOOGLE_RATING, ratingText } from '@/data/reviews'
 import { IconArrow, IconBag, IconCheck, IconClose, IconMinus, IconPin, IconPlus, IconInstagram, IconStar, IconTikTok, IconWhatsApp, IconTruck } from './Icons'
 import { trayFor } from './trays'
@@ -227,6 +228,8 @@ export function CartBar() {
   const priced =
     retail.length > 0 && WHOLESALE.every((p) => qty('mayor', p.id) === 0) && retail.every((p) => price(p.id))
   const subtotal = priced ? retail.reduce((a, p) => a + (cost(p.id, qty('detal', p.id))?.total ?? 0), 0) : 0
+  const hasWholesale = WHOLESALE.some((p) => qty('mayor', p.id) > 0)
+  const rMissing = hasWholesale ? 0 : Math.max(0, MIN_HOGAR - retail.reduce((a, p) => a + qty('detal', p.id), 0))
 
   if (count === 0) {
     return (
@@ -258,13 +261,17 @@ export function CartBar() {
           <span className="text-sm leading-tight">
             <strong className="block font-semibold">
               {plural(count)}
-              {priced && <span className="hidden font-normal text-cream/70 sm:inline"> · domicilio gratis</span>}
+              {priced && <span className="hidden font-normal text-cream/70 sm:inline"> · gratis y contraentrega</span>}
             </strong>
-            {priced ? (
+            {rMissing > 0 ? (
+              <span className="text-xs font-semibold text-yolk-lt sm:text-sm">
+                Faltan {rMissing} para el mínimo ({MIN_HOGAR})
+              </span>
+            ) : priced ? (
               <span className="mt-0.5 block whitespace-nowrap text-xl font-bold tabular-nums text-yolk-lt">{money(subtotal)}</span>
             ) : (
               <span className="text-xs text-cream/70 sm:text-sm">
-                {WHOLESALE.some((p) => qty('mayor', p.id) > 0) ? 'Pedido al por mayor' : 'Domicilio gratis'}
+                {hasWholesale ? 'Pedido al por mayor' : 'Domicilio gratis · contraentrega'}
               </span>
             )}
           </span>
@@ -316,6 +323,10 @@ export function OrderDrawer() {
   const wTotal = wholesale.reduce((a, p) => a + qty('mayor', p.id), 0)
   const wMin = wholesaleMin(zone)
   const wMissing = Math.max(0, wMin - wTotal)
+  // Para el hogar (pedido sin productos al por mayor) el mínimo es MIN_HOGAR cubetas en total.
+  const rTotal = retail.reduce((a, p) => a + qty('detal', p.id), 0)
+  const hogarOnly = retail.length > 0 && wholesale.length === 0
+  const rMissing = hogarOnly ? Math.max(0, MIN_HOGAR - rTotal) : 0
   const outItems = [
     ...(wholesaleOnlyZone ? [] : retail.filter((p) => soldOut('detal', p.id))),
     ...wholesale.filter((p) => soldOut('mayor', p.id)),
@@ -351,6 +362,10 @@ export function OrderDrawer() {
       return setError(`A ${zone} enviamos solo pedidos al por mayor. Agrega productos de «Para mi negocio».`)
     if (outItems.length)
       return setError(`${outItems.map((p) => p.name).join(' y ')} ${outItems.length > 1 ? 'están agotados' : 'está agotado'} por el momento: quítalo del pedido para continuar.`)
+    if (rMissing)
+      return setError(
+        `El pedido mínimo para domicilio es de ${MIN_HOGAR} cubetas en total. Llevas ${rTotal}: agrega ${rMissing} más, del tamaño que quieras.`,
+      )
     if (wholesale.length && wMissing)
       return setError(
         `El pedido mínimo al por mayor${zone === 'Bogotá' ? ' a Bogotá' : ''} es de ${wMin} cubetas en total. Llevas ${wTotal}: agrega ${wMissing} más, de la referencia que quieras.`,
@@ -429,7 +444,10 @@ export function OrderDrawer() {
                 <img src={trayFor(RETAIL[0])} alt="" width={800} height={440} className="w-[70%] opacity-60 grayscale-[40%]" />
               </div>
               <p className="font-display text-2xl font-semibold text-ink">Tu carrito está vacío</p>
-              <p className="mt-2 max-w-xs text-sm text-bark">Elige tus cubetas y te las llevamos gratis a {ZONES.free.join(' o ')}.</p>
+              <p className="mt-2 max-w-xs text-sm text-bark">
+                Elige tus cubetas (mínimo {MIN_HOGAR} en total) y te las llevamos gratis a {ZONES.free.join(' o ')}.
+              </p>
+              <Contraentrega className="mt-3" />
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
@@ -450,6 +468,7 @@ export function OrderDrawer() {
           ) : (
             <div className="space-y-6 px-5 py-6 sm:px-6">
               {retail.length > 0 && <Group title="Al detal" line="detal" list={retail} />}
+              {hogarOnly && <MinProgress total={rTotal} min={MIN_HOGAR} zone="" />}
               {wholesale.length > 0 && <Group title="Al por mayor" line="mayor" list={wholesale} />}
               {wholesale.length > 0 && <MinProgress total={wTotal} min={wMin} zone={zone} />}
 
@@ -521,7 +540,7 @@ export function OrderDrawer() {
                         >
                           <span className="block font-semibold">{z}</span>
                           <span className={`text-xs ${on ? (free ? 'text-yolk-lt' : 'text-cream/75') : free ? 'text-wa' : 'text-bark'}`}>
-                            {free ? 'Domicilio gratis' : off ? 'Solo para negocio' : 'Solo al por mayor'}
+                            {free ? 'Gratis · contraentrega' : off ? 'Solo para negocio' : 'Solo al por mayor'}
                           </span>
                           {on && (
                             <span className="seal absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full">
@@ -574,7 +593,7 @@ export function OrderDrawer() {
                   <div className="flex justify-between gap-3 border-t border-dashed border-terra/20 pt-2">
                     <dt className="text-bark">Domicilio{zone ? ` a ${zone}` : ''}</dt>
                     <dd className={`font-semibold ${freeZone ? 'text-wa' : 'text-ink'}`}>
-                      {freeZone ? 'Gratis' : wholesaleOnlyZone ? 'Se acuerda contigo' : 'Elige municipio'}
+                      {freeZone ? 'Gratis · contraentrega' : wholesaleOnlyZone ? 'Se acuerda contigo' : 'Elige municipio'}
                     </dd>
                   </div>
                   {savings > 0 && (
@@ -631,7 +650,7 @@ export function OrderDrawer() {
                   <span className="block text-xs text-white/80">
                     {plural(total)}
                     {zone ? ` · ${zone}` : ''}
-                    {freeZone ? ' · domicilio gratis' : ''}
+                    {freeZone ? ' · gratis y contraentrega' : ''}
                   </span>
                 </span>
               </span>
@@ -644,9 +663,15 @@ export function OrderDrawer() {
                 <span className="text-yolk"><IconStar size={12} /></span>
                 <strong className="font-semibold text-ink">{ratingText(GOOGLE_RATING)}</strong> · {GOOGLE_COUNT} reseñas en Google
               </span>
-              <span className="inline-flex items-center gap-1">
-                <IconTruck size={14} className="text-terra" /> No pagas nada ahora
-              </span>
+              {wholesale.length > 0 ? (
+                <span className="inline-flex items-center gap-1">
+                  <IconTruck size={14} className="text-terra" /> No pagas nada ahora
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <Contraentrega size="sm" /> pagas al recibir
+                </span>
+              )}
             </p>
           </footer>
         )}

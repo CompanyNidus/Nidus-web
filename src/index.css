@@ -753,3 +753,23 @@ body {
   .freebar::after, .freebar-truck, .freebar-speed i, .freebar-msg, .freebar-pill::after { animation: none; }
   .freebar-speed { display: none; }
 }
+
+/* ─── Distintivo «Pago contraentrega» ───────────────────────────────────── */
+.cod-badge {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1fae5b 0%, #128c48 55%, #0d6b37 100%);
+  box-shadow: 0 8px 18px -10px rgb(18 140 72 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
+}
+.cod-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: pill-shine 3.2s ease-in-out infinite 1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cod-badge::after { animation: none; }
+}

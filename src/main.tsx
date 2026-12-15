@@ -2,8 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import App from './App'
 import { cityPageFor } from './pages'
+import { captureOrigen } from './origen'
 import './index.css'
 
+captureOrigen()
 const root = document.getElementById('root')!
 const app = (
   <StrictMode>

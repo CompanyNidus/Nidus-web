@@ -1,6 +1,6 @@
 // Datos estructurados (schema.org) para que Google entienda el negocio local.
 // Se insertan en el HTML final durante la compilación (scripts/prerender.mjs).
-import { SITE, ZONES, RETAIL, WHOLESALE, FAQ, MIN_MAYOR_TEXT } from './site'
+import { SITE, ZONES, RETAIL, WHOLESALE, FAQ, MIN_MAYOR_TEXT, MIN_HOGAR } from './site'
 import { cityPageFor } from './pages'
 
 const DAY: Record<string, string> = {
@@ -34,7 +34,7 @@ export function structuredData(path = '/') {
     slogan: SITE.slogan,
     keywords: KEYWORDS.join(', '),
     description:
-      `Distribuidora de huevos: compra y venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y sin pedido mínimo en ${ZONES.free.join(' y ')}. ` +
+      `Distribuidora de huevos: compra y venta de huevos frescos en ${a.locality}, ${a.region}. Domicilio gratis y contraentrega en ${ZONES.free.join(' y ')}, desde ${MIN_HOGAR} cubetas. ` +
       `Huevos al por mayor con envío a ${ZONES.wholesale.join(' y ')}.`,
     url: `${SITE.url}/`,
     telephone: SITE.phoneCall,
@@ -127,7 +127,7 @@ export function structuredData(path = '/') {
     provider: { '@id': id },
     areaServed: city(page.city),
     url: pageUrl,
-    ...(page.kind === 'detal' ? { offers: { '@type': 'Offer', name: 'Domicilio gratis sin pedido mínimo', price: 0, priceCurrency: 'COP' } } : {}),
+    ...(page.kind === 'detal' ? { offers: { '@type': 'Offer', name: `Domicilio gratis y contraentrega, desde ${MIN_HOGAR} cubetas`, price: 0, priceCurrency: 'COP' } } : {}),
   }
   const breadcrumb = {
     '@type': 'BreadcrumbList',
@@ -144,7 +144,7 @@ export function structuredData(path = '/') {
 export const HOME_META = {
   title: 'Huevos a domicilio en Mosquera y Funza | Nidus',
   description:
-    'Distribuidora de huevos cerca de mí en Mosquera y Funza: domicilio gratis y sin pedido mínimo. Cubetas AA, A, B, Extra y Jumbo. Para negocios en Madrid y Bogotá.',
+    'Distribuidora de huevos cerca de mí en Mosquera y Funza: domicilio gratis y contraentrega, desde 3 cubetas. Cubetas AA, A, B, Extra y Jumbo. Negocios: Madrid y Bogotá.',
 }
 
 export function pageMeta(path = '/') {

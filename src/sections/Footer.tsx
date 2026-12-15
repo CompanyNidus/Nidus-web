@@ -7,7 +7,8 @@ import { TRAYS } from '@/components/trays'
 import useOpenStatus from '@/components/useOpenStatus'
 import { GOOGLE_RATING, ratingText } from '@/data/reviews'
 import { EggShape, IconArrow, IconClock, IconPhone, IconPin, IconInstagram, IconTikTok, IconTruck, IconWhatsApp } from '@/components/Icons'
-import { SITE, WA_GENERAL, ZONES } from '@/site'
+import { MIN_HOGAR, SITE, WA_GENERAL, ZONES } from '@/site'
+import Contraentrega from '@/components/Contraentrega'
 import { CITY_PAGES, cityUrl } from '@/pages'
 
 export function FinalCta() {
@@ -57,15 +58,16 @@ export function FinalCta() {
                 ¿Se acabaron los huevos? <em className="gold-text italic">Te los llevamos.</em>
               </h2>
               <p className="max-w-xl self-start text-[0.9rem] leading-snug text-cream/85 sm:mt-3 sm:text-lg">
-                Domicilio gratis en {ZONES.free.join(' y ')}. Escríbenos y te confirmamos tu pedido.
+                Domicilio gratis y contraentrega en {ZONES.free.join(' y ')}, desde {MIN_HOGAR} cubetas. Escríbenos y te confirmamos tu pedido.
               </p>
+              <Contraentrega size="lg" className="col-span-2 justify-self-start sm:col-span-1 sm:mt-3" />
               <ul className="col-span-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8rem] text-cream/85 sm:col-span-1 sm:mt-4 sm:text-sm">
                 <li className="inline-flex items-center gap-1.5">
                   <Stars value={GOOGLE_RATING} size={14} className="text-yolk-lt" />
                   <strong className="font-semibold">{ratingText(GOOGLE_RATING)}</strong> en Google
                 </li>
                 <li className="inline-flex items-center gap-1.5">
-                  <IconTruck size={16} className="text-yolk-lt" /> Domicilio gratis
+                  <IconTruck size={16} className="text-yolk-lt" /> Domicilio gratis y contraentrega
                 </li>
                 <li className="inline-flex items-center gap-1.5">
                   <IconClock size={16} className="text-yolk-lt" /> Todos los días
@@ -138,7 +140,7 @@ export default function Footer() {
           <div>
             <Logo light />
             <p className="mt-5 max-w-sm text-sm leading-relaxed">
-              Venta y distribución de huevos frescos en {a.locality}, {a.region}. Domicilio gratis en{' '}
+              Venta y distribución de huevos frescos en {a.locality}, {a.region}. Domicilio gratis y contraentrega en{' '}
               {ZONES.free.join(' y ')}; al por mayor a {ZONES.wholesale.join(' y ')}.
             </p>
             <div className="mt-6">

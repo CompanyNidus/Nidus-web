@@ -3,19 +3,20 @@ import { Container, Eyebrow, H2 } from '@/components/ui'
 import useOpenStatus from '@/components/useOpenStatus'
 import CoverageMap3D, { ALL, PLACES } from '@/components/CoverageMap3D'
 import { IconArrow, IconCheck, IconClock, IconClose, IconExpand, IconHome, IconStore, IconTruck } from '@/components/Icons'
-import { SITE, ZONES, wholesaleMin } from '@/site'
+import { MIN_HOGAR, SITE, ZONES, wholesaleMin } from '@/site'
+import Contraentrega from '@/components/Contraentrega'
 import { CITY_PAGES, cityUrl } from '@/pages'
 
 // Texto descriptivo de cada enlace (lo que busca la gente, no solo el nombre).
 const ENLACES: Record<string, string> = {
-  'huevos-a-domicilio-mosquera': 'Huevos a domicilio gratis en Mosquera',
-  'huevos-a-domicilio-funza': 'Huevos a domicilio gratis en Funza',
+  'huevos-a-domicilio-mosquera': 'Huevos a domicilio gratis y contraentrega en Mosquera',
+  'huevos-a-domicilio-funza': 'Huevos a domicilio gratis y contraentrega en Funza',
   'huevos-al-por-mayor-madrid': 'Huevos al por mayor en Madrid para tiendas y restaurantes',
   'huevos-al-por-mayor-bogota': 'Huevos al por mayor en Bogotá para restaurantes y panaderías',
 }
 
 // Domicilios: mapa 3D real + qué se vende en cada municipio.
-//  · Al detal (para el hogar): solo Mosquera y Funza, domicilio gratis.
+//  · Al detal (para el hogar): solo Mosquera y Funza, domicilio gratis y contraentrega.
 //  · Al por mayor (para negocios): en los cuatro municipios.
 export default function Coverage({ initialSel = ALL }: { initialSel?: string }) {
   const [sel, setSel] = useState(initialSel)
@@ -69,7 +70,7 @@ export default function Coverage({ initialSel = ALL }: { initialSel?: string }) 
                 </ul>
                 <p className="mt-2 text-[0.72rem] leading-snug text-cream/70">
                   {place.kind === 'detal'
-                    ? 'Domicilio gratis y sin pedido mínimo, desde 1 cubeta.'
+                    ? `Domicilio gratis y contraentrega (pagas al recibir), desde ${MIN_HOGAR} cubetas.`
                     : `Solo pedidos al por mayor, desde ${wholesaleMin(place.name)} cubetas (puedes combinar referencias).`}
                 </p>
               </div>
@@ -125,8 +126,9 @@ export default function Coverage({ initialSel = ALL }: { initialSel?: string }) 
               Solo en <em className="italic text-terra">{ZONES.free.join(' y ')}</em>
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm text-bark">
-              <IconTruck size={16} className="shrink-0 text-wa" /> Domicilio gratis · sin pedido mínimo
+              <IconTruck size={16} className="shrink-0 text-wa" /> Domicilio gratis · desde {MIN_HOGAR} cubetas
             </p>
+            <Contraentrega className="mt-2.5" text="Pago contraentrega" />
           </div>
           <div className="relative overflow-hidden rounded-[1.6rem] bg-[linear-gradient(135deg,#86182A,#6B0F1A_55%,#3D0710)] p-5 text-cream-lt shadow-[0_30px_50px_-35px_rgba(107,15,26,0.9)]">
             <div aria-hidden="true" className="gold-line absolute inset-x-6 top-0" />

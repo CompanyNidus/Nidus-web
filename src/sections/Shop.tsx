@@ -10,8 +10,9 @@ import { useCatalog } from '@/components/CatalogContext'
 import { orderMessage, soldOutMessage } from '@/data/mensajes'
 import PromoTag, { PROMO_THEMES, PromoIcon } from '@/components/PromoTag'
 import { money } from '@/data/catalog'
-import { EggScale, IconBag, IconCheck, IconClock, IconHome, IconMinus, IconPlus, IconStore, IconTruck, IconWhatsApp } from '@/components/Icons'
-import { MIN_MAYOR, MIN_MAYOR_BOGOTA, RETAIL, WHOLESALE, ZONES, waLink, wholesaleMin, type Product } from '@/site'
+import { EggScale, IconBag, IconCash, IconCheck, IconClock, IconHome, IconMinus, IconPlus, IconStore, IconTruck, IconWhatsApp } from '@/components/Icons'
+import { MIN_HOGAR, MIN_MAYOR, MIN_MAYOR_BOGOTA, RETAIL, WHOLESALE, ZONES, waLink, wholesaleMin, type Product } from '@/site'
+import Contraentrega from '@/components/Contraentrega'
 
 type Mode = 'hogar' | 'negocio'
 
@@ -112,7 +113,10 @@ function ShopHeader({ mode, setMode, zone }: { mode: Mode; setMode: (m: Mode) =>
           </h2>
           <p key={mode} className="fade-swap mt-1.5 text-[0.8rem] leading-snug text-bark">
             {mode === 'hogar' ? (
-              <>Cubetas de 30 · domicilio gratis en {ZONES.free.join(' y ')}</>
+              <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                Domicilio gratis en {ZONES.free.join(' y ')} · desde {MIN_HOGAR} cubetas
+                <Contraentrega size="sm" />
+              </span>
             ) : (
               <>Al por mayor · {[...ZONES.free, ...ZONES.wholesale].join(', ').replace(/, ([^,]*)$/, ' y $1')}</>
             )}
@@ -406,9 +410,11 @@ function Detail({
   const out = soldOut(cfg.line, p.id)
   const min = 1
   const business = mode === 'negocio'
-  const wMin = wholesaleMin(zone)
-  const wInCart = WHOLESALE.reduce((a, x) => a + qty('mayor', x.id), 0)
-  const combined = wInCart + n // cubetas del pedido al por mayor si agrega estas
+  // Pedido mínimo sobre el total de cubetas de la línea (se pueden combinar referencias):
+  // al por mayor depende del municipio; para el hogar es MIN_HOGAR.
+  const lineMin = business ? wholesaleMin(zone) : MIN_HOGAR
+  const lineInCart = (business ? WHOLESALE : RETAIL).reduce((a, x) => a + qty(cfg.line, x.id), 0)
+  const combined = lineInCart + n // cubetas del pedido si agrega estas
   const pv = mode === 'hogar' ? price(p.id) : null
   const pr = mode === 'hogar' ? promo(p.id) : null
   const val = pv ? cost(p.id, n) : null // total con la promoción aplicada
@@ -432,33 +438,33 @@ function Detail({
   }
   const askSoldOut = () => window.open(waLink(soldOutMessage(p.name, business), mode), '_blank', 'noopener')
 
-  // Botón principal. Al por mayor: si ya hay referencias en el carrito, se suman y se abre
-  // el pedido; si con esta sola alcanza el mínimo, se cotiza directo; si no, se agrega
-  // y se invita a completar con otra referencia.
+  // Botón principal (hogar y negocio): si ya hay cubetas en el carrito, se suman y, si con
+  // eso se alcanza el mínimo, se abre el pedido; si con esta sola alcanza, se pide directo;
+  // si no, se agrega al carrito y se invita a seguir sumando hasta el mínimo.
   const pickerTop = () => document.getElementById('pide')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   let mainAction = send
   let mainLabel = `${business ? 'Cotizar' : 'Pedir'} ${plural(n)} por WhatsApp`
   let mainIcon = <IconWhatsApp size={22} />
-  if (business && wInCart > 0 && combined >= wMin) {
+  if (lineInCart > 0 && combined >= lineMin) {
     mainAction = () => {
       addToCart()
       setOpen(true)
     }
-    mainLabel = `Sumar al pedido y cotizar (${combined})`
+    mainLabel = `Sumar al pedido y ${business ? 'cotizar' : 'pedir'} (${combined})`
     mainIcon = <IconBag size={21} />
-  } else if (business && wInCart > 0) {
+  } else if (lineInCart > 0) {
     mainAction = () => {
       addToCart()
       pickerTop()
     }
-    mainLabel = `Sumar al pedido (${combined} de ${wMin})`
+    mainLabel = `Sumar al pedido (${combined} de ${lineMin})`
     mainIcon = <IconPlus size={21} />
-  } else if (business && n < wMin) {
+  } else if (n < lineMin) {
     mainAction = () => {
       addToCart()
       pickerTop()
     }
-    mainLabel = 'Agregar y sumar otra referencia'
+    mainLabel = business ? 'Agregar y sumar otra referencia' : `Agregar al pedido (${n} de ${lineMin})`
     mainIcon = <IconPlus size={21} />
   }
 
@@ -491,7 +497,12 @@ function Detail({
         )}
         {p.desc}{' '}
         {mode === 'hogar' && !pv && (
-          <span className="font-medium text-ink">Precio del día: te lo confirmamos por WhatsApp.</span>
+          <span className="font-medium text-ink">Precio del día: te lo confirmamos por WhatsApp. </span>
+        )}
+        {mode === 'hogar' && (
+          <span className="font-medium text-ink">
+            Pedido mínimo de {MIN_HOGAR} cubetas en total: agrégalas de a una y combina los tamaños que quieras.
+          </span>
         )}
         {mode === 'negocio' && (
           <span className="font-medium text-ink">
@@ -608,7 +619,7 @@ function Detail({
           )}
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-ink">Domicilio a {zone}</dt>
-            <dd className={`shrink-0 font-semibold ${free ? 'text-wa' : 'text-ink'}`}>{free ? 'Gratis' : 'Se acuerda contigo'}</dd>
+            <dd className={`shrink-0 font-semibold ${free ? 'text-wa' : 'text-ink'}`}>{free ? 'Gratis · contraentrega' : 'Se acuerda contigo'}</dd>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-dashed border-terra/20 pt-1.5">
             <dt className={`font-semibold text-ink ${val ? 'text-[1.15rem]' : ''}`}>{val ? 'Total' : 'Precio'}</dt>
@@ -623,7 +634,9 @@ function Detail({
       </div>
 
       {/* Acciones */}
-      {business && <div className="mt-3"><MinProgress total={combined} min={wMin} zone={zone} /></div>}
+      <div className="mt-3">
+        <MinProgress total={combined} min={lineMin} zone={business ? zone : ''} />
+      </div>
       <button
         type="button"
         onClick={mainAction}
@@ -646,7 +659,15 @@ function Detail({
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            <IconCheck size={15} className="text-wa" /> No pagas nada ahora
+            {business ? (
+              <>
+                <IconCheck size={15} className="text-wa" /> No pagas nada ahora
+              </>
+            ) : (
+              <>
+                <Contraentrega size="sm" /> pagas al recibir
+              </>
+            )}
           </span>
         )}
       </p>
@@ -658,8 +679,8 @@ function Detail({
         {(mode === 'hogar'
           ? [
               [IconTruck, 'Domicilio gratis'],
-              [IconHome, 'Hasta tu puerta'],
-              [IconCheck, 'Sin pedido mínimo'],
+              [IconCash, 'Contraentrega'],
+              [IconCheck, `Desde ${MIN_HOGAR} cubetas`],
             ]
           : [
               [IconTruck, 'Entregas a tiempo'],

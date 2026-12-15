@@ -5,6 +5,7 @@
 import { money } from '@/data/catalog'
 import { parseDeal } from '@/data/promos'
 import { SITE, ZONES } from '@/site'
+import { vienePorMaps } from '@/origen'
 
 export type Item = {
   name: string
@@ -60,7 +61,7 @@ export function orderMessage({ retail, wholesale, zone, address = '', name = '' 
     : ['*PRODUCTOS*', ...all.map((x) => itemBlock(x, ++i, business))]
 
   const summary = ['*RESUMEN*', `- Total: ${trays(count)} (${eggs(count)})`]
-  summary.push(`- Domicilio: ${ZONES.free.includes(zone) ? 'gratis' : 'por acordar'}`)
+  summary.push(`- Domicilio: ${ZONES.free.includes(zone) ? (business ? 'gratis' : '*gratis y contraentrega* (pago al recibir)') : 'por acordar'}`)
   if (priced && saving) summary.push(`- Ahorro por promoción: ${money(saving)}`)
   summary.push(
     priced ? `- *TOTAL A PAGAR: ${money(total)}*` : `- *Precio: ${business ? 'por volumen, ' : ''}por confirmar*`,
@@ -72,9 +73,10 @@ export function orderMessage({ retail, wholesale, zone, address = '', name = '' 
     business ? 'Día y hora de entrega' : 'Hora de entrega',
   ]
 
+  const maps = vienePorMaps()
   return [
-    `*PEDIDO DESDE LA PÁGINA WEB*\n${SITE.url.replace('https://', '')} · ${business ? 'Para mi negocio (al por mayor)' : 'Para mi hogar'}`,
-    `Hola ${SITE.shortName}, quiero ${business ? 'cotizar' : 'hacer'} este pedido:`,
+    `*PEDIDO DESDE LA PÁGINA WEB*\n${SITE.url.replace('https://', '')} · ${business ? 'Para mi negocio (al por mayor)' : 'Para mi hogar'}${maps ? ' · desde Google Maps' : ''}`,
+    `Hola ${SITE.shortName}, ${maps ? 'vengo de Google Maps 🗺️ y ' : ''}quiero ${business ? 'cotizar' : 'hacer'} este pedido:`,
     ...products,
     summary.join('\n'),
     ['*DATOS DE ENTREGA*', `- Municipio: ${zone || 'por definir'}`, `- Dirección o barrio: ${address.trim()}`, `- Nombre: ${name.trim()}`].join('\n'),

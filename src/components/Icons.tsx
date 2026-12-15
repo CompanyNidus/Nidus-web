@@ -33,6 +33,15 @@ export const IconTruck = (p: P) => (
   </Base>
 )
 
+/** Billete: pago contraentrega (pagas al recibir). */
+export const IconCash = (p: P) => (
+  <Base {...p}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.6" />
+    <path d="M6 9.5v5M18 9.5v5" />
+  </Base>
+)
+
 export const IconHome = (p: P) => (
   <Base {...p}>
     <path d="M4 10.5 12 4l8 6.5" />

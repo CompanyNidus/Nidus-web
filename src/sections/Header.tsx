@@ -3,7 +3,8 @@ import Logo from '@/components/Brand'
 import { Container } from '@/components/ui'
 import { useCart } from '@/components/Cart'
 import { IconBag, IconClose, IconMenu, IconTruck, IconWhatsApp } from '@/components/Icons'
-import { SITE, WA_GENERAL, ZONES } from '@/site'
+import { MIN_HOGAR, SITE, WA_GENERAL, ZONES } from '@/site'
+import Contraentrega from '@/components/Contraentrega'
 
 const NAV = [
   { href: '#hogar', label: 'Pide aquí' },
@@ -22,7 +23,10 @@ function FreeBar() {
       <span className="freebar-pill">Gratis</span> Domicilio en {ZONES.free.join(' y ')}
     </>,
     <>
-      Sin pedido mínimo · <strong className="font-semibold text-yolk-lt">desde 1 cubeta</strong>
+      <Contraentrega size="sm" text="Contraentrega" /> Pagas al recibir tus huevos
+    </>,
+    <>
+      Pedido mínimo · <strong className="font-semibold text-yolk-lt">desde {MIN_HOGAR} cubetas</strong>
     </>,
     <>{SITE.hoursText}</>,
   ]
@@ -35,7 +39,7 @@ function FreeBar() {
   return (
     <div className="freebar relative isolate overflow-hidden text-cream-lt">
       <Container className="flex h-10 items-center justify-center gap-3 text-[0.8rem] sm:justify-between sm:text-[0.84rem]">
-        <a href="#hogar" className="flex min-w-0 items-center gap-2.5" aria-label={`Domicilio gratis en ${ZONES.free.join(' y ')}, sin pedido mínimo. Pide aquí`}>
+        <a href="#hogar" className="flex min-w-0 items-center gap-2.5" aria-label={`Domicilio gratis y contraentrega en ${ZONES.free.join(' y ')}, desde ${MIN_HOGAR} cubetas. Pide aquí`}>
           <span className="freebar-truck relative shrink-0" aria-hidden="true">
             <span className="freebar-speed">
               <i />
@@ -49,7 +53,7 @@ function FreeBar() {
               {msgs[i]}
             </span>
           </span>
-          <span className="sr-only">Domicilio gratis</span>
+          <span className="sr-only">Domicilio gratis y contraentrega</span>
         </a>
         <a href={`tel:${SITE.phoneCall}`} className="relative hidden font-medium underline-offset-4 hover:underline sm:block">
           {SITE.phoneDisplay}

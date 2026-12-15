@@ -6,7 +6,7 @@
 //  el mismo texto cambiando solo el nombre (Google castiga eso).
 //  Para enriquecerlas, agrega en `sectors` los barrios o veredas a los que llegas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { MIN_MAYOR, MIN_MAYOR_BOGOTA, MIN_MAYOR_TEXT, SITE } from './site'
+import { MIN_HOGAR, MIN_MAYOR, MIN_MAYOR_BOGOTA, MIN_MAYOR_TEXT, SITE } from './site'
 
 export type CityPage = {
   slug: string // dirección: avicolanidus.com/<slug>/
@@ -27,6 +27,7 @@ export type CityPage = {
 
 const a = SITE.address
 const mins = `pedido mínimo de ${MIN_MAYOR_TEXT}`
+const minHogar = `${MIN_HOGAR} cubetas`
 
 /** Pasos para cotizar en una página al por mayor: mismo flujo que «Para mi negocio». */
 const cotizar = (city: string, min: number): { t: string; d: string }[] => [
@@ -51,21 +52,22 @@ export const CITY_PAGES: CityPage[] = [
     kind: 'detal',
     title: 'Distribuidora de huevos en Mosquera a domicilio | Nidus',
     description:
-      'Compra huevos en Mosquera con domicilio gratis y sin pedido mínimo. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos desde nuestra bodega en Mosquera.',
+      `Compra huevos en Mosquera con domicilio gratis y contraentrega, desde ${minHogar}. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos desde nuestra bodega.`,
     h1: 'Huevos a domicilio en',
     h1Em: 'Mosquera',
-    lead: 'Desde nuestra bodega en Mosquera hasta tu puerta. Domicilio gratis y sin pedido mínimo: pide desde una cubeta.',
+    lead: `Desde nuestra bodega en Mosquera hasta tu puerta. Domicilio gratis y contraentrega: pagas al recibir. Pedido mínimo de ${minHogar}.`,
     infoTitle: 'Comprar huevos en Mosquera',
     info: [
       `Avícola Nidus es una distribuidora de huevos con bodega propia en Mosquera, en la ${a.streetAddress}. Los huevos salen de aquí mismo hacia tu casa: no viajan desde otra ciudad.`,
       'Vendemos la cubeta de 30 huevos en todos los tamaños —B, A, AA, Extra (EX) y Jumbo— y huevos criollos de cáscara azulada. El precio del día aparece arriba, en «Pide aquí», y te lo confirmamos por WhatsApp antes de despachar.',
+      `El domicilio en Mosquera es gratis y contraentrega: no pagas nada por adelantado, pagas cuando recibes tus huevos. El pedido mínimo es de ${minHogar} en total, combinando los tamaños que quieras.`,
       'Si tienes tienda, restaurante, panadería o cafetería en Mosquera, también te surtimos al por mayor con precio por volumen.',
-      'Desde nuestra bodega en Mosquera llevamos huevos a domicilio gratis a Cuatro Esquinas, La Arboleda, Santana, Alicante, El Poblado, El Diamante y La Esperanza, y también a las veredas Balsillas, San José, San Jorge, San Francisco, Siete Trojes y Serrezuelita.',
+      'Desde nuestra bodega en Mosquera llevamos huevos a domicilio gratis y contraentrega a Cuatro Esquinas, La Arboleda, Santana, Alicante, El Poblado, El Diamante y La Esperanza, y también a las veredas Balsillas, San José, San Jorge, San Francisco, Siete Trojes y Serrezuelita.',
     ],
     points: [
       { t: 'Bodega en Mosquera', d: `${a.streetAddress}. Despachamos dentro del mismo municipio.` },
       { t: 'Domicilio gratis', d: 'Sin costo de envío a cualquier parte de Mosquera.' },
-      { t: 'Sin pedido mínimo', d: 'Desde 1 cubeta de 30 huevos para tu hogar.' },
+      { t: 'Pago contraentrega', d: `Pagas al recibir. Pedido mínimo de ${minHogar} en total.` },
       { t: 'Horario', d: SITE.hoursText },
     ],
     sectors: [
@@ -85,11 +87,11 @@ export const CITY_PAGES: CityPage[] = [
     ],
     faq: [
       { q: '¿Dónde comprar huevos en Mosquera?',
-        a: `En Avícola Nidus, distribuidora de huevos en Mosquera (${a.streetAddress}). Pide por WhatsApp o desde esta página y te los llevamos a domicilio gratis.` },
+        a: `En Avícola Nidus, distribuidora de huevos en Mosquera (${a.streetAddress}). Pide por WhatsApp o desde esta página y te los llevamos a domicilio gratis y contraentrega.` },
       { q: '¿Hay venta de huevos cerca de mí en Mosquera?',
         a: `Sí. La bodega de Nidus está en Mosquera (${a.streetAddress}). Haces la compra de huevos por WhatsApp y te los llevamos a tu casa sin costo.` },
       { q: '¿Cuánto cuesta el domicilio de huevos en Mosquera?',
-        a: 'Nada: el domicilio es gratis en todo Mosquera y no hay pedido mínimo. Puedes pedir una sola cubeta.' },
+        a: `Nada: el domicilio es gratis en todo Mosquera y contraentrega, así que pagas al recibir. El pedido mínimo es de ${minHogar} en total.` },
       { q: '¿Cuál es el precio de la cubeta de huevos en Mosquera?',
         a: 'Depende del tamaño (B, A, AA, Extra, Jumbo o criollo) y del mercado de la semana. El precio del día está en «Pide aquí» y te lo confirmamos por WhatsApp antes de despachar.' },
       { q: '¿En qué horario venden huevos en Mosquera?',
@@ -97,13 +99,13 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Venden huevos al por mayor en Mosquera?',
         a: `Sí. En «Para mi negocio» cotizas por volumen: ${mins}.` },
       { q: '¿Dónde comprar cubetas de huevos en Mosquera?',
-        a: `En Avícola Nidus, desde nuestra bodega en Mosquera (${a.streetAddress}). Eliges el tamaño y la cantidad aquí, nos escribes por WhatsApp y te llevamos la cubeta a tu casa con domicilio gratis.` },
+        a: `En Avícola Nidus, desde nuestra bodega en Mosquera (${a.streetAddress}). Eliges el tamaño y la cantidad aquí, nos escribes por WhatsApp y te llevamos la cubeta a tu casa con domicilio gratis y contraentrega.` },
       { q: '¿Cuánto cuesta una cubeta de huevos AA en Mosquera?',
-        a: 'El precio del día aparece en «Pide aquí» según el tamaño. Te lo confirmamos por WhatsApp antes de despachar, y el domicilio en Mosquera no tiene costo.' },
+        a: 'El precio del día aparece en «Pide aquí» según el tamaño. Te lo confirmamos por WhatsApp antes de despachar, y el domicilio en Mosquera es gratis y contraentrega.' },
       { q: '¿Hay distribuidora de huevos en Mosquera?',
         a: `Sí. Avícola Nidus tiene bodega propia en Mosquera (${a.streetAddress}) y atiende a hogares y negocios.` },
       { q: '¿Hay distribuidora de huevos cerca de mí en Mosquera?',
-        a: `Sí. Nuestra bodega está en Mosquera (${a.streetAddress}). Pides por WhatsApp o desde esta página y te llevamos los huevos a casa con domicilio gratis.` },
+        a: `Sí. Nuestra bodega está en Mosquera (${a.streetAddress}). Pides por WhatsApp o desde esta página y te llevamos los huevos a casa con domicilio gratis y contraentrega.` },
       { q: '¿Qué es el huevo AA?',
         a: 'Es un tamaño mediano-grande, ideal para la cocina diaria y para hornear. Lo puedes pedir en cubetas de 30 desde «Pide aquí».' },
       { q: '¿Cuántos huevos trae una cubeta de huevos?',
@@ -114,21 +116,22 @@ export const CITY_PAGES: CityPage[] = [
     slug: 'huevos-a-domicilio-funza',
     city: 'Funza',
     kind: 'detal',
-    title: 'Huevos en Funza a domicilio gratis | Nidus',
+    title: 'Huevos en Funza a domicilio gratis y contraentrega | Nidus',
     description:
-      'Compra huevos en Funza sin salir de casa: domicilio gratis y sin pedido mínimo. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos. Pide por WhatsApp.',
+      `Compra huevos en Funza sin salir de casa: domicilio gratis y contraentrega, desde ${minHogar}. Cubetas de 30 huevos AA, A, B, Extra, Jumbo y criollos.`,
     h1: 'Huevos a domicilio en',
     h1Em: 'Funza',
-    lead: 'Llevamos huevos frescos a tu casa en Funza desde Mosquera, el municipio vecino. Domicilio gratis, sin pedido mínimo.',
+    lead: `Llevamos huevos frescos a tu casa en Funza desde Mosquera, el municipio vecino. Domicilio gratis y contraentrega, desde ${minHogar}.`,
     infoTitle: 'Comprar huevos en Funza',
     info: [
       'Somos una distribuidora de huevos con bodega en Mosquera, municipio vecino de Funza, así que el recorrido hasta tu casa es corto y el huevo llega fresco.',
-      'Pide la cubeta de 30 huevos del tamaño que prefieras —B, A, AA, Extra (EX) o Jumbo— o huevos criollos de cáscara azulada. El domicilio a Funza no tiene costo y no hay mínimo de compra.',
+      'Pide la cubeta de 30 huevos del tamaño que prefieras —B, A, AA, Extra (EX) o Jumbo— o huevos criollos de cáscara azulada. El domicilio a Funza es gratis y contraentrega: pagas al recibir. El pedido mínimo es de ' + minHogar + ' en total.',
       'Llevamos huevos a domicilio en Funza, en barrios como Ciudad Jardín, Renacer, La Fortuna, Senderos, Nueva Gerona y Altos de Gualí, y en sectores como La Florida, El Cocli, El Papayo, San Antonio Los Pinos y Tienda Nueva.',
       'Para negocios de Funza (tiendas, restaurantes, panaderías) hacemos venta de huevos al por mayor con precio por volumen.',
     ],
     points: [
-      { t: 'Domicilio gratis', d: 'Sin costo de envío a Funza, sin pedido mínimo.' },
+      { t: 'Domicilio gratis', d: `Sin costo de envío a Funza, desde ${minHogar}.` },
+      { t: 'Pago contraentrega', d: 'No pagas nada por adelantado: pagas al recibir.' },
       { t: 'Al lado de Funza', d: 'Despachamos desde nuestra bodega en Mosquera, el municipio vecino.' },
       { t: 'Todos los tamaños', d: 'B, A, AA, Extra, Jumbo y criollo, en cubetas de 30.' },
       { t: 'Horario', d: SITE.hoursText },
@@ -148,11 +151,11 @@ export const CITY_PAGES: CityPage[] = [
     ],
     faq: [
       { q: '¿Dónde comprar huevos en Funza?',
-        a: 'Con Avícola Nidus haces la compra de huevos sin salir de casa: los eliges aquí, nos escribes por WhatsApp y te los llevamos a Funza con domicilio gratis.' },
+        a: 'Con Avícola Nidus haces la compra de huevos sin salir de casa: los eliges aquí, nos escribes por WhatsApp y te los llevamos a Funza con domicilio gratis y contraentrega.' },
       { q: '¿Dónde encuentro huevos cerca de mí en Funza?',
-        a: 'No tienes que salir a buscarlos: la bodega está en Mosquera, el municipio vecino, y te llevamos los huevos hasta tu casa en Funza con domicilio gratis.' },
+        a: 'No tienes que salir a buscarlos: la bodega está en Mosquera, el municipio vecino, y te llevamos los huevos hasta tu casa en Funza con domicilio gratis y contraentrega.' },
       { q: '¿El domicilio de huevos a Funza tiene costo?',
-        a: 'No. El domicilio a Funza es gratis y no pedimos un mínimo de compra: puedes pedir desde una cubeta.' },
+        a: `No. El domicilio a Funza es gratis y contraentrega: pagas al recibir. El pedido mínimo es de ${minHogar} en total.` },
       { q: '¿Qué huevos puedo pedir en Funza?',
         a: 'Cubetas de 30 huevos B, A, AA, Extra (EX) y Jumbo, además de huevo criollo de cáscara azulada.' },
       { q: '¿Cuánto vale la cubeta de huevos en Funza?',
@@ -160,7 +163,7 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Venden huevos al por mayor en Funza?',
         a: `Sí, para negocios de Funza: ${mins}. Cotiza en «Para mi negocio».` },
       { q: '¿Hay distribuidora de huevos en Funza?',
-        a: 'Sí. Nuestra bodega está en Mosquera, municipio vecino, y desde allí llevamos huevos a domicilio a Funza sin costo y sin pedido mínimo.' },
+        a: 'Sí. Nuestra bodega está en Mosquera, municipio vecino, y desde allí llevamos huevos a domicilio a Funza gratis y contraentrega, desde ' + minHogar + '.' },
       { q: '¿Cuánto cuesta una cubeta de huevos AA en Funza?',
         a: 'Es el mismo precio que en Mosquera, porque el domicilio es gratis. El precio del día está en «Pide aquí» y te lo confirmamos por WhatsApp.' },
     ],
@@ -211,7 +214,7 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Cuál es el pedido mínimo de huevos al por mayor?',
         a: `Es un ${mins}. Por ejemplo: 20 cubetas de AA y 10 de A.` },
       { q: '¿Hacen domicilio de huevos para el hogar en Madrid?',
-        a: 'No. En Madrid solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
+        a: 'No. En Madrid solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, contraentrega y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Qué es el huevo semicriollo y el manchado?',
         a: 'Es huevo surtido entre A, AA, EX y Jumbo, a precio especial, pensado para negocios que usan mucho huevo en preparaciones.' },
       { q: '¿Dónde comprar huevos al por mayor en Madrid, Cundinamarca?',
@@ -281,7 +284,7 @@ export const CITY_PAGES: CityPage[] = [
       { q: '¿Cuánto cuesta la cubeta de huevos al por mayor?',
         a: 'El precio es por volumen y cambia con el mercado. Elige la referencia y la cantidad en «Para mi negocio» y te enviamos la cotización por WhatsApp.' },
       { q: '¿Hacen domicilio de huevos para el hogar en Bogotá?',
-        a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, sin mínimo y con huevos criollos disponibles) es en Mosquera y Funza.' },
+        a: 'No. En Bogotá solo atendemos pedidos al por mayor. El domicilio para el hogar (gratis, contraentrega y con huevos criollos disponibles) es en Mosquera y Funza.' },
       { q: '¿Dónde comprar huevos al por mayor en Bogotá?',
         a: 'Desde nuestra bodega en Mosquera, al occidente de Bogotá. Cotizas por WhatsApp, pides en cubetas de 30 (mínimo 60 en total) y acordamos la entrega a tu negocio.' },
       { q: '¿Hay proveedor de huevos al por mayor en Bogotá?',

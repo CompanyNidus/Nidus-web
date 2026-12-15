@@ -52,9 +52,15 @@ export const SITE = {
 
 // Zonas de entrega
 export const ZONES = {
-  free: ['Mosquera', 'Funza'], // domicilio gratis, sin pedido mínimo
+  free: ['Mosquera', 'Funza'], // domicilio gratis y contraentrega, desde MIN_HOGAR cubetas
   wholesale: ['Madrid', 'Bogotá'], // solo pedidos al por mayor
 }
+
+// Pedido mínimo para el hogar (domicilio): se cuenta el total de cubetas del pedido.
+// El cliente puede agregar de a una (o las que quiera) hasta completarlo.
+export const MIN_HOGAR = 3
+// Domicilio para el hogar: se paga al recibir.
+export const DOMICILIO_TEXT = 'Domicilio gratis y contraentrega'
 
 // Pedido mínimo al por mayor: se cuenta el total de cubetas del pedido,
 // sumando las referencias que quiera el cliente (una sola o varias).
@@ -119,11 +125,15 @@ const wholesale = ZONES.wholesale.join(' y ')
 
 export const FAQ: { q: string; a: string }[] = [
   { q: '¿Hacen domicilios de huevos en Mosquera?',
-    a: `Sí. Llevamos huevos a domicilio a todo Mosquera, hasta la puerta de tu casa. El domicilio es gratis y no hay pedido mínimo: puedes pedir desde una cubeta.` },
+    a: `Sí. Llevamos huevos a domicilio a todo Mosquera, hasta la puerta de tu casa. El domicilio es gratis y contraentrega: pagas al recibir. El pedido mínimo es de ${MIN_HOGAR} cubetas en total, combinando los tamaños que quieras.` },
   { q: '¿Tienen domicilio de huevos en Funza?',
-    a: `Sí, también entregamos en todo Funza con domicilio gratis y sin pedido mínimo.` },
+    a: `Sí, también entregamos en todo Funza con domicilio gratis y contraentrega, desde ${MIN_HOGAR} cubetas en total.` },
+  { q: '¿El domicilio es contraentrega?',
+    a: `Sí. En ${free} el domicilio es gratis y contraentrega: no pagas nada por adelantado, pagas cuando recibes tus huevos.` },
+  { q: '¿Cuál es el pedido mínimo para domicilio?',
+    a: `Para el hogar el pedido mínimo es de ${MIN_HOGAR} cubetas en total. Puedes agregarlas de a una y combinar tamaños: por ejemplo, 2 de AA y 1 de criollo.` },
   { q: '¿Dónde comprar huevos cerca de mí?',
-    a: `Si estás en ${free}, te llevamos los huevos hasta tu casa con domicilio gratis desde nuestra bodega en Mosquera. Si tienes un negocio en ${wholesale}, hacemos venta de huevos al por mayor.` },
+    a: `Si estás en ${free}, te llevamos los huevos hasta tu casa con domicilio gratis y contraentrega desde nuestra bodega en Mosquera. Si tienes un negocio en ${wholesale}, hacemos venta de huevos al por mayor.` },
   { q: `¿Envían huevos a ${wholesale}?`,
     a: `Sí, para pedidos al por mayor enviamos a ${wholesale}. Escríbenos por WhatsApp con la cantidad de cubetas y te confirmamos precio y fecha de entrega.` },
   { q: '¿Cuánto vale la cubeta de huevos?',

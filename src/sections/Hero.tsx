@@ -5,6 +5,9 @@ import avif1152 from '@/assets/img/bodega-nidus-mosquera-1152.avif'
 import { Container } from '@/components/ui'
 import { LogoMark } from '@/components/Brand'
 import type { CityPage } from '@/pages'
+import Contraentrega from '@/components/Contraentrega'
+import { IconTruck } from '@/components/Icons'
+import { MIN_HOGAR } from '@/site'
 
 // Portada compacta: solo el título, con la foto real de la bodega detrás.
 // Deja todo el espacio posible para «Pide aquí», que va justo debajo.
@@ -78,6 +81,20 @@ export default function Hero({ page }: { page?: CityPage | null }) {
             <p className="relative mt-3 max-w-[46ch] text-[0.92rem] leading-snug text-cream/85 [text-shadow:0_1px_12px_rgb(28_10_12/0.6)] sm:mt-4 sm:text-[1.05rem]">
               {page.lead}
             </p>
+          )}
+          {/* Lo esencial del domicilio, bien a la vista: gratis, contraentrega y mínimo */}
+          {(!page || page.kind === 'detal') && (
+            <ul className="relative mt-3.5 flex flex-wrap items-center gap-1.5 sm:mt-5 sm:gap-2" aria-label="Condiciones del domicilio">
+              <li>
+                <Contraentrega size="lg" />
+              </li>
+              <li className="inline-flex items-center gap-1.5 rounded-full bg-cream-lt/12 px-3 py-1.5 text-[0.8rem] font-semibold text-cream-lt ring-1 ring-yolk-lt/35 backdrop-blur-sm sm:text-[0.88rem]">
+                <IconTruck size={16} className="text-yolk-lt" /> Domicilio gratis
+              </li>
+              <li className="inline-flex items-center gap-1.5 rounded-full bg-cream-lt/12 px-3 py-1.5 text-[0.8rem] font-semibold text-cream-lt ring-1 ring-yolk-lt/35 backdrop-blur-sm sm:text-[0.88rem]">
+                Desde {MIN_HOGAR} cubetas
+              </li>
+            </ul>
           )}
         </div>
       </Container>

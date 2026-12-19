@@ -12,6 +12,7 @@ import { parseDeal } from '@/data/promos'
 import { RETAIL, SITE, WHOLESALE, type Product } from '@/site'
 import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
 import Team from './Team'
+import Sistema from './sistema/Sistema'
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null>(loadSession)
@@ -19,7 +20,7 @@ export default function AdminApp() {
     if (session) signOut(session)
     setSession(null)
   }
-  return session ? <Panel session={session} onLogout={logout} /> : <Login onIn={setSession} />
+  return session ? <Sistema session={session} onLogout={logout} /> : <Login onIn={setSession} />
 }
 
 // ─── Inicio de sesión ────────────────────────────────────────────────────────
@@ -151,7 +152,8 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
 
 // ─── Panel ───────────────────────────────────────────────────────────────────
 
-function Panel({ session, onLogout }: { session: Session; onLogout: () => void }) {
+/** Precios al detal y agotados. `embedded`: dentro del sistema (sin encabezado propio ni equipo). */
+export function Panel({ session, onLogout, embedded = false }: { session: Session; onLogout: () => void; embedded?: boolean }) {
   const [saved, setSaved] = useState<Catalog | null>(null)
   const [draft, setDraft] = useState<Catalog>(EMPTY_CATALOG)
   const [busy, setBusy] = useState(false)
@@ -239,9 +241,9 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
   const hello = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
-    <div className="min-h-dvh bg-cream pb-36">
+    <div className={embedded ? 'pb-44' : 'min-h-dvh bg-cream pb-36'}>
       {/* Encabezado */}
-      <header className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#86182A_0%,#6B0F1A_45%,#3D0710_100%)] px-5 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-cream-lt">
+      {!embedded && <header className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#86182A_0%,#6B0F1A_45%,#3D0710_100%)] px-5 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-cream-lt">
         <LogoMark size={260} color="rgb(226 196 140 / 0.07)" className="pointer-events-none absolute -right-16 -top-6 -z-10 rotate-[-10deg]" />
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
@@ -269,9 +271,9 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
             Y productos <strong className="font-semibold text-cream-lt">agotados</strong> de «Para mi hogar» y «Para mi negocio».
           </p>
         </div>
-      </header>
+      </header>}
 
-      <main className="relative z-10 mx-auto -mt-10 max-w-xl px-4">
+      <main className={`relative z-10 mx-auto max-w-xl px-4 ${embedded ? 'mt-1' : '-mt-10'}`}>
         {/* Resumen */}
         <div className="grid grid-cols-3 gap-2.5">
           <Stat n={priced} l="con precio" />
@@ -322,11 +324,11 @@ function Panel({ session, onLogout }: { session: Session; onLogout: () => void }
           <br />
           Un producto agotado se ve como «Agotado por el momento» y el cliente puede preguntar por WhatsApp.
         </p>
-        <Team session={session} onExpired={onLogout} />
+        {!embedded && <Team session={session} onExpired={onLogout} />}
       </main>
 
       {/* Barra para publicar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className={`fixed inset-x-0 z-40 px-3 ${embedded ? 'bottom-3' : 'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
         {toast && (
           <p
             role="status"

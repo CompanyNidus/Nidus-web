@@ -75,3 +75,12 @@ export const listUsers = (s: Session) => call<{ users: User[] }>('users', undefi
 export const addUser = (s: Session, email: string, password: string) => call('users', { email, password }, s.token)
 export const removeUser = (s: Session, id: number) => call('users-delete', { id }, s.token)
 export const changePassword = (s: Session, current: string, password: string) => call('password', { current, password }, s.token)
+
+// ─── Sistema de inventario: registros ───────────────────────────────────────
+
+export type RegistroServidor = { id: number; cid: string; type: string; data: unknown; by: string; at: number }
+
+/** Registros nuevos desde el número `since`. */
+export const loadEvents = (s: Session, since: number) => call<{ events: RegistroServidor[] }>(`events&since=${since}`, undefined, s.token).then((r) => r.events)
+/** Guarda un registro. El `cid` evita que se duplique si se reenvía. */
+export const sendEvent = (s: Session, cid: string, type: string, data: unknown) => call<{ id: number; at: number }>('event', { cid, type, data }, s.token)

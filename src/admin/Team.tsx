@@ -56,7 +56,7 @@ export default function Team({ session, onExpired }: { session: Session; onExpir
   return (
     <section aria-label="Equipo" className="mt-6 rounded-[1.5rem] bg-cream-lt p-5 text-ink ring-1 ring-terra/10">
       <h2 className="font-display text-2xl font-semibold text-terra">Equipo</h2>
-      <p className="mt-0.5 text-xs text-bark">Personas que pueden cambiar precios y promociones.</p>
+      <p className="mt-0.5 text-xs text-bark">Personas que pueden entrar al sistema.</p>
 
       <ul className="mt-3 divide-y divide-terra/10">
         {users.map((u) => (

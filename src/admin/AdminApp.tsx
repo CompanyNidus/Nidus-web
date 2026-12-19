@@ -12,12 +12,15 @@ import { parseDeal } from '@/data/promos'
 import { RETAIL, SITE, WHOLESALE, type Product } from '@/site'
 import { ApiError, activate, loadCatalog, loadSession, needsSetup, saveCatalog, signIn, signOut, type Session } from './api'
 import Team from './Team'
+import { olvidarRegistros } from './sistema/datos'
+import { EnlaceInstalar } from './sistema/instalar'
 import Sistema from './sistema/Sistema'
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null>(loadSession)
   const logout = () => {
     if (session) signOut(session)
+    olvidarRegistros()
     setSession(null)
   }
   return session ? <Sistema session={session} onLogout={logout} /> : <Login onIn={setSession} />
@@ -54,7 +57,7 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col bg-[linear-gradient(170deg,#86182A_0%,#6B0F1A_38%,#3D0710_100%)] text-cream-lt">
+    <div className="relative isolate overflow-hidden flex min-h-dvh flex-col bg-[linear-gradient(170deg,#86182A_0%,#6B0F1A_38%,#3D0710_100%)] text-cream-lt">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(70%_45%_at_50%_0%,rgb(226_196_140/0.22),transparent_70%)]" />
       <LogoMark size={340} color="rgb(226 196 140 / 0.06)" className="pointer-events-none absolute -right-24 top-24 -z-10 rotate-[-10deg]" />
 
@@ -70,7 +73,7 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
         <form onSubmit={submit} className="hero-in mt-10 rounded-[2rem] bg-cream-lt p-6 text-ink shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)]" style={{ animationDelay: '0.1s' }}>
           <h1 className="font-display text-[1.9rem] font-semibold leading-none text-terra">{setup ? 'Crea tu cuenta' : 'Bienvenido'}</h1>
           <p className="mt-1.5 text-sm text-bark">
-            {setup ? 'Es la primera vez: usa tu código de activación y elige una contraseña.' : 'Ingresa para cambiar precios y promociones.'}
+            {setup ? 'Es la primera vez: usa tu código de activación y elige una contraseña.' : 'Ingresa para manejar el inventario, las ventas y los precios.'}
           </p>
 
           {setup && (
@@ -142,6 +145,7 @@ function Login({ onIn }: { onIn: (s: Session) => void }) {
           )}
         </form>
 
+        <EnlaceInstalar />
         <a href={SITE.url} className="mx-auto mt-auto pt-8 text-xs text-cream/60 hover:text-cream-lt">
           ← Volver a avicolanidus.com
         </a>
@@ -241,7 +245,7 @@ export function Panel({ session, onLogout, embedded = false }: { session: Sessio
   const hello = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
-    <div className={embedded ? 'pb-44' : 'min-h-dvh bg-cream pb-36'}>
+    <div data-sin-barra={embedded || undefined} className={embedded ? 'pb-24' : 'min-h-dvh bg-cream pb-36'}>
       {/* Encabezado */}
       {!embedded && <header className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#86182A_0%,#6B0F1A_45%,#3D0710_100%)] px-5 pb-16 pt-[max(1rem,env(safe-area-inset-top))] text-cream-lt">
         <LogoMark size={260} color="rgb(226 196 140 / 0.07)" className="pointer-events-none absolute -right-16 -top-6 -z-10 rotate-[-10deg]" />
@@ -273,9 +277,9 @@ export function Panel({ session, onLogout, embedded = false }: { session: Sessio
         </div>
       </header>}
 
-      <main className={`relative z-10 mx-auto max-w-xl px-4 ${embedded ? 'mt-1' : '-mt-10'}`}>
+      <main className={`relative z-10 ${embedded ? 'mt-1' : 'mx-auto -mt-10 max-w-xl px-4'}`}>
         {/* Resumen */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid max-w-xl grid-cols-3 gap-2.5">
           <Stat n={priced} l="con precio" />
           <Stat n={promos} l="en promoción" gold />
           <Stat n={outCount} l={outCount === 1 ? 'agotado' : 'agotados'} />
@@ -297,7 +301,7 @@ export function Panel({ session, onLogout, embedded = false }: { session: Sessio
           </div>
         ) : (
           <>
-          <ul className="mt-4 space-y-3">
+          <ul className={embedded ? 'mt-4 grid items-start gap-3.5 xl:grid-cols-2' : 'mt-4 space-y-3'}>
             {RETAIL.map((p) => (
               <ProductCard
                 key={p.id}
@@ -328,7 +332,7 @@ export function Panel({ session, onLogout, embedded = false }: { session: Sessio
       </main>
 
       {/* Barra para publicar */}
-      <div className={`fixed inset-x-0 z-40 px-3 ${embedded ? 'bottom-3' : 'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+      <div className={`fixed inset-x-0 z-40 px-3 ${embedded ? 'bottom-3 lg:left-[264px]' : 'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
         {toast && (
           <p
             role="status"

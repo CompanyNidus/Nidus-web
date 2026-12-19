@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Nidus Inventario",
+  "short_name": "Nidus",
+  "description": "Inventario, ventas, domicilios, caja y gastos de Avícola Nidus.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F5F3",
+  "theme_color": "#6B0F1A",
+  "categories": ["business"],
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nueva venta", "url": "/#/venta", "icons": [{ "src": "/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Entrada de producto", "url": "/#/entrada", "icons": [{ "src": "/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Anotar un gasto", "url": "/#/gastos/nuevo", "icons": [{ "src": "/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

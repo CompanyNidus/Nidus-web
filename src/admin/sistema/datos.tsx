@@ -28,27 +28,39 @@ export const useDatos = () => {
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16) }))
 const COLA = 'nidus-sistema-cola'
-const leerCola = (): Pendiente[] => {
+const leerTodo = (): Pendiente[] => {
   try { return JSON.parse(localStorage.getItem(COLA) ?? '[]') } catch { return [] }
 }
+/** Solo lo de esta persona: lo que dejó pendiente otra cuenta espera a que ella vuelva a entrar. */
+const leerColaDe = (email: string) => leerTodo().filter((p) => p.por === email)
+
+// Copia de los registros en el celular: abre al instante y funciona sin internet.
+const COPIA = 'nidus-sistema-registros'
+const leerCopia = (email: string): Registro[] => {
+  try { const c = JSON.parse(localStorage.getItem(COPIA) ?? 'null'); return c?.email === email ? c.registros : [] } catch { return [] }
+}
+/** Al salir de la cuenta no queda información del negocio en el aparato. */
+export const olvidarRegistros = () => { try { localStorage.removeItem(COPIA) } catch { /* nada */ } }
 
 export function DatosProvider({ session, onExpired, children }: { session: Session; onExpired: () => void; children: ReactNode }) {
-  const [confirmados, setConfirmados] = useState<Registro[]>([])
+  const leerCola = () => leerColaDe(session.email)
+  const [confirmados, setConfirmados] = useState<Registro[]>(() => leerCopia(session.email))
   const [pend, setPend] = useState<Pendiente[]>(leerCola)
-  const [cargando, setCargando] = useState(true)
+  const [cargando, setCargando] = useState(!confirmados.length)
   const [aviso, setAviso] = useState<string | null>(null)
-  const ultimo = useRef(0)
+  const ultimo = useRef(confirmados.reduce((a, r) => Math.max(a, r.id), 0))
   const enVuelo = useRef(new Set<string>())
   const contador = useRef(0)
 
   const guardarCola = (l: Pendiente[]) => {
-    try { localStorage.setItem(COLA, JSON.stringify(l)) } catch { /* sin espacio: se queda en memoria */ }
+    try { localStorage.setItem(COLA, JSON.stringify([...leerTodo().filter((p) => p.por !== session.email), ...l])) } catch { /* sin espacio: se queda en memoria */ }
   }
   const quitar = useCallback((cid: string) => setPend((p) => { const n = p.filter((x) => x.cid !== cid); guardarCola(n); return n }), [])
 
   const fallo = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.expired) return onExpired()
-    setAviso(e instanceof ApiError ? e.message : 'Sin conexión. Lo que registres se enviará cuando vuelva.')
+    const sinRed = !(e instanceof ApiError) || !navigator.onLine || /internet/i.test(e.message)
+    setAviso(sinRed ? 'Sin internet. Sigue registrando: se envía solo cuando vuelva.' : e.message)
   }, [onExpired])
 
   /** Trae los registros que faltan (de a 2.000 hasta ponerse al día). */
@@ -101,11 +113,17 @@ export function DatosProvider({ session, onExpired, children }: { session: Sessi
     void bajar().then(() => enviar(leerCola()))
     const t = setInterval(() => { void bajar().then(() => enviar(leerCola())) }, 15000)
     const v = () => { if (document.visibilityState === 'visible') void bajar() }
+    const volvio = () => { void bajar().then(() => enviar(leerCola())) }
     document.addEventListener('visibilitychange', v)
-    window.addEventListener('online', v)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('online', v) }
+    window.addEventListener('online', volvio)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', v); window.removeEventListener('online', volvio) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.token])
+
+  useEffect(() => {
+    if (!confirmados.length) return
+    try { localStorage.setItem(COPIA, JSON.stringify({ email: session.email, registros: confirmados })) } catch { olvidarRegistros() /* no cupo: se baja completo la próxima vez */ }
+  }, [confirmados, session.email])
 
   const registrar = useCallback((tipo: string, datos: unknown) => {
     const p: Pendiente = { cid: uid(), tipo, datos, por: session.email, en: Date.now(), n: ++contador.current }

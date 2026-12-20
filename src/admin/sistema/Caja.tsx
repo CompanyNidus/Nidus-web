@@ -1,103 +1,175 @@
-// Caja del local: abrir el día, ver el resumen y cerrar contando los billetes.
+// Caja: se puede abrir y cerrar varias veces al día. Se cuentan billetes, monedas y cubetas,
+// y queda guardado con qué billetes se quedó cada noche.
 import { useState, type ReactNode } from 'react'
-import { Dinero, ListaItems, SelloBanco, iconoGasto, nombreItem, numCubetas } from './comunes'
+import { GastoFila, useAnular, useDesdeElPrimero } from './compartidas'
+import { $m, BILLETES, cuando, diaC, foto, hora, may, mesSolo, nc, pl, suma } from './cuentas'
 import { useDatos } from './datos'
-import { CUBETA, cubetasTexto, diaDe, existencias, hoy, mesDe, moneda, nombreDe, resumenCaja, sumarDias } from './motor'
-import { Boton, Campo, Contador, Enlace, Etiqueta, Ficha, Fila, Foto, Hecho, Nota, NotaPie, Pantalla, Rejilla, Tarjeta, Titulo, Total, Vacio, diaNombre, hora, mayus, mesSolo } from './ui'
+import { Sueltos } from './piezas'
+import { BANCOS, cajaAhora, CUBETA, diaDe, diaSemana, existencias, hoy, loteNombre, mesDe, nombreDe, nombreItem, resumenCaja, sumarDias, turnoAbierto, ultimoCierre, type Plata, type Turno, type Venta } from './motor'
+import { Barra, Btn, Cabe, Caja as Marco, Cam, Chs, Con, Det, Enlace, Eti, Foto, G, Hub, Ic, Leyenda, Listo, Mini, Num, Ops, Paso, Pesos, sumaPlata, Suma, Tabla, Tar, Tile, Tira, Tri, useApp } from './piezas'
 
-type Nav = { ir: (r: string) => void; atras: () => void }
-const BILLETES = [100000, 50000, 20000, 10000, 5000, 2000]
-const Renglon = ({ a, b, fuerte }: { a: ReactNode; b: ReactNode; fuerte?: boolean }) => <p className={`flex items-baseline justify-between gap-3 ${fuerte ? 'font-semibold' : ''}`}><span>{a}</span><b className="text-right font-semibold">{b}</b></p>
+const difT = (d: number) => (d ? `${d > 0 ? 'Sobraron' : 'Faltaron'} ${$m(Math.abs(d))}` : 'Cuadró')
+const COLORES = (h: Record<string, number>) => Object.entries(h).filter(([, n]) => n > 0)
 
-export function Caja({ ir, atras }: Nav) {
-  const { estado: s, registrar } = useDatos()
-  const dia = hoy()
-  const c = s.caja[dia]
-  const r = resumenCaja(s, dia)
-  const [efectivo, setEfectivo] = useState(() => s.caja[sumarDias(dia, -1)]?.cerrada?.quedaManana ?? 0)
-  const local = existencias(s, 'local')
-  const huevosLocal = Object.values(local).reduce((a, b) => a + b, 0)
-
-  if (!c?.abierta) return (
-    <Pantalla titulo="Abrir el día" sub={mayus(diaNombre(dia))} atras={atras} derecha={<Ficha n="sun" size={48} />} pie={<><Total a="Empiezas con" b={moneda(efectivo)} /><Boton onClick={() => registrar('caja.abrir', { fecha: dia, efectivo, huevos: local })}>Abrir la caja</Boton><Enlace onClick={() => ir('/caja/dias')}>Ver días anteriores</Enlace></>}>
-      <Titulo sub="Cuenta los billetes y las monedas que quedaron">¿Cuánto efectivo hay?</Titulo>
-      <Dinero grande valor={efectivo} onChange={setEfectivo} />
-      <Titulo sub="Con esto empieza el día" derecha={<b className="font-semibold">{cubetasTexto(huevosLocal)}</b>}>Huevos en el local</Titulo>
-      {huevosLocal ? <ListaItems items={Object.entries(local).map(([item, huevos]) => ({ item, huevos }))} /> : <Vacio foto="A.R" texto="No hay huevos en el local. Puedes mover cubetas desde la bodega."><Boton className="max-w-xs" tipo="borde" icono="swap" onClick={() => ir('/mover')}>Mover cubetas</Boton></Vacio>}
-    </Pantalla>
-  )
-
-  // Huevos del local: con cuánto empezó, cuánto vendió y cuánto hay.
-  const vendio: Record<string, number> = {}
-  for (const v of s.ventas) if (!v.anulada && v.dia === dia && v.lugar === 'local') for (const l of v.lineas) vendio[l.item] = (vendio[l.item] ?? 0) + l.huevos
-  const abrio = c.abierta.huevos
-  const refs = [...new Set([...Object.keys(abrio), ...Object.keys(local), ...Object.keys(vendio)])].sort()
-  const ventas = r.ventasEfectivo + r.ventasTransferencia
-  return (
-    <Pantalla titulo="Caja del local" sub={mayus(diaNombre(dia))} atras={atras} derecha={<Etiqueta tono={c.cerrada ? 'gris' : 'verde'}>{c.cerrada ? 'Cerrada' : 'Abierta'}</Etiqueta>}
-      lado={<>
-        <Titulo>Ventas de hoy</Titulo>
-        {r.ventas.length ? <div className="sis-tarjeta max-h-[520px] overflow-y-auto px-4 py-1.5">{[...r.ventas].reverse().map((v) => <div key={v.id} className="flex items-center gap-3 border-b border-(--li) py-3 last:border-0"><Foto item={v.lineas[0]?.item ?? 'AA.R'} w={54} /><div className="min-w-0 flex-1"><p className="font-semibold">{moneda(v.total)}</p><p className="truncate text-[0.83rem] text-(--se)">{v.lineas.map((l) => `${numCubetas(l.huevos)} ${nombreItem(l.item)}`).join(', ')}</p><p className="text-[0.8rem] text-(--se)">{hora(v.en)} · {v.pago === 'efectivo' ? 'Efectivo' : v.banco ?? 'Transferencia'}</p></div></div>)}</div> : <Vacio foto="AA.R" texto="Todavía no hay ventas hoy." />}
-        {r.gastos.length > 0 && <><Titulo>Gastos de la caja</Titulo><div className="sis-tarjeta px-4 py-1.5">{r.gastos.map((g) => <div key={g.id} className="border-b border-(--li) py-3 last:border-0"><Fila n={iconoGasto(g.categoria)} size={42} titulo={g.categoria} sub={g.nota || nombreDe(s, g.por)} derecha={<b className="font-semibold">{moneda(g.valor)}</b>} /></div>)}</div></>}
-        <Boton tipo="borde" icono="history" onClick={() => ir('/caja/dias')}>Días anteriores</Boton>
-      </>}
-      pie={c.cerrada ? undefined : <><Total a="Debe haber" b={moneda(r.esperado)} /><Boton onClick={() => ir('/caja/cerrar')}>Contar y cerrar caja</Boton></>}>
-      {c.cerrada && <Nota n={c.cerrada.diferencia ? 'alert' : 'check'} tono={c.cerrada.diferencia ? 'dorado' : 'verde'}>{c.cerrada.diferencia === 0 ? 'La caja de hoy cuadró' : c.cerrada.diferencia > 0 ? `Sobraron ${moneda(c.cerrada.diferencia)}` : `Faltaron ${moneda(-c.cerrada.diferencia)}`}. Contaron {moneda(c.cerrada.contado)}{c.cerrada.quedaManana ? ` y quedan ${moneda(c.cerrada.quedaManana)} para mañana` : ''}.</Nota>}
-      <Tarjeta lleno className="!p-5"><p className="opacity-85">Debe haber en la caja</p><p className="sis-grande mt-1 text-[clamp(2.5rem,12vw,3.4rem)]">{moneda(r.esperado)}</p>
-        <div className="mt-4 flex flex-col gap-2 border-t border-white/20 pt-4 text-[0.95rem]"><Renglon a={`Abrió ${nombreDe(s, c.abierta.por)}, ${hora(c.abierta.en)}`} b={moneda(r.apertura)} /><Renglon a="Ventas en efectivo" b={`+ ${moneda(r.ventasEfectivo)}`} /><Renglon a="Gastos que salieron de aquí" b={`− ${moneda(r.gastosEfectivo)}`} /></div></Tarjeta>
-      {!c.cerrada && <div className="flex gap-2.5"><Boton icono="cart" className="!px-2" onClick={() => ir('/venta')}>Nueva venta</Boton><Boton tipo="borde" icono="receipt" className="!px-2" onClick={() => ir('/gastos/nuevo/variable')}>Nuevo gasto</Boton></div>}
-      <Tarjeta><div className="flex items-baseline justify-between"><span className="text-(--se)">Ventas de hoy</span><b className="text-[1.6rem] font-semibold tracking-[-0.035em]">{moneda(ventas)}</b></div>
-        <div className="mt-3 flex h-3 gap-[3px] overflow-hidden rounded-full bg-(--sv)"><i className="rounded-full bg-(--ok)" style={{ width: `${ventas ? (r.ventasEfectivo / ventas) * 100 : 0}%` }} /><i className="rounded-full bg-[#5B86E5]" style={{ width: `${ventas ? (r.ventasTransferencia / ventas) * 100 : 0}%` }} /></div>
-        <div className="mt-3 flex flex-wrap justify-between gap-x-5 gap-y-1 text-[0.9rem]"><span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-(--ok)" />Efectivo {moneda(r.ventasEfectivo)}</span><span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#5B86E5]" />Transferencia {moneda(r.ventasTransferencia)}</span></div>
-        {Object.keys(r.porBanco).length > 0 && <div className="mt-3 flex flex-wrap gap-2">{Object.entries(r.porBanco).map(([b, v]) => <span key={b} className="flex items-center gap-2 rounded-full bg-(--sv) py-1 pl-1 pr-3 text-[0.86rem] font-medium"><SelloBanco banco={b} size={26} />{moneda(v)}</span>)}</div>}</Tarjeta>
-      <Titulo sub="En cubetas">Huevos en el local</Titulo>
-      <div className="sis-tarjeta overflow-hidden px-4 py-2"><table className="w-full text-[0.94rem]"><thead><tr className="text-[0.8rem] text-(--se)"><th className="py-2 text-left font-medium">Referencia</th><th className="font-medium">Empezó</th><th className="font-medium">Vendió</th><th className="text-right font-medium">Hay</th></tr></thead>
-        <tbody>{refs.map((i) => <tr key={i} className="border-t border-(--li)"><td className="py-2"><span className="flex items-center gap-2.5"><Foto item={i} w={42} /><span className="leading-tight">{nombreItem(i)}</span></span></td><td className="text-center text-(--se)">{numCubetas(abrio[i] ?? 0)}</td><td className="text-center text-(--se)">{numCubetas(vendio[i] ?? 0)}</td><td className="text-right text-[1.05rem] font-semibold">{numCubetas(local[i] ?? 0)}</td></tr>)}</tbody></table>
-        {!refs.length && <p className="py-4 text-center text-(--se)">No hay huevos en el local.</p>}</div>
-    </Pantalla>
-  )
-}
-
-export function CerrarCaja({ atras, ir }: Nav) {
-  const { estado: s, registrar } = useDatos()
-  const dia = hoy()
-  const r = resumenCaja(s, dia)
-  const [cuenta, setCuenta] = useState<Record<number, number>>({})
-  const [monedas, setMonedas] = useState(0)
-  const [queda, setQueda] = useState(0)
-  const [nota, setNota] = useState('')
-  const [listo, setListo] = useState<number | null>(null)
-  const contado = BILLETES.reduce((a, b) => a + b * (cuenta[b] ?? 0), 0) + monedas
-  const dif = contado - r.esperado
-  if (listo !== null) return <Hecho titulo={listo === 0 ? 'La caja cuadró' : listo > 0 ? `Sobraron ${moneda(listo)}` : `Faltaron ${moneda(-listo)}`} texto={`Contaste ${moneda(contado)}${queda ? ` y quedan ${moneda(queda)} para mañana` : ''}`} atras={() => ir('/')} />
-  if (!s.caja[dia]?.abierta) return <Pantalla titulo="Cerrar la caja" atras={atras}><Vacio n="caja" texto="Hoy todavía no se ha abierto la caja." /></Pantalla>
-  return (
-    <Pantalla titulo="Cerrar la caja" sub="Cuenta lo que hay, billete por billete" atras={atras} derecha={<Ficha n="moon" size={48} />}
-      pie={<><Total a="Contaste" b={moneda(contado)} />
-        {!contado ? <Nota n="coins">Debe haber {moneda(r.esperado)}</Nota> : dif === 0 ? <Nota n="check" tono="verde">La caja cuadra</Nota> : <Nota n="alert" tono="dorado">{dif > 0 ? `Sobran ${moneda(dif)}` : `Faltan ${moneda(-dif)}`}. Debe haber {moneda(r.esperado)}.</Nota>}
-        <Boton disabled={!contado && r.esperado > 0} onClick={() => { registrar('caja.cerrar', { fecha: dia, contado, esperado: r.esperado, quedaManana: queda, nota: nota || undefined, billetes: cuenta, monedas }); setListo(dif); window.scrollTo({ top: 0 }) }}>Cerrar la caja</Boton><NotaPie>Queda a tu nombre, con la hora</NotaPie></>}>
-      <Titulo>Billetes</Titulo>
-      <div className="sis-tarjeta px-4 py-1.5 xl:grid xl:grid-cols-2 xl:gap-x-9">{BILLETES.map((b) => <div key={b} className="flex items-center gap-3 border-b border-(--li) py-3"><Ficha n="cash" size={42} /><div className="min-w-0 flex-1"><p className="font-semibold">{moneda(b)}</p><p className="text-[0.83rem] text-(--se)">{cuenta[b] ? `Suman ${moneda(b * cuenta[b])}` : 'Ninguno'}</p></div><Contador valor={cuenta[b] ?? 0} onChange={(n) => setCuenta({ ...cuenta, [b]: n })} etiqueta={`Billetes de ${moneda(b)}`} /></div>)}</div>
-      <div className="grid gap-4 md:grid-cols-2"><Dinero etiqueta="Monedas, en total" valor={monedas} onChange={setMonedas} /><Dinero etiqueta="¿Cuánto dejas para mañana?" valor={queda} onChange={setQueda} /></div>
-      {contado > 0 && <Tarjeta className="flex flex-col gap-2"><Renglon a="Se retira de la caja" b={moneda(Math.max(0, contado - queda))} /><Renglon a="Queda para mañana" b={moneda(queda)} /></Tarjeta>}
-      <Campo etiqueta="Nota (opcional)" valor={nota} onChange={setNota} placeholder={dif ? 'Ej. faltó anotar un gasto' : ''} />
-    </Pantalla>
-  )
-}
-
-export function DiasAnteriores({ atras }: Nav) {
+/** Un turno: con qué se abrió, con qué se cerró y qué billetes quedaron. */
+function TurnoDet({ t, i, abre }: { t: Turno; i: number; abre?: boolean }) {
   const { estado: s } = useDatos()
-  const dias = Object.keys(s.caja).sort().reverse()
-  const mes = mesDe(hoy())
-  const del = dias.filter((d) => mesDe(d) === mes && s.caja[d].cerrada)
-  const ok = del.filter((d) => s.caja[d].cerrada!.diferencia === 0).length
-  return (
-    <Pantalla titulo="Días anteriores" sub="Cómo cerró la caja" atras={atras}>
-      {del.length > 0 && <div className="grid max-w-xl grid-cols-2 gap-3">{[['Cuadrados', ok, 'text-(--ok)'], ['Con diferencia', del.length - ok, 'text-(--al)']].map(([t, n, c]) => <Tarjeta key={t} className="text-center"><p className={`sis-grande text-[2.2rem] ${c}`}>{n}</p><p className="mt-1.5 text-[0.88rem] text-(--se)">{t} en {mesSolo(mes)}</p></Tarjeta>)}</div>}
-      <Rejilla tres>{dias.map((d) => { const x = s.caja[d], r = resumenCaja(s, d), z = x.cerrada; return (
-        <Tarjeta key={d} className="flex flex-col gap-3"><Fila n={z ? 'moon' : 'sun'} titulo={d === diaDe(Date.now()) ? 'Hoy' : mayus(diaNombre(d))} sub={z ? `Cerró ${nombreDe(s, z.por)}, ${hora(z.en)}` : 'Sin cerrar'} derecha={z && <Etiqueta tono={z.diferencia === 0 ? 'verde' : 'dorado'}>{z.diferencia === 0 ? 'Cuadró' : z.diferencia > 0 ? `Sobró ${moneda(z.diferencia)}` : `Faltó ${moneda(-z.diferencia)}`}</Etiqueta>} />
-          <div className="flex flex-col gap-1.5 border-t border-(--li) pt-3 text-[0.92rem]"><Renglon a={<span className="text-(--se)">Ventas</span>} b={moneda(r.ventasEfectivo + r.ventasTransferencia)} /><Renglon a={<span className="text-(--se)">Gastos</span>} b={moneda(r.gastosEfectivo)} /><Renglon a={<span className="text-(--se)">Cubetas vendidas</span>} b={numCubetas(r.cubetasVendidas * CUBETA)} /></div>{z?.nota && <p className="text-[0.88rem] text-(--se)">{z.nota}</p>}</Tarjeta>) })}</Rejilla>
-      {!dias.length && <Vacio n="caja" texto="Todavía no has abierto ninguna caja." />}
-    </Pantalla>
-  )
+  const c = t.cierre
+  return <Det abre={abre} a={<><i className="nro">{i + 1}</i><span className="t"><b>{hora(t.en)} a {c ? hora(c.en) : t.sinCerrar ? 'sin cerrar' : 'ahora'}</b><small>Abrió {nombreDe(s, t.por)}{c ? `, cerró ${nombreDe(s, c.por)}` : ''}</small></span><span className="v">{c ? <Eti c={c.diferencia ? 'mal' : 'bien'}>{difT(c.diferencia)}</Eti> : t.sinCerrar ? <Eti c="al">No se cerró</Eti> : <Eti c="ok">Abierta</Eti>}</span></>}>
+    <p className="sb">Abrió con <b>{$m(t.efectivo)}</b>{suma(t.huevos) > 0 && <> y <b>{nc(suma(t.huevos))} cubetas</b></>}</p><Tira p={t.plata} />
+    {c && <><p className="sb">Cerró y dejó <b>{$m(c.queda)}</b>{c.huevos && <> y <b>{nc(suma(c.huevos))} cubetas</b></>}</p><Tira p={c.plata} />{c.sacado > 0 && <p className="gris">Se sacaron {$m(c.sacado)}.</p>}{(c.rato || c.nota) && <p className="nota">{[c.rato ? 'Se cerró por un rato' : '', c.nota].filter(Boolean).join('. ')}</p>}</>}
+  </Det>
+}
+
+function VentaDet({ v }: { v: Venta }) {
+  const { estado: s } = useDatos(), app = useApp(), anular = useAnular()
+  return <Det a={<><Foto i={v.lineas[0]?.item ?? 'AA.R'} /><span className="t"><b>{v.lineas.map((l) => `${nc(l.huevos)} ${nombreItem(l.item)}`).join(', ')}</b><small>{hora(v.en)}, {nombreDe(s, v.por)}</small></span><span className="v">{$m(v.total)}</span></>}>
+    <Eti>{v.pago === 'efectivo' ? 'Efectivo' : v.banco ?? 'Transferencia'}</Eti>
+    {[...new Set(v.salidas.map((x) => x.lote))].map((l) => <Eti key={l}>{loteNombre(l)}</Eti>)}
+    {v.cambio && <p className="nota">Precio cambiado: {v.cambio.razon.toLowerCase()}{v.lineas.filter((l) => l.normal).map((l) => `, ${nombreItem(l.item)} de ${$m(l.normal!)} a ${$m(l.unit ?? 0)}`)}{v.cambio.nota ? `. ${v.cambio.nota}` : ''}</p>}
+    <button type="button" className="enl2" onClick={() => app.confirmar({ q: '¿Anular esta venta?', s: 'Las cubetas vuelven al inventario y el dinero sale de la caja.', si: 'Sí, anular', aviso: 'Venta anulada', hacer: () => anular(v.id) })}>Anular</button>
+  </Det>
+}
+
+export function Caja() {
+  const { estado: s } = useDatos()
+  const app = useApp(), H = hoy()
+  const c = cajaAhora(s), t = c.turno, loc = existencias(s, 'local'), r = resumenCaja(s, H), turnos = s.turnos.filter((x) => x.dia === H || x === t)
+  const total = r.ventasEfectivo + r.ventasTransferencia
+  const veces = turnos.length > 0 && <G c="ancho" t={`Hoy se ha abierto ${pl(turnos.length, 'vez', 'veces')}`}><Marco>{turnos.map((x, i) => <TurnoDet key={x.id} t={x} i={i} />)}</Marco><p className="gris chic">Toca una para ver billetes y cubetas</p></G>
+  const ventas = <>
+    <Tar><Cabe n="chart" t="Ventas de hoy" s={`${pl(r.ventas.length, 'venta', 'ventas')}, ${nc(r.cubetasVendidas * CUBETA)} cubetas`} v={<b className="cif gr2">{$m(total)}</b>} /><Barra l={[[r.ventasEfectivo], [r.ventasTransferencia, 'y']]} t={total} /><Leyenda l={[['Efectivo', $m(r.ventasEfectivo)], ['Transferencia', $m(r.ventasTransferencia), 'y']]} /><Chs l={BANCOS.map((b) => [b, $m(r.porBanco[b] ?? 0)])} /></Tar>
+    {r.ventas.length > 0 && <G t="Ventas, una por una"><Marco>{[...r.ventas].reverse().map((v) => <VentaDet key={v.id} v={v} />)}</Marco></G>}
+    {r.gastos.length > 0 && <G t="Gastos de la caja hoy" d={<Enlace ir="/gastos">Ver todos</Enlace>}><Marco>{[...r.gastos].reverse().map((g) => <GastoFila key={g.id} g={g} />)}</Marco></G>}
+  </>
+  if (!t) {
+    const u = ultimoCierre(s), k = u?.cierre, abiertaHoy = s.turnos.some((x) => x.dia === H)
+    return <Hub id="caja" titulo="Caja" arr={<Eti>Cerrada</Eti>} esc={<><p className="rot">{k ? 'Quedó en la caja' : 'La caja está cerrada'}</p><p className="num pl">{$m(k?.queda ?? 0)}</p><div className="cue-c">{k ? <><p><span>Cerró {nombreDe(s, k.por)}, {diaDe(k.en) === H ? '' : cuando(diaDe(k.en)).toLowerCase() + ', '}{hora(k.en)}</span><b>{difT(k.diferencia)}</b></p><p><span>Cubetas en el local</span><b>{nc(k.huevos ? suma(k.huevos) : suma(loc))}</b></p></> : <p><span>Ábrela contando billetes y cubetas</span></p>}</div><Btn c="ama" ir="/abrir">{abiertaHoy ? 'Volver a abrir' : 'Abrir la caja'}</Btn></>}>
+      {k?.plata && <Tar c="ancho"><Cabe n="cash" t="Billetes que quedaron" s="Para revisar cuando quieras" /><Tira p={k.plata} /></Tar>}
+      {suma(loc) > 0 && <Tar><Cabe n="box" t="Cubetas en el local" s="Lo que hay ahora" v={<b className="cif gr2">{nc(suma(loc))}</b>} /><Chs l={Object.entries(loc).map(([i, h]) => [nombreItem(i), nc(h)])} /></Tar>}
+      {veces}
+      {ventas}
+    </Hub>
+  }
+  // Cómo va cada referencia desde que se abrió.
+  const vend: Record<string, number> = {}
+  for (const v of c.ventas) if (v.lugar === 'local') for (const l of v.lineas) vend[l.item] = (vend[l.item] ?? 0) + l.huevos
+  const it = [...new Set([...Object.keys(t.huevos), ...Object.keys(loc), ...Object.keys(vend)])], nv = suma(vend)
+  return <Hub id="caja" titulo="Caja" arr={<Eti c="ok">Abierta</Eti>} esc={<><p className="rot">Debe haber en efectivo</p><Num plata v={c.debe} /><div className="cue-c"><p><span>Abrió {nombreDe(s, t.por)}, {t.dia === H ? '' : `el ${diaC(t.dia)}, `}{hora(t.en)}</span><b>{$m(c.base)}</b></p><p><span>Ventas en efectivo</span><b>+ {$m(c.efectivo)}</b></p><p><span>Gastos de la caja</span><b>− {$m(c.gasto)}</b></p></div><Btn c="ama" ir="/cerrar">Contar y cerrar</Btn></>}>
+    {t.dia !== H && <p className="nota al ancho">Esta caja está abierta desde el {diaC(t.dia)}. Ciérrala y ábrela otra vez para empezar el día.</p>}
+    <div className="acc2 ancho">{([['cart', 'Vender', '/venta'], ['receipt', 'Gasto', '/gasto/caja'], ['swap', 'Traer', '/mover'], ['history', 'Historial', '/historial']] as const).map(([i, x, r2]) => <button key={x} type="button" onClick={() => app.ir(r2)}><Tile n={i} />{x}</button>)}</div>
+    <Tar><Cabe n="box" t="Cubetas en el local" s={`Empezó con ${nc(suma(t.huevos))}, se vendieron ${nc(nv)}`} v={<b className="cif gr2">{nc(suma(loc))}</b>} />{it.length ? <Tabla cab={['', 'Empezó', 'Vendió', 'Hay']} f={it.map((i) => [nombreItem(i), nc(t.huevos[i] ?? 0), vend[i] ? <b className="re">{nc(vend[i])}</b> : '0', <b>{nc(loc[i] ?? 0)}</b>])} /> : <p className="gris">No hay cubetas en el local. Trae de la bodega.</p>}</Tar>
+    {veces}
+    {ventas}
+  </Hub>
+}
+
+// ─── Contar ─────────────────────────────────────────────────────────────────
+
+type Conteo = { b: Record<string, number>; l: { t: string; v: number }[] }
+const VACIO: Conteo = { b: {}, l: [{ t: '', v: 0 }] }
+const aPlata = (c: Conteo): Plata => ({ b: Object.fromEntries(Object.entries(c.b).filter(([, n]) => n > 0)), m: c.l.reduce((a, x) => a + x.v, 0), ml: c.l.filter((x) => x.v) })
+
+function ContarPlata({ c, pon }: { c: Conteo; pon: (c: Conteo) => void }) {
+  const mon = (i: number, x: Partial<{ t: string; v: number }>) => pon({ ...c, l: c.l.map((y, k) => (k === i ? { ...y, ...x } : y)) })
+  return <>
+    <G t="Billetes"><div className="caja cb">{BILLETES.map(([b, img]) => { const n = c.b[b] ?? 0; return <div key={b} className={`fila ${n ? 'con-n' : ''}`}><img className="bi" src={img} alt={`Billete de ${$m(b)}`} /><span className="t"><b>{$m(b)}</b><small>{n ? `= ${$m(n * b)}` : 'Ninguno'}</small></span><Con v={n} pon={(x) => pon({ ...c, b: { ...c.b, [b]: x } })} que={`Billetes de ${$m(b)}`} /></div> })}</div></G>
+    <G t="Monedas"><Marco>{c.l.map((x, i) => <div key={i} className="fila fm"><i className="mon"><Ic n="coins" /></i><input className="mt" value={x.t} placeholder="De $ 500" aria-label="Cuáles monedas" onChange={(e) => mon(i, { t: e.target.value })} /><Pesos c="vl mv" v={x.v} pon={(v) => mon(i, { v })} que="Cuánto suman" /><button type="button" className="qui" aria-label="Quitar este recuadro" onClick={() => pon({ ...c, l: c.l.length > 1 ? c.l.filter((_, k) => k !== i) : VACIO.l })}><Ic n="trash" /></button></div>)}</Marco><button type="button" className="mini cen" onClick={() => pon({ ...c, l: [...c.l, { t: '', v: 0 }] })}><Ic n="plus" />Agregar otro recuadro de monedas</button></G>
+  </>
+}
+
+/** Se pone verde cuando cuadra y rojo cuando no, mientras se escribe. */
+function Cuadro({ debe, va, vacio, f, texto }: { debe: number; va: number; vacio?: boolean; f: (n: number) => string; texto: ReactNode }) {
+  const d = va - debe, una = f(Math.abs(d)) === '1'
+  return <div className={`cuad ${vacio ? '' : d ? 'mal' : 'bien'}`} role="status"><span className="cu-i"><Ic n={vacio ? 'cash' : d ? 'x' : 'check'} /></span><span className="t"><b>{vacio ? 'Empieza a contar' : d ? `${d > 0 ? 'Sobra' : 'Falta'}${una ? '' : 'n'} ${f(Math.abs(d))}` : 'Cuadra'}</b><small>{texto}</small></span><strong>{f(va)}</strong></div>
+}
+
+/** Cubetas del local: viene lleno con lo que dice la app y se cambia solo lo que no coincida. */
+function ContarCubetas({ debe, v, pon }: { debe: Record<string, number>; v: Record<string, number>; pon: (v: Record<string, number>) => void }) {
+  const l = COLORES(debe)
+  return <G c="ancho" t="Cuenta lo que hay en el local"><Marco>{l.map(([i, n]) => { const h = v[i] ?? n, d = h - n, cu = Math.floor(h / CUBETA), su = h % CUBETA; return <div key={i} className={`fila con-n ${d ? 'malf' : ''}`}><img src={foto(i)} alt="" /><span className="t"><b>{nombreItem(i)}</b><small>Debe haber {nc(n)}{d ? `, ${d > 0 ? 'sobra' : 'falta'}${nc(Math.abs(d)) === '1' ? '' : 'n'} ${nc(Math.abs(d))}` : ''}</small>{(n % CUBETA > 0 || su > 0) && <Sueltos v={su} pon={(x) => pon({ ...v, [i]: cu * CUBETA + x })} que={nombreItem(i)} />}</span><Con v={cu} pon={(x) => pon({ ...v, [i]: x * CUBETA + su })} que={nombreItem(i)} /></div> })}{!l.length && <div className="fila"><span className="t"><b>No hay cubetas en el local</b><small>Según la app. Puedes seguir.</small></span></div>}</Marco></G>
+}
+const contado = (debe: Record<string, number>, v: Record<string, number>) => Object.fromEntries(COLORES(debe).map(([i, n]) => [i, v[i] ?? n]))
+
+// ─── Abrir ──────────────────────────────────────────────────────────────────
+
+export function Abrir({ p }: { p?: string }) {
+  const { estado: s, registrar } = useDatos()
+  const app = useApp()
+  const [c, setC] = useState<Conteo>(VACIO)
+  const [v, setV] = useState<Record<string, number>>({})
+  const [toco, setToco] = useState(false)
+  const u = ultimoCierre(s)?.cierre, pl2 = aPlata(c), va = sumaPlata(pl2), loc = existencias(s, 'local'), hs = contado(loc, v)
+  useDesdeElPrimero(p === '2' && !toco, '/abrir')
+  if (turnoAbierto(s)) return <Paso t="Abrir la caja" pie={<Btn ir="/caja">Ver la caja</Btn>}><p className="nota ancho">La caja ya está abierta.</p></Paso>
+  if (p === '2') return <Paso t="Cuenta las cubetas" sub="Con cuántas empieza el local" n={2} de={2} uno pie={<><Cuadro debe={suma(loc)} va={suma(hs)} f={nc} texto={`Debe haber ${nc(suma(loc))}`} /><Btn ir={() => { registrar('caja.abrir', { fecha: hoy(), efectivo: va, plata: pl2, huevos: hs }); app.aviso('Caja abierta'); app.ir('/caja') }}>Abrir la caja</Btn></>}>
+    <ContarCubetas debe={loc} v={v} pon={setV} />
+    {suma(hs) !== suma(loc) && <p className="nota al ancho">Queda anotado como lo contaste. Si se quebraron, regístralos en «Dañados» para que el inventario cuadre.</p>}
+  </Paso>
+  return <Paso t="Abrir la caja" sub="Cuenta los billetes antes de vender" n={1} de={2} pie={<>{u ? <Cuadro debe={u.queda} va={va} vacio={!va && u.queda > 0} f={$m} texto={`Dejaron ${$m(u.queda)}`} /> : <div className="tot"><span>Empieza con</span><b>{$m(va)}</b></div>}<Btn ir={() => { setToco(true); app.ir('/abrir/2') }}>Seguir con las cubetas</Btn></>}>
+    {u && <Tar c="ancho"><Cabe n="moon" t="Así quedó la última vez" s={$m(u.queda)} v={u.plata && <Mini c="lleno" ir={() => setC({ b: { ...u.plata!.b }, l: u.plata!.ml?.length ? u.plata!.ml.map((x) => ({ ...x })) : [{ t: '', v: u.plata!.m }] })}>Está igual</Mini>} />{u.plata ? <Tira p={u.plata} /> : <p className="gris">Ese cierre no guardó cuáles billetes quedaron.</p>}</Tar>}
+    <ContarPlata c={c} pon={setC} />
+  </Paso>
+}
+
+// ─── Cerrar ─────────────────────────────────────────────────────────────────
+
+export function Cerrar({ p }: { p?: string }) {
+  const { estado: s, registrar, deshacer } = useDatos()
+  const app = useApp()
+  const [c, setC] = useState<Conteo>(VACIO)
+  const [v, setV] = useState<Record<string, number>>({})
+  const [saca, setSaca] = useState<Record<string, number>>({})
+  const [rato, setRato] = useState(false)
+  const [nota, setNota] = useState('')
+  const [toco, setToco] = useState(false)
+  const [hecho, setHecho] = useState<{ cid: string; queda: Plata; h: number; saco: number; rato: boolean; ventas: number } | null>(null)
+  const ca = cajaAhora(s), loc = existencias(s, 'local')
+  useDesdeElPrimero(((p === '2' || p === '3') && !toco) || (p === 'ok' && !hecho), '/cerrar')
+  if (p === 'ok' && hecho) return <Listo t="Caja cerrada" s={hecho.rato ? 'La puedes volver a abrir cuando quieras' : `Mañana empiezas con ${$m(sumaPlata(hecho.queda))}`} pie={<Btn ir="/caja">Listo</Btn>} deshacer={() => { deshacer(hecho.cid); app.ir('/caja'); app.aviso('Listo, sigue abierta') }}>
+    <Tar><Cabe n="cash" t="Quedó en la caja" s={$m(sumaPlata(hecho.queda))} /><Tira p={hecho.queda} /></Tar>
+    <Suma l={[['Cubetas en el local', nc(hecho.h)], ['Se sacó', $m(hecho.saco)], ['Ventas de hoy', $m(hecho.ventas)]]} />
+  </Listo>
+  if (!ca.turno) return <Paso t="Cerrar la caja" pie={<Btn ir="/abrir">Abrir la caja</Btn>}><p className="nota ancho">La caja ya está cerrada.</p></Paso>
+  const pla = aPlata(c), va = sumaPlata(pla), hs = contado(loc, v), nh = suma(hs), dh = nh - suma(loc), d = va - ca.debe
+  if (p === '2') return <Paso t="Cuenta las cubetas" sub="Cambia solo las que no coincidan" n={2} de={3} uno pie={<><Cuadro debe={suma(loc)} va={nh} f={nc} texto={`Debe haber ${nc(suma(loc))}`} /><Btn ir="/cerrar/3">Seguir</Btn></>}><ContarCubetas debe={loc} v={v} pon={setV} /></Paso>
+  if (p === '3') {
+    const saco = rato ? 0 : Object.entries(saca).reduce((a, [b, n]) => a + Number(b) * n, 0), queda: Plata = rato ? pla : { ...pla, b: Object.fromEntries(Object.entries(pla.b).map(([b, n]) => [b, n - (saca[b] ?? 0)]).filter(([, n]) => (n as number) > 0)) }
+    const res = (n: number, f: (x: number) => string) => (n ? `${n > 0 ? 'Sobra' : 'Falta'}${f(Math.abs(n)) === '1' ? '' : 'n'} ${f(Math.abs(n))}` : 'Cuadró')
+    const cerrar = () => {
+      const r = resumenCaja(s, hoy())
+      const cid = registrar('caja.cerrar', { fecha: ca.turno!.dia, contado: va, esperado: ca.debe, billetes: pla.b, monedas: pla.m, quedaManana: sumaPlata(queda), plata: queda, huevos: hs, huevosDebe: suma(loc), rato, nota: nota.trim() || undefined })
+      setHecho({ cid, queda, h: nh, saco, rato, ventas: r.ventasEfectivo + r.ventasTransferencia }); app.ir('/cerrar/ok', true)
+    }
+    return <Paso t="Cerrar la caja" sub={d || dh ? 'Puedes cerrar así y dejar una nota' : 'Todo cuadró'} n={3} de={3} pie={<><Btn ir={cerrar}>Cerrar la caja</Btn><p className="chi">Queda a tu nombre, con la hora</p></>}>
+      <div className="par ancho"><div className={`rsu ${d ? 'mal' : 'bien'}`}><Ic n={d ? 'x' : 'check'} /><small>Dinero</small><b>{res(d, $m)}</b><span>Contaste {$m(va)}</span></div><div className={`rsu ${dh ? 'mal' : 'bien'}`}><Ic n={dh ? 'x' : 'check'} /><small>Cubetas</small><b>{res(dh, nc)}</b><span>Contaste {nc(nh)}</span></div></div>
+      <G c="ancho" t="¿Hasta cuándo se cierra?"><Ops l={[{ id: 'no', t: 'Hasta mañana', s: 'Cierre del día', i: <Ic n="moon" /> }, { id: 'si', t: 'Por un rato', s: 'Se abre más tarde', i: <Ic n="clock" /> }]} v={rato ? 'si' : 'no'} pon={(x) => setRato(x === 'si')} /></G>
+      {rato ? <p className="nota ancho">El dinero se queda en la caja. Cuando vuelvas, la abres otra vez y sigues vendiendo.</p> : Object.keys(pla.b).length > 0 && <G c="ancho" t="¿Qué billetes sacas?"><Marco>{BILLETES.filter(([b]) => pla.b[b]).map(([b, img]) => <div key={b} className={`fila ${saca[b] ? 'con-n' : ''}`}><img className="bi" src={img} alt={`Billete de ${$m(b)}`} /><span className="t"><b>{$m(b)}</b><small>Hay {pla.b[b]}</small></span><Con v={saca[b] ?? 0} max={pla.b[b]} pon={(n) => setSaca({ ...saca, [b]: Math.min(n, pla.b[b]) })} que={`Sacar billetes de ${$m(b)}`} /></div>)}</Marco></G>}
+      <Tar c="ancho"><Cabe n="cash" t="Queda en la caja" s={saco ? `Sacas ${$m(saco)}` : 'No sacas nada'} v={<b className="cif gr2">{$m(sumaPlata(queda))}</b>} /><Tira p={queda} /></Tar>
+      {(d !== 0 || dh !== 0) && <Cam c="ancho" t="¿Qué pasó? (opcional)" v={nota} pon={setNota} ph="Ej. se dieron mal unas vueltas" />}
+    </Paso>
+  }
+  return <Paso t="Cuenta el dinero" sub="Billetes y monedas que hay ahora" n={1} de={3} pie={<><Cuadro debe={ca.debe} va={va} vacio={!va && ca.debe !== 0} f={$m} texto={`Debe haber ${$m(ca.debe)}`} /><Btn ir={() => { setToco(true); setSaca({}); app.ir('/cerrar/2') }}>Seguir con las cubetas</Btn></>}><ContarPlata c={c} pon={setC} /></Paso>
+}
+
+// ─── Días anteriores ────────────────────────────────────────────────────────
+
+export function CajaDias() {
+  const { estado: s } = useDatos()
+  const [ver, setVer] = useState(14)
+  const H = hoy(), lunes = sumarDias(H, -((diaSemana(H) + 6) % 7)), sem = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i))
+  const vende = (d: string) => { const r = resumenCaja(s, d); return r.ventasEfectivo + r.ventasTransferencia }
+  const vs = sem.map(vende), max = Math.max(...vs, 1), mes = mesDe(H)
+  const cer = s.turnos.filter((t) => t.cierre && mesDe(t.dia) === mes), mal = cer.filter((t) => t.cierre!.diferencia).length
+  const dias = [...new Set([...s.turnos.map((t) => t.dia), ...s.ventas.filter((v) => v.enCaja && !v.anulada).map((v) => v.dia)])].filter((d) => d < H).sort().reverse()
+  return <Hub id="cajadias" titulo="Caja" esc={<><p className="rot">Vendido esta semana</p><Num plata v={vs.reduce((a, b) => a + b, 0)} /><div className="bars cla" role="img" aria-label="Ventas por día">{sem.map((d, i) => <span key={d} className={d === H ? 'h' : ''}><em>{vs[i] ? Math.round(vs[i] / 1000).toLocaleString('es-CO') : ''}</em><i style={{ height: `${(vs[i] / max) * 62}%` }} />{d === H ? 'Hoy' : 'LMMJVSD'[i]}</span>)}</div><p className="rot"><small>En miles de pesos</small></p></>}>
+    <Tar><Cabe n="check" t={`Cómo ha cerrado en ${mesSolo(mes)}`} /><Tri c="dos" l={[{ n: cer.length - mal, t: 'Cuadrados' }, { n: mal, t: 'Con diferencia' }]} /></Tar>
+    <G c="ancho" t="Día por día">{dias.length ? <Marco>{dias.slice(0, ver).map((d, i) => { const r = resumenCaja(s, d), ts = s.turnos.filter((t) => t.dia === d), u = [...ts].reverse().find((t) => t.cierre), k = u?.cierre, dif = ts.reduce((a, t) => a + (t.cierre?.diferencia ?? 0), 0)
+      return <Det key={d} abre={!i} a={<><span className="t"><b>{may(diaC(d))}</b><small>{k ? `Cerró ${nombreDe(s, k.por)}, ${hora(k.en)}` : 'No se cerró'}</small></span><span className="v">{$m(r.ventasEfectivo + r.ventasTransferencia)}{k && <Eti c={dif ? 'mal' : 'bien'}>{difT(dif)}</Eti>}</span></>}>
+        <Tabla c="cen" cab={['Ventas', 'Gastos', 'Cubetas']} f={[[$m(r.ventasEfectivo + r.ventasTransferencia), $m(r.gastosEfectivo), nc(r.cubetasVendidas * CUBETA)]]} />
+        <Leyenda l={[['Efectivo', $m(r.ventasEfectivo)], ['Transferencia', $m(r.ventasTransferencia), 'y']]} />
+        {k && <><p className="sb">Esa noche quedaron <b>{$m(k.queda)}</b>{k.huevos && <> y <b>{nc(suma(k.huevos))} cubetas</b></>}</p>{k.plata ? <Tira p={k.plata} /> : <p className="gris chic">Ese cierre no guardó cuáles billetes quedaron.</p>}{k.nota && <p className="nota">{k.nota}</p>}</>}
+        {ts.length > 1 && <p className="gris">Ese día se abrió {ts.length} veces: {ts.map((t) => `${hora(t.en)} (${nombreDe(s, t.por)})`).join(', ')}.</p>}
+      </Det> })}</Marco> : <p className="nota">Aquí van quedando los días a medida que cierres la caja.</p>}{dias.length > ver && <button type="button" className="mini cen" onClick={() => setVer(ver + 30)}>Ver más</button>}</G>
+  </Hub>
 }

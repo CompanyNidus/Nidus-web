@@ -1,153 +1,133 @@
-// Gastos del mes: empresa (fijos + variables) y personales (Ana y David).
-import { useState, type ReactNode } from 'react'
-import { CampoFecha, Dinero, Pago, iconoGasto, idNuevo } from './comunes'
+// Gastos: los de la caja van aparte de los fijos, los variables y los personales. Al final suman todos.
+import { useState } from 'react'
+import { GastoFila, useDesdeElPrimero } from './compartidas'
+import { $m, CATEGORIAS, cuando, fechaL, iconoGasto, idNuevo, may, mesSolo, pl } from './cuentas'
 import { useDatos } from './datos'
-import type { NombreIcono } from './iconos'
-import { fijosDelMes, hoy, mesAnterior, mesDe, moneda, resumenGastos, type Gasto } from './motor'
-import { Barra, Boton, Campo, Confirmar, Etiqueta, Ficha, Fila, Hecho, Icono, Interruptor, Nota, NotaPie, Pantalla, Rejilla, Tarjeta, Titulo, Total, Vacio, Volver, diaCorto, mayus, mesNombre, mesSolo } from './ui'
+import { cuentaDe, fijosDelMes, hoy, mesAnterior, mesDe, resumenGastos, sumarDias, turnoAbierto, type Banco, type Gasto as TGasto } from './motor'
+import { Bancos, Barra, Btn, Cabe, Caja, Cam, Enlace, Fila, G, Hub, Ic, Linea, Listo, Mini, Minis, Monto, Nada, Num, Ops, PAGO, Paso, Pesos, Suma, Tabs, Tar, Tile, Tot, useApp } from './piezas'
 
-type Nav = { ir: (r: string) => void; atras: () => void }
-const sigMes = (m: string) => { const [y, n] = m.split('-').map(Number); return n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, '0')}` }
-const COLOR = { empresa: 'var(--bo)', fijo: '#6B0F1A', variable: '#E0912F', personal: '#2F7D8C' }
-const TONOS_PERSONA = ['linear-gradient(145deg,#3B97A6,#1C5763)', 'linear-gradient(145deg,#7C6BC9,#463A8C)', 'linear-gradient(145deg,#D9804A,#A24A1E)']
-/** Inicial de una persona sobre su color. */
-export const Avatar = ({ nombre, i = 0, size = 46 }: { nombre: string; i?: number; size?: number }) => <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.42, background: TONOS_PERSONA[i % 3] }}>{nombre.charAt(0).toUpperCase()}</span>
+const deQuien = (g: TGasto) => (cuentaDe(g) === 'personal' ? g.persona ?? '' : cuentaDe(g))
+const NOMBRE: Record<string, string> = { caja: 'Gasto de la caja', fijo: 'Gasto fijo', variable: 'Gasto variable' }
+const nomQ = (q: string) => NOMBRE[q] ?? `Personal de ${q}`
+const porFecha = (l: TGasto[]) => [...l].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.en - a.en)
+// El mes que se está mirando se comparte entre las pantallas del negocio.
+let mesVisto = ''
 
-/** «‹ diciembre ›» */
-export function SelectorMes({ mes, onChange, claro }: { mes: string; onChange: (m: string) => void; claro?: boolean }) {
-  const b = `btn-press grid h-10 w-10 shrink-0 place-items-center rounded-full disabled:opacity-30 ${claro ? 'bg-white/14' : 'bg-white text-(--bo) shadow-[0_0_0_1px_#1b0e1014]'}`
-  return <div className="flex shrink-0 items-center sm:gap-1.5"><button type="button" aria-label="Mes anterior" onClick={() => onChange(mesAnterior(mes))} className={b}><Icono n="back" size={18} /></button><span className="min-w-[94px] text-center text-[0.95rem] font-semibold">{mayus(mes.slice(0, 4) === hoy().slice(0, 4) ? mesSolo(mes) : mesNombre(mes))}</span><button type="button" aria-label="Mes siguiente" disabled={mes >= mesDe(hoy())} onClick={() => onChange(sigMes(mes))} className={b}><Icono n="right" size={18} /></button></div>
-}
-
-const Mas = ({ onClick, etiqueta }: { onClick: () => void; etiqueta: string }) => <button type="button" aria-label={etiqueta} onClick={onClick} className="btn-press sis-grad grid h-10 w-10 shrink-0 place-items-center rounded-full"><Icono n="plus" size={18} /></button>
-
-export function Gastos({ ir, atras }: Nav) {
+export function GastosCaja() {
   const { estado: s } = useDatos()
-  const [mes, setMes] = useState(mesDe(hoy()))
-  const g = resumenGastos(s, mes)
-  const ant = resumenGastos(s, mesAnterior(mes)).total
-  const dif = g.total - ant
-  const personas = [...new Set([...s.personas, ...Object.keys(g.porPersona)])]
-  const fijos = fijosDelMes(s, mes), faltan = fijos.filter((f) => !f.pagado)
-  const sub = (n: ReactNode, t: string, v: number, d: string, color: string, ruta: string, nuevo: string) => (
-    <div className="rounded-[20px] bg-(--sv) p-3.5"><div className="flex items-center gap-3"><button type="button" onClick={() => ir(ruta)} className="btn-press flex min-w-0 flex-1 items-center gap-3 text-left">{n}<span className="min-w-0 flex-1"><span className="block text-[0.9rem] text-(--se)">{t}</span><b className="block text-[1.3rem] font-semibold leading-tight tracking-[-0.03em]">{moneda(v)}</b></span></button><Mas etiqueta={`Agregar gasto: ${t}`} onClick={() => ir(nuevo)} /></div>
-      <div className="mt-3"><Barra valor={v} max={g.total} color={color} fondo="#E3DBD4" alto={7} /></div><p className="mt-2 text-[0.82rem] text-(--se)">{d}</p></div>
-  )
-  return (
-    <Pantalla titulo="Gastos" atras={atras} pie={<Boton icono="plus" onClick={() => ir('/gastos/nuevo')}>Anotar un gasto</Boton>}
-      cabeza={<header className="sis-portada relative overflow-hidden rounded-b-[38px] px-4 pb-24 pt-[max(1.1rem,env(safe-area-inset-top))] lg:rounded-[34px] lg:px-9 lg:py-9">
-        <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><Volver claro onClick={atras} /><h1 className="text-[1.45rem] font-semibold tracking-[-0.035em] lg:text-[2.1rem]">Gastos</h1></div><SelectorMes claro mes={mes} onChange={setMes} /></div>
-        <p className="mt-7 opacity-85">En {mesSolo(mes)} se han ido</p>
-        <p className="sis-grande mt-1.5 text-[clamp(2.7rem,13vw,4rem)]">{moneda(g.total)}</p>
-        {ant > 0 && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3.5 py-1.5 text-[0.9rem]"><Icono n={dif > 0 ? 'up' : 'down'} size={16} />{dif === 0 ? `Igual que ${mesSolo(mesAnterior(mes))}` : `${moneda(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'} que en ${mesSolo(mesAnterior(mes))}`}</p>}
-      </header>}
-      lado={<>
-        {faltan.length > 0 && <><Titulo>Fijos por pagar</Titulo><div className="sis-tarjeta px-4 py-1.5">{faltan.map((f) => <div key={f.id} className="border-b border-(--li) py-3 last:border-0"><Fila n={iconoGasto(f.nombre)} size={42} titulo={f.nombre} sub={moneda(f.valor)} derecha={<button type="button" onClick={() => ir(`/gastos/nuevo/fijo/-/${f.id}`)} className="btn-press min-h-10 rounded-full bg-(--bs) px-4 text-[0.9rem] font-semibold text-(--bo)">Pagar</button>} /></div>)}</div></>}
-        {g.porCategoria.length > 0 && <><Titulo>En qué se va más</Titulo><Tarjeta className="flex flex-col gap-4">{g.porCategoria.slice(0, 6).map((c) => <div key={c.tipo + c.nombre} className="flex items-center gap-3"><Ficha n={c.tipo === 'personal' ? 'user' : iconoGasto(c.nombre)} size={38} /><div className="min-w-0 flex-1"><p className="mb-1.5 flex justify-between gap-3 text-[0.92rem]"><span className="truncate">{c.nombre}</span><b className="font-semibold">{moneda(c.valor)}</b></p><Barra valor={c.valor} max={g.porCategoria[0].valor} color={COLOR[c.tipo]} alto={7} /></div></div>)}</Tarjeta></>}
-      </>}>
-      <Tarjeta className="relative z-10 -mt-[72px] lg:mt-0" onClick={() => ir('/gastos/tope')}>
-        {s.tope > 0 ? <><Fila n="target" titulo={g.total > s.tope ? `Te pasaste ${moneda(g.total - s.tope)}` : `Te quedan ${moneda(s.tope - g.total)}`} sub={`Tope del mes: ${moneda(s.tope)}`} /><span className="mt-3.5 block"><Barra valor={g.total} max={s.tope} color={g.total > s.tope ? '#B3261E' : g.total > s.tope * 0.85 ? 'var(--va)' : 'var(--ok)'} /></span></> : <Fila n="target" titulo="Ponle un tope al mes" sub="Te avisa cuando estés cerca de gastarlo" />}
-      </Tarjeta>
-      <Titulo>De dónde sale ese total</Titulo>
-      <div className="grid items-start gap-3.5 md:grid-cols-2">
-        <Tarjeta className="flex flex-col gap-3"><Fila n="store" titulo="Empresa" sub="Lo que cuesta trabajar" derecha={<b className="text-[1.25rem] font-semibold tracking-[-0.03em]">{moneda(g.empresa)}</b>} />
-          {sub(<Ficha n="calendar" size={44} />, 'Fijos', g.fijos, fijos.length ? `${fijos.length - faltan.length} de ${fijos.length} pagados` : 'Arriendo, servicios, sueldos…', COLOR.fijo, '/gastos/fijos', '/gastos/nuevo/fijo')}
-          {sub(<Ficha n="fuel" size={44} />, 'Variables', g.variables, 'Gasolina, empaques, arreglos…', COLOR.variable, '/gastos/variables', '/gastos/nuevo/variable')}</Tarjeta>
-        <Tarjeta className="flex flex-col gap-3"><Fila n="users" titulo="Personal" sub={`Lo de ${personas.join(' y ')}`} derecha={<b className="text-[1.25rem] font-semibold tracking-[-0.03em]">{moneda(g.personal)}</b>} />
-          {personas.map((p, i) => { const n = g.lista.filter((x) => x.tipo === 'personal' && x.persona === p).length; return <div key={p}>{sub(<Avatar nombre={p} i={i} size={44} />, p, g.porPersona[p] ?? 0, `${n} ${n === 1 ? 'gasto' : 'gastos'} en ${mesSolo(mes)}`, COLOR.personal, `/gastos/personal/${p}`, `/gastos/nuevo/personal/${p}`)}</div> })}</Tarjeta>
-      </div>
-      <Tarjeta><p className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-(--se)">Empresa {moneda(g.empresa)} + Personal {moneda(g.personal)}</span><b className="text-[1.4rem] font-semibold tracking-[-0.03em]">= {moneda(g.total)}</b></p></Tarjeta>
-    </Pantalla>
-  )
+  const app = useApp()
+  const H = hoy(), mes = mesDe(H), [ver, setVer] = useState(30)
+  const todos = porFecha(s.gastos.filter((g) => !g.anulado && cuentaDe(g) === 'caja')), l = todos.filter((g) => mesDe(g.fecha) === mes), de = todos.filter((g) => g.fecha === H), antes = todos.filter((g) => g.fecha !== H)
+  const cat: Record<string, number> = {}
+  for (const g of l) cat[g.categoria] = (cat[g.categoria] ?? 0) + g.valor
+  const cs = Object.entries(cat).sort((a, b) => b[1] - a[1])
+  return <Hub id="gastos" titulo="Caja" esc={<><p className="rot">Gastos de la caja en {mesSolo(mes)}</p><Num plata v={l.reduce((a, g) => a + g.valor, 0)} /><p className="rot"><small>Salen del efectivo del local y se restan al cerrar</small></p><Btn c="ama" ir="/gasto/caja">Anotar gasto de la caja</Btn></>}>
+    <G t="Hoy"><Caja>{de.map((g) => <GastoFila key={g.id} g={g} />)}{!de.length && <Nada>Hoy no ha salido nada de la caja</Nada>}</Caja></G>
+    {antes.length > 0 && <G t="Días anteriores"><Caja>{antes.slice(0, ver).map((g) => <GastoFila key={g.id} g={g} dia />)}</Caja>{antes.length > ver && <button type="button" className="mini cen" onClick={() => setVer(ver + 50)}>Ver más</button>}</G>}
+    {cs.length > 0 && <Tar><Cabe n="chart" t="En qué se va la caja" s={may(mesSolo(mes))} />{cs.map(([t, n]) => <Linea key={t} t={t} v={$m(n)} n={n} max={cs[0][1]} />)}</Tar>}
+    {app.admin && <Tar><Cabe n="lock" t="Los demás gastos van aparte" s={`Fijos, variables, ${s.personas.join(' y ')}`} /><Minis><Mini ir="/negocio">Ver gastos del negocio</Mini></Minis></Tar>}
+  </Hub>
 }
 
-export function Tope({ atras }: Nav) {
+const mesSig = (m: string) => mesDe(sumarDias(m + '-28', 5))
+export function Negocio() {
+  const { estado: s } = useDatos()
+  const app = useApp(), actual = mesDe(hoy())
+  const [mes, setM] = useState(mesVisto || actual)
+  const pon = (m: string) => { mesVisto = m === actual ? '' : m; setM(m) }
+  const r = resumenGastos(s, mes), an = resumenGastos(s, mesAnterior(mes)).total, dif = r.total - an, fij = fijosDelMes(s, mes), falta = fij.filter((f) => !f.pagado)
+  const n = (q: string) => r.lista.filter((g) => deQuien(g) === q).length, nombres = [...new Set([...s.personas, ...Object.keys(r.porPersona)])]
+  const linea = (i: Parameters<typeof Tile>[0]['n'], t: string, sub: string, v: number, ir: string, q: string) => <div key={q} className="lg"><button type="button" onClick={() => app.ir(ir)}><Tile n={i} /><span className="t"><b>{t}</b><small>{sub}</small></span><span className="v">{$m(v)}</span></button><button type="button" className="suma-b" aria-label={`Anotar en ${t}`} onClick={() => app.ir(`/gasto/${q}`)}><Ic n="plus" /></button><Barra l={[[v]]} t={r.total} /></div>
+  const partes: [string, number][] = [['Caja', r.caja], ['Fijos', r.fijos], ['Variables', r.variables], ...nombres.map((p): [string, number] => [p, r.porPersona[p] ?? 0])], max = Math.max(...partes.map((x) => x[1]), 1)
+  return <Hub id="negocio" titulo="Caja" esc={<><div className="mes"><button type="button" className="vid" aria-label="Mes anterior" onClick={() => pon(mesAnterior(mes))}><Ic n="back" /></button><span>Todo el negocio, {mesSolo(mes)}{mes.slice(0, 4) !== actual.slice(0, 4) ? ` de ${mes.slice(0, 4)}` : ''}</span><button type="button" className="vid" disabled={mes >= actual} aria-label="Mes siguiente" onClick={() => pon(mesSig(mes))}><Ic n="right" /></button></div><Num plata v={r.total} /><p className="rot"><small>{an ? (dif ? `${$m(Math.abs(dif))} ${dif < 0 ? 'menos' : 'más'} que en ${mesSolo(mesAnterior(mes))}` : `Igual que en ${mesSolo(mesAnterior(mes))}`) : `${pl(r.lista.length, 'gasto anotado', 'gastos anotados')}`}</small></p><button type="button" className="tope vid" onClick={() => app.ir('/tope')}>{s.tope ? <><span>{r.total > s.tope ? 'Se pasaron' : 'Quedan'} <b>{$m(Math.abs(s.tope - r.total))}</b></span><span>Tope {$m(s.tope)}</span><Barra l={[[r.total]]} t={s.tope} /></> : <span>Poner un <b>tope para el mes</b></span>}</button></>}>
+    <p className="solo ancho"><Ic n="lock" />Esto solo lo ven los administradores</p>
+    <Tar><Cabe n="caja" t="De la caja" s="Efectivo del local, día a día" v={<b className="cif gr2">{$m(r.caja)}</b>} />{linea('receipt', 'Caja', pl(n('caja'), 'gasto', 'gastos'), r.caja, '/gastos', 'caja')}</Tar>
+    <Tar><Cabe n="store" t="De la empresa" s="No salen de la caja" v={<b className="cif gr2">{$m(r.empresa)}</b>} />{linea('calendar', 'Fijos', fij.length ? `${fij.length - falta.length} de ${fij.length} pagados` : 'Arriendo, luz, nómina…', r.fijos, '/fijos', 'fijo')}{linea('truck', 'Variables', n('variable') ? pl(n('variable'), 'gasto', 'gastos') : 'Flete, publicidad…', r.variables, '/variables', 'variable')}</Tar>
+    <Tar><Cabe n="users" t={s.personas.join(' y ')} s="Lo que gastan en la casa" v={<b className="cif gr2">{$m(r.personal)}</b>} />{nombres.map((p) => linea('user', p, pl(n(p), 'gasto', 'gastos'), r.porPersona[p] ?? 0, `/personal/${p}`, p))}</Tar>
+    <Tar><Cabe n="chart" t="Así suma todo" />{partes.map(([t, v]) => <Linea key={t} t={t} v={$m(v)} n={v} max={max} />)}<p className="igual">Todo el negocio <b>{$m(r.total)}</b></p></Tar>
+    {falta.length > 0 && <G t="Fijos por pagar" d={<Enlace ir="/fijos">Ver fijos</Enlace>}><Caja>{falta.map((f) => <Pendiente key={f.id} f={f} s="Se paga cada mes" />)}</Caja></G>}
+  </Hub>
+}
+const Pendiente = ({ f, s, abrir }: { f: { id: string; nombre: string; valor: number }; s: string; abrir?: () => void }) => <div className="fila pen"><Tile n={iconoGasto(f.nombre)} /><span className="t"><b>{f.nombre}</b><small>{s}{abrir && <>. <button type="button" className="enl2" onClick={abrir}>Cambiar</button></>}</small></span><span className="v">{$m(f.valor)}</span><Mini c="lleno" ir={`/gasto/fijo/3/${f.id}`}>Pagar</Mini></div>
+
+/** La lista de una cuenta: fijos, variables o los de una persona. */
+export function GastosDe({ q }: { q: string }) {
   const { estado: s, registrar } = useDatos()
-  const [v, setV] = useState(s.tope)
-  const ant = resumenGastos(s, mesAnterior(mesDe(hoy()))).total
-  return (
-    <Pantalla titulo="Tope del mes" sub="Lo máximo que quieres gastar" atras={atras} pie={<Boton onClick={() => { registrar('config.tope', { valor: v }); atras() }}>Guardar el tope</Boton>}>
-      <Dinero grande etiqueta="¿Cuánto como máximo?" valor={v} onChange={setV} />
-      <Nota n="target">{ant ? `El mes pasado se fueron ${moneda(ant)}. ` : ''}Déjalo vacío si no quieres usar tope.</Nota>
-    </Pantalla>
-  )
-}
-
-export function ListaGastos({ tipo, persona, ir, atras }: { tipo: Gasto['tipo']; persona?: string; ir: (r: string) => void; atras: () => void }) {
-  const { estado: s, registrar } = useDatos()
-  const [mes, setMes] = useState(mesDe(hoy()))
-  const [anular, setAnular] = useState<number | null>(null)
-  const [quitar, setQuitar] = useState<string | null>(null)
-  const [nuevo, setNuevo] = useState(false)
-  const [nom, setNom] = useState('')
-  const [val, setVal] = useState(0)
-  const lista = resumenGastos(s, mes).lista.filter((g) => g.tipo === tipo && (!persona || g.persona === persona)).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
-  const total = lista.reduce((a, g) => a + g.valor, 0)
-  const cats = Object.entries(lista.reduce<Record<string, number>>((a, g) => ({ ...a, [g.categoria]: (a[g.categoria] ?? 0) + g.valor }), {})).sort((a, b) => b[1] - a[1])
-  const fijos = tipo === 'fijo' ? fijosDelMes(s, mes) : []
-  const color = COLOR[tipo]
-  const titulo = tipo === 'fijo' ? 'Gastos fijos' : tipo === 'variable' ? 'Gastos variables' : `Gastos de ${persona}`
-  return (
-    <Pantalla titulo={titulo} atras={atras} pie={<Boton icono="plus" onClick={() => ir(`/gastos/nuevo/${tipo}${persona ? '/' + persona : ''}`)}>Anotar un gasto</Boton>}
-      lado={<><Titulo>Pagos del mes</Titulo>{lista.length ? <div className="sis-tarjeta px-4 py-1.5">{lista.map((g) => <div key={g.id} className="flex items-center gap-3 border-b border-(--li) py-3 last:border-0"><Ficha n={iconoGasto(g.categoria)} size={42} /><div className="min-w-0 flex-1"><p className="font-medium leading-tight">{g.categoria}</p><p className="mt-0.5 text-[0.82rem] leading-snug text-(--se)">{diaCorto(g.fecha)} · {g.pago === 'efectivo' ? (g.deCaja ? 'De la caja' : 'Efectivo') : g.banco ?? 'Transferencia'}{g.nota ? ` · ${g.nota}` : ''}</p></div><b className="font-semibold">{moneda(g.valor)}</b>{g.id < 9e12 && <button type="button" aria-label={`Anular ${g.categoria}`} onClick={() => setAnular(g.id)} className="btn-press -mr-2 grid h-10 w-10 place-items-center rounded-full text-(--se)"><Icono n="trash" size={17} /></button>}</div>)}</div> : <Vacio n="receipt" texto={`Sin gastos en ${mesSolo(mes)}.`} />}</>}>
-      <div className="flex justify-center md:justify-start"><SelectorMes mes={mes} onChange={setMes} /></div>
-      <Tarjeta className="!p-5"><p className="text-(--se)">{tipo === 'fijo' ? 'Pagado' : 'Van'} en {mesSolo(mes)}</p><p className="sis-grande mt-1 text-[2.5rem]">{moneda(total)}</p>
-        {cats.length > 0 && tipo !== 'fijo' && <div className="mt-5 flex flex-col gap-4">{cats.map(([c, x]) => <div key={c} className="flex items-center gap-3"><Ficha n={iconoGasto(c)} size={40} /><div className="min-w-0 flex-1"><p className="mb-1.5 flex justify-between gap-3"><span className="truncate">{c}</span><b className="font-semibold">{moneda(x)}</b></p><Barra valor={x} max={cats[0][1]} color={color} /></div></div>)}</div>}</Tarjeta>
-      {tipo === 'fijo' && <>
-        <Titulo sub="Se repiten cada mes: así sabes cuáles faltan" derecha={<button type="button" onClick={() => setNuevo(!nuevo)} className="btn-press shrink-0 py-1 font-semibold text-(--bo)">{nuevo ? 'Cerrar' : 'Agregar'}</button>}>Los de cada mes</Titulo>
-        {nuevo && <Tarjeta className="flex flex-col gap-4"><Campo etiqueta="¿Cuál es?" valor={nom} onChange={setNom} placeholder="Ej. Arriendo de la bodega" /><Dinero etiqueta="¿Cuánto vale al mes?" valor={val} onChange={setVal} /><Boton disabled={!nom.trim() || !val} onClick={() => { registrar('fijo.guardar', { id: idNuevo('f'), nombre: nom.trim(), valor: val }); setNom(''); setVal(0); setNuevo(false) }}>Agregar a los fijos</Boton></Tarjeta>}
-        <Rejilla>{fijos.map((f) => <Tarjeta key={f.id} className="flex flex-col gap-3"><Fila n={iconoGasto(f.nombre)} titulo={f.nombre} sub={f.pagado ? `Pagado el ${diaCorto(f.pagadoEl!)}` : moneda(f.valor)} derecha={f.pagado ? <Etiqueta tono="verde">Pagado</Etiqueta> : <Etiqueta tono="dorado">Falta</Etiqueta>} />
-          {!f.pagado && <div className="flex gap-2"><Boton tipo="suave" className="!min-h-12" onClick={() => ir(`/gastos/nuevo/fijo/-/${f.id}`)}>Pagar</Boton><button type="button" aria-label={`Quitar ${f.nombre} de los fijos`} onClick={() => setQuitar(f.id)} className="btn-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-(--sv) text-(--se)"><Icono n="trash" size={18} /></button></div>}</Tarjeta>)}</Rejilla>
-        {!fijos.length && !nuevo && <Vacio n="calendar" texto="Agrega arriendo, servicios y sueldos para saber cuáles ya pagaste." />}
-      </>}
-      <Confirmar abierta={anular !== null} titulo="¿Anular este gasto?" texto="Se resta del mes. Queda anotado en el historial." si="Sí, anular" onSi={() => { registrar('anular', { ref: anular }); setAnular(null) }} onNo={() => setAnular(null)} />
-      <Confirmar abierta={quitar !== null} titulo="¿Quitarlo de los fijos?" texto="Los pagos que ya hiciste se quedan." si="Sí, quitar" onSi={() => { registrar('fijo.borrar', { id: quitar }); setQuitar(null) }} onNo={() => setQuitar(null)} />
-    </Pantalla>
-  )
-}
-
-const CATS: Record<Gasto['tipo'], string[]> = {
-  fijo: [], variable: ['Gasolina', 'Empaques', 'Arreglos', 'Transporte', 'Aseo', 'Otro'], personal: ['Mercado', 'Casa', 'Transporte', 'Salud', 'Regalos', 'Otro'],
-}
-const TIPOS: { id: Gasto['tipo']; nombre: string; n: NombreIcono; sub: string }[] = [{ id: 'fijo', nombre: 'Fijo', n: 'calendar', sub: 'Empresa, cada mes' }, { id: 'variable', nombre: 'Variable', n: 'fuel', sub: 'Empresa, cambia' }, { id: 'personal', nombre: 'Personal', n: 'users', sub: 'De la casa' }]
-
-export function NuevoGasto({ tipoInicial, persona, fijoId, atras }: { tipoInicial?: Gasto['tipo']; persona?: string; fijoId?: string; atras: () => void }) {
-  const { estado: s, registrar } = useDatos()
-  const fijo = fijoId ? s.fijos.find((f) => f.id === fijoId) : undefined
-  const [tipo, setTipo] = useState<Gasto['tipo']>(tipoInicial ?? 'variable')
-  const [cat, setCat] = useState(fijo?.nombre ?? '')
-  const [otra, setOtra] = useState('')
-  const [quien, setQuien] = useState(persona && persona !== '-' ? persona : s.personas[0] ?? 'Ana')
-  const [valor, setValor] = useState(fijo?.valor ?? 0)
-  const [fecha, setFecha] = useState(hoy())
-  const [pago, setPago] = useState<'efectivo' | 'transferencia'>('efectivo')
-  const [banco, setBanco] = useState('Bancolombia')
-  const [deCaja, setDeCaja] = useState(false)
-  const [nota, setNota] = useState('')
-  const [listo, setListo] = useState(false)
-  const pagados = new Set(fijosDelMes(s, mesDe(fecha)).filter((f) => f.pagado).map((f) => f.nombre))
-  const categorias = tipo === 'fijo' ? [...s.fijos.map((f) => f.nombre), 'Otro'] : CATS[tipo]
-  const categoria = cat === 'Otro' ? otra.trim() : cat
-  const guardar = () => {
-    const f = tipo === 'fijo' ? s.fijos.find((x) => x.nombre === cat) : undefined
-    registrar('gasto.registrar', { tipo, categoria, persona: tipo === 'personal' ? quien : undefined, valor, fecha, pago, banco: pago === 'transferencia' ? banco : undefined, deCaja: pago === 'efectivo' && deCaja, nota: nota || undefined, fijoId: f?.id })
-    setListo(true)
-    window.scrollTo({ top: 0 })
+  const app = useApp(), mes = mesVisto || mesDe(hoy())
+  const l = porFecha(s.gastos.filter((g) => !g.anulado && mesDe(g.fecha) === mes && deQuien(g) === q)), total = l.reduce((a, g) => a + g.valor, 0)
+  if (q === 'fijo') {
+    const f = fijosDelMes(s, mes), falta = f.filter((x) => !x.pagado), otros = f.filter((x) => x.pagado)
+    const cambiar = (x: (typeof f)[number]) => app.abrir(x.nombre, <EditarFijo f={x} guardar={(valor) => { registrar('fijo.guardar', { id: x.id, nombre: x.nombre, valor }); app.cerrar(); app.aviso('Guardado') }} quitar={() => app.confirmar({ q: `¿Quitar ${x.nombre}?`, s: 'Ya no sale cada mes. Lo que ya se pagó no se borra.', si: 'Sí, quitar', aviso: 'Gasto fijo quitado', hacer: () => registrar('fijo.borrar', { id: x.id }) })} />)
+    return <Paso t="Gastos fijos" sub="Los que se repiten cada mes" pie={<><Tot a="Al mes" b={$m(f.reduce((a, x) => a + x.valor, 0))} /><Btn c="dos" ir="/gasto/fijo">Agregar uno fijo</Btn></>}>
+      <G c="ancho" t={f.length ? `${otros.length} de ${f.length} pagados en ${mesSolo(mes)}` : undefined}><Caja>{falta.map((x) => <Pendiente key={x.id} f={x} s="Falta pagar" abrir={() => cambiar(x)} />)}{otros.map((x) => <Fila key={x.id} n={iconoGasto(x.nombre)} t={x.nombre} s={`Pagado el ${fechaL(x.pagadoEl!)}`} v={$m(x.valor)} ir={() => cambiar(x)} />)}{!f.length && <Nada>Agrega el arriendo, la luz o la nómina: te recordamos cuál falta pagar.</Nada>}</Caja></G>
+      {l.length > 0 && <G c="ancho" t="Pagos de este mes"><Caja>{l.map((g) => <GastoFila key={g.id} g={g} dia />)}</Caja></G>}
+    </Paso>
   }
-  if (listo) return <Hecho titulo={moneda(valor)} texto={`${categoria}${tipo === 'personal' ? `, personal de ${quien}` : ', de la empresa'}`} atras={atras} otra={() => { setValor(0); setNota(''); setCat(''); setOtra(''); setListo(false) }} otraTexto="Anotar otro gasto" />
-  return (
-    <Pantalla titulo="Nuevo gasto" atras={atras} pie={<><Total a={categoria || 'Elige qué fue'} b={moneda(valor)} /><Boton disabled={!valor || !categoria} onClick={guardar}>{!valor ? 'Escribe el valor' : !categoria ? 'Elige qué fue' : 'Guardar gasto'}</Boton><NotaPie>Queda a tu nombre, con la hora</NotaPie></>}>
-      <Dinero grande etiqueta="¿Cuánto fue?" valor={valor} onChange={setValor} />
-      <Titulo>¿De qué tipo?</Titulo>
-      <div className="grid grid-cols-3 gap-2.5">{TIPOS.map((t) => <Tarjeta key={t.id} elegida={tipo === t.id} onClick={() => { setTipo(t.id); setCat('') }} className="flex flex-col !px-1.5 !py-3.5 text-center"><span className="flex flex-col items-center gap-2"><Ficha n={t.n} size={46} /><b className="font-semibold">{t.nombre}</b><span className="-mt-1.5 text-[0.76rem] leading-tight text-(--se)">{t.sub}</span></span></Tarjeta>)}</div>
-      {tipo === 'personal' && <><Titulo>¿De quién?</Titulo><div className="flex gap-2.5">{s.personas.map((p, i) => <button key={p} type="button" aria-pressed={quien === p} onClick={() => setQuien(p)} className={`btn-press flex min-h-[58px] min-w-0 flex-1 items-center gap-3 rounded-full bg-white pl-2 pr-4 font-medium ${quien === p ? 'shadow-[inset_0_0_0_2.5px_var(--bo)]' : 'shadow-[inset_0_0_0_1px_#1b0e1014]'}`}><Avatar nombre={p} i={i} size={42} />{p}</button>)}</div></>}
-      <Titulo>¿En qué se fue?</Titulo>
-      <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6">{categorias.map((c) => <Tarjeta key={c} elegida={cat === c} onClick={() => { setCat(c); const f = tipo === 'fijo' && s.fijos.find((x) => x.nombre === c); if (f && !valor) setValor(f.valor) }} className="!px-1 !py-3 text-center"><span className="flex flex-col items-center gap-2 text-[0.86rem] font-medium leading-tight"><Ficha n={c === 'Otro' ? 'plus' : iconoGasto(c)} size={40} /><span className="line-clamp-2 break-words">{c}</span>{tipo === 'fijo' && pagados.has(c) && <Etiqueta tono="verde">Pagado</Etiqueta>}</span></Tarjeta>)}</div>
-      {cat === 'Otro' && <Campo etiqueta="¿Qué fue?" valor={otra} onChange={setOtra} placeholder="Escríbelo en pocas palabras" />}
-      <Titulo>¿Cómo se pagó?</Titulo>
-      <Pago pago={pago} banco={banco} onPago={setPago} onBanco={setBanco} />
-      {pago === 'efectivo' && <Tarjeta><Fila n="caja" titulo="Salió de la caja del local" sub="Se resta de lo que debe haber hoy" derecha={<Interruptor valor={deCaja} onChange={setDeCaja} etiqueta="Salió de la caja del local" />} /></Tarjeta>}
-      <div className="grid gap-4 md:grid-cols-2"><CampoFecha etiqueta="Fecha" valor={fecha} onChange={setFecha} /><Campo etiqueta="Nota (opcional)" valor={nota} onChange={setNota} placeholder="Ej. tanqueada para Novaterra" /></div>
-    </Pantalla>
-  )
+  const per = q !== 'variable'
+  return <Paso t={per ? `Gastos de ${q}` : 'Gastos variables'} sub={`${per ? 'Personales' : 'De la empresa'}, en ${mesSolo(mes)}`} pie={<><Tot a="En total" b={$m(total)} /><Btn ir={`/gasto/${q}`}>Anotar un gasto</Btn></>}><G c="ancho"><Caja>{l.map((g) => <GastoFila key={g.id} g={g} dia />)}{!l.length && <Nada>No hay gastos en {mesSolo(mes)}</Nada>}</Caja></G></Paso>
+}
+function EditarFijo({ f, guardar, quitar }: { f: { valor: number }; guardar: (v: number) => void; quitar: () => void }) {
+  const [v, setV] = useState(f.valor)
+  return <><label className="cam">Cuánto se paga al mes<Pesos c="" v={v} pon={setV} que="Valor al mes" foco /></label><div className="par"><button type="button" className="btn dos" onClick={quitar}>Quitar</button><button type="button" className="btn" disabled={!v} onClick={() => guardar(v)}>Guardar</button></div></>
+}
+
+// ─── Anotar un gasto ────────────────────────────────────────────────────────
+
+export function Gasto({ q: cual = 'caja', p, fijo }: { q?: string; p?: string; fijo?: string }) {
+  const { estado: s, registrar, deshacer } = useDatos()
+  const app = useApp()
+  const q = app.admin ? cual : 'caja', cj = q === 'caja', H = hoy()
+  const fi = fijo ? s.fijos.find((x) => x.id === fijo) : undefined
+  const [valor, setValor] = useState(fi?.valor ?? 0)
+  const [cat, setCat] = useState(fi?.nombre ?? '')
+  const [otra, setOtra] = useState('')
+  const [nota, setNota] = useState('')
+  const [pago, setPago] = useState<'efectivo' | 'transferencia'>('efectivo')
+  const [banco, setBanco] = useState<Banco>('Nequi')
+  const [ya, setYa] = useState(true)
+  const [fecha, setFecha] = useState(H)
+  const [libre, setLibre] = useState(false)
+  const [hecho, setHecho] = useState<{ cids: string[]; cat: string; valor: number; q: string; fecha: string } | null>(null)
+  const base = `/gasto/${q}`, lista = CATEGORIAS[(q in CATEGORIAS ? q : 'personal') as keyof typeof CATEGORIAS], nombre = cat === 'Otro' ? otra.trim() : cat, quienes = ['caja', 'fijo', 'variable', ...s.personas]
+  useDesdeElPrimero(((p === '2' || p === '3') && !valor) || (p === '3' && !nombre) || (p === 'ok' && !hecho), base)
+  const guardar = () => {
+    const cids: string[] = []
+    if (cj) cids.push(registrar('gasto.registrar', { tipo: 'caja', categoria: nombre, valor, pago: 'efectivo', deCaja: true, fecha: H, nota: nota.trim() || undefined }))
+    else {
+      let fijoId = fi?.id
+      if (q === 'fijo' && !fijoId) {
+        fijoId = s.fijos.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase())?.id
+        if (!fijoId) { fijoId = idNuevo('f'); registrar('fijo.guardar', { id: fijoId, nombre, valor }) }
+      }
+      if (q !== 'fijo' || ya) cids.push(registrar('gasto.registrar', { tipo: q === 'fijo' || q === 'variable' ? q : 'personal', categoria: nombre, ...(q === 'fijo' || q === 'variable' ? {} : { persona: q }), valor, pago, ...(pago === 'transferencia' ? { banco } : {}), deCaja: false, fecha, nota: nota.trim() || undefined, ...(fijoId ? { fijoId } : {}) }))
+    }
+    setHecho({ cids, cat: nombre, valor, q, fecha: cj ? H : fecha }); setValor(0); setCat(''); setOtra(''); setNota(''); setYa(true); app.ir(base + '/ok', true)
+  }
+  if (p === 'ok' && hecho) return <Listo t={hecho.cids.length ? 'Gasto guardado' : 'Gasto fijo agregado'} s={`${hecho.cat}, ${$m(hecho.valor)}`} pie={<><Btn ir={hecho.q === 'caja' ? '/gastos' : hecho.q === 'fijo' ? '/fijos' : '/negocio'}>Listo</Btn><Btn c="dos" ir={`/gasto/${hecho.q}`}>Anotar otro</Btn></>} deshacer={hecho.cids.length ? () => { deshacer(...hecho.cids); app.ir(hecho.q === 'caja' ? '/gastos' : '/negocio'); app.aviso('Listo, se deshizo') } : undefined}><Suma l={[['Tipo', nomQ(hecho.q)], ['Fecha', cuando(hecho.fecha)]]} /></Listo>
+  if (p === '3' && !cj) return <Paso t="¿Cómo se pagó?" sub={`${nombre}, ${$m(valor)}`} n={3} de={3} pie={<Btn disabled={!valor} ir={guardar}>{q === 'fijo' && !ya ? 'Guardar gasto fijo' : 'Guardar gasto'}</Btn>}>
+    {fi && <label className="cam ancho">¿Cuánto llegó este mes?<Pesos c="" v={valor} pon={setValor} que="Valor de este mes" /></label>}
+    {q === 'fijo' && !fi && <G c="ancho" t="¿Ya se pagó este mes?"><Ops l={[{ id: 'si', t: 'Sí, ya' }, { id: 'no', t: 'Todavía no', s: 'Te lo recordamos' }]} v={ya ? 'si' : 'no'} pon={(x) => setYa(x === 'si')} /></G>}
+    {(q !== 'fijo' || ya) && <>
+      <G t="Pago"><Ops l={PAGO} v={pago} pon={setPago} /></G>
+      {pago === 'efectivo' ? <div className="gru"><p className="nota">No se resta de la caja del local. Si salió de ahí, anótalo como gasto de la caja.</p></div> : <G t="¿De qué cuenta?"><Bancos v={banco} pon={setBanco} /></G>}
+      <G c="ancho" t="¿Qué día?"><Ops n={3} l={[{ id: H, t: 'Hoy' }, { id: sumarDias(H, -1), t: 'Ayer' }, { id: 'otro', t: 'Otro día', s: libre ? cuando(fecha) : undefined }]} v={libre ? 'otro' : fecha} pon={(d) => { setLibre(d === 'otro'); if (d !== 'otro') setFecha(d) }} />{libre && <label className="cam">¿Cuál?<input type="date" max={H} value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} /></label>}</G>
+    </>}
+  </Paso>
+  if (p === '2') return <Paso t="¿En qué se fue?" sub={`${$m(valor)}, ${nomQ(q).toLowerCase()}`} n={2} de={cj ? 2 : 3} pie={cj ? <>{!turnoAbierto(s) && <p className="nota al">La caja está cerrada: este gasto no se va a restar hasta que la abras.</p>}<Btn disabled={!nombre} ir={guardar}>Guardar gasto</Btn></> : <Btn disabled={!nombre} ir={base + '/3'}>Seguir</Btn>}>
+    <div className="ancho"><Ops l={lista.map(([i, t]) => ({ id: t, t, i: <Ic n={i} /> }))} v={cat} pon={setCat} /></div>
+    {cat === 'Otro' && <Cam c="ancho" t="¿En qué?" v={otra} pon={setOtra} ph="Escribe el nombre del gasto" />}
+    {cj ? <p className="nota ancho">Se paga con el efectivo de la caja y se resta de lo que debe haber hoy.</p> : q === 'fijo' && <p className="nota ancho">Se repite cada mes. Te lo recordamos cuando falte pagarlo.</p>}
+    <Cam c="ancho" t="Nota (opcional)" v={nota} pon={setNota} ph="Ej. tanqueada" />
+  </Paso>
+  return <Paso t="¿Cuánto fue?" sub={nomQ(q)} n={1} de={cj ? 2 : 3} pie={<Btn disabled={!valor} ir={base + '/2'}>Seguir</Btn>}>
+    {app.admin ? <div className="ancho"><Tabs l={quienes.map(may)} on={Math.max(0, quienes.indexOf(q))} pon={(i) => { setCat(''); app.ir(`/gasto/${quienes[i]}`, true) }} /></div> : <p className="nota ancho">Sale del efectivo de la caja.</p>}
+    <Monto v={valor} pon={setValor} />
+  </Paso>
+}
+
+export function Tope() {
+  const { estado: s, registrar } = useDatos()
+  const app = useApp()
+  const [v, setV] = useState(s.tope)
+  return <Paso t="Tope del mes" sub="Lo máximo que quieren gastar" pie={<Btn ir={() => { registrar('config.tope', { valor: v }); app.aviso('Tope guardado'); app.atras() }}>Guardar</Btn>}><Monto v={v} pon={setV} /><p className="gris cen ancho">Van {$m(resumenGastos(s, mesDe(hoy())).total)}. Déjalo en cero si no lo quieres usar</p></Paso>
 }

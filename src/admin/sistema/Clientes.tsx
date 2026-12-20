@@ -1,103 +1,98 @@
-// Clientes: por mayor, Novaterra y al detal.
+// Clientes: Novaterra, al detal y por mayor. Dónde viven, qué compran y sus precios.
 import { useState } from 'react'
-import { Dinero, idNuevo } from './comunes'
+import { Tres } from './compartidas'
+import { $m, cuando, direccionDe, idNuevo, MAYOR, nc, nombreMayor, textoPedido, totalPedido, useCatalogo } from './cuentas'
 import { useDatos } from './datos'
-import { PESADAS, SIN_PESAR, moneda, ubicacion, type Cliente } from './motor'
-import { Accion, Boton, Campo, Confirmar, Enlace, Etiqueta, Fila, Foto, Hoja, Interruptor, Nota, Opciones, Pantalla, Rejilla, Segmentos, Tarjeta, Titulo, Vacio } from './ui'
+import { nombreItem, type Cliente, type Estado } from './motor'
+import { Btn, Caja, Cam, Elegir, Eti, Fila, Foto, G, Hub, Ini, Nada, Num, Paso, Pesos, Sw, Tabs, Tar, Tri, useApp } from './piezas'
+import { CONJUNTOS, conjuntoDe } from './ruta'
 
-type Nav = { ir: (r: string) => void; atras: () => void }
-const TIPOS = [{ id: 'mayor', nombre: 'Por mayor' }, { id: 'novaterra', nombre: 'Novaterra' }, { id: 'detal', nombre: 'Al detal' }] as const
-export const linkWhatsApp = (tel: string | undefined, texto = '') => `https://wa.me/${(tel ?? '').replace(/\D/g, '').replace(/^(\d{10})$/, '57$1')}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`
-export const linkMapa = (c: Cliente | undefined) => {
-  const u = ubicacion(c)
-  const q = c?.vivienda === 'casa' ? [c.direccion, c.barrio, c.municipio].filter(Boolean).join(', ') : [c?.conjunto, c?.municipio].filter(Boolean).join(', ')
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || u.titulo)}`
-}
-/** Referencias que se venden por mayor. */
-export const LISTA_MAYOR = [...SIN_PESAR.map((x) => ({ id: x.id as string, nombre: x.nombre as string })), ...['B', 'A', 'AA'].map((x) => ({ id: x, nombre: PESADAS.find((p) => p.id === x)!.nombre as string }))]
+const TIPOS = ['novaterra', 'detal', 'mayor'] as const
+type Tipo = (typeof TIPOS)[number]
+const TIPO: Record<Tipo, string> = { novaterra: 'Novaterra', detal: 'Al detal', mayor: 'Por mayor' }
+export const zonaDe = (c: Cliente | undefined): 'novaterra' | 'detal' => (c && (c.tipo === 'novaterra' || conjuntoDe(c)) ? 'novaterra' : 'detal')
 
-export function CamposUbicacion({ c, poner }: { c: Cliente; poner: (p: Partial<Cliente>) => void }) {
-  const conjunto = (c.vivienda ?? 'conjunto') === 'conjunto'
-  return (
-    <>
-      <Opciones opciones={[{ id: 'conjunto', nombre: 'Conjunto', n: 'building' }, { id: 'casa', nombre: 'Casa', n: 'house' }]} valor={c.vivienda ?? 'conjunto'} onChange={(v) => poner({ vivienda: v })} />
-      {conjunto ? <>
-        <Campo etiqueta="Nombre del conjunto" valor={c.conjunto ?? ''} onChange={(v) => poner({ conjunto: v })} placeholder="Ej. Los Arrayanes" ayuda="Si no lo sabes, déjalo vacío y se lo pides por WhatsApp." />
-        <div className="grid grid-cols-2 gap-3"><Campo etiqueta="Torre" valor={c.torre ?? ''} onChange={(v) => poner({ torre: v })} placeholder="5" /><Campo etiqueta="Apartamento" valor={c.apto ?? ''} onChange={(v) => poner({ apto: v })} placeholder="302" /></div>
-      </> : <div className="grid gap-4 md:grid-cols-2"><Campo etiqueta="Dirección" valor={c.direccion ?? ''} onChange={(v) => poner({ direccion: v })} placeholder="Cra. 8 #12-40" /><Campo etiqueta="Barrio" valor={c.barrio ?? ''} onChange={(v) => poner({ barrio: v })} /></div>}
-      <div className="grid gap-4 md:grid-cols-2"><Campo etiqueta="Municipio" valor={c.municipio ?? ''} onChange={(v) => poner({ municipio: v })} placeholder="Ej. Mosquera" /><Campo etiqueta="Indicaciones (opcional)" valor={c.indicaciones ?? ''} onChange={(v) => poner({ indicaciones: v })} placeholder="Ej. dejar en portería" /></div>
-    </>
-  )
+const CAMPOS = ['nombre', 'tel', 'nit', 'conjunto', 'torre', 'apto', 'direccion', 'barrio', 'municipio', 'indicaciones'] as const
+export type Borrador = Record<(typeof CAMPOS)[number], string> & { tipo: Tipo; vivienda: 'conjunto' | 'casa' }
+export const BORRADOR: Borrador = { nombre: '', tel: '', nit: '', conjunto: 'Novaterra Cedro', torre: '', apto: '', direccion: '', barrio: '', municipio: 'Mosquera', indicaciones: '', tipo: 'novaterra', vivienda: 'conjunto' }
+export const borradorDe = (c: Cliente | undefined): Borrador => (c ? { ...(Object.fromEntries(CAMPOS.map((k) => [k, c[k] ?? (k === 'direccion' ? c.punto ?? '' : '')])) as Record<(typeof CAMPOS)[number], string>), tipo: c.tipo, vivienda: c.vivienda ?? 'conjunto' } : BORRADOR)
+export function guardarCliente(registrar: (t: string, d: unknown) => string, b: Borrador, id = idNuevo('c'), mas: Partial<Cliente> = {}) {
+  registrar('cliente.guardar', { id, ...Object.fromEntries(CAMPOS.map((k) => [k, b[k].trim()])), tipo: b.tipo, vivienda: b.tipo === 'mayor' ? 'casa' : b.vivienda, ...mas })
+  return id
 }
 
-export function Clientes({ ir, atras }: Nav) {
-  const { estado: s, registrar } = useDatos()
-  const [tipo, setTipo] = useState<Cliente['tipo']>('mayor')
-  const [q, setQ] = useState('')
-  const todos = Object.values(s.clientes).filter((c) => c.tipo === tipo)
-  const t = q.toLowerCase()
-  const lista = todos.filter((c) => [c.nombre, c.tel, c.conjunto, c.direccion].some((x) => x?.toLowerCase().includes(t))).sort((a, b) => a.nombre.localeCompare(b.nombre))
-  return (
-    <Pantalla titulo="Clientes" sub={`${Object.keys(s.clientes).length} en total`} atras={atras} derecha={<button type="button" onClick={() => ir(`/clientes/nuevo/${tipo}`)} className="btn-press sis-grad h-12 shrink-0 rounded-full px-5 font-semibold">Nuevo</button>}>
-      <div className="grid gap-3 lg:grid-cols-2"><Segmentos opciones={[...TIPOS]} valor={tipo} onChange={setTipo} /><Campo icono="search" valor={q} onChange={setQ} placeholder="Buscar por nombre, celular o conjunto" /></div>
-      {tipo === 'novaterra' && <Nota n="star" tono="dorado">El Extra-jumbo solo aparece en los pedidos de los clientes que lo tengan activo.</Nota>}
-      {tipo === 'detal' && <Nota n="tag">Compran con los precios y promociones de la página.</Nota>}
-      <Rejilla tres>
-        {lista.map((c) => {
-          const u = ubicacion(c)
-          return (
-            <div key={c.id} className="sis-tarjeta p-4">
-              <Fila n={tipo === 'mayor' ? 'store' : u.casa ? 'house' : 'building'} titulo={c.nombre} onClick={() => ir(`/clientes/${c.id}`)} sub={tipo === 'mayor' ? [c.nit && `NIT ${c.nit}`, c.tel].filter(Boolean).join(' · ') || 'Sin celular' : u.falta ? <span className="font-semibold text-(--al)">{u.titulo}</span> : `${u.titulo}${u.sub ? ' · ' + u.sub : ''}`} />
-              {tipo === 'novaterra' && <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-(--li) pt-3"><span className="text-[0.92rem]">Compra Extra-jumbo</span><Interruptor valor={!!c.extraJumbo} onChange={(x) => registrar('cliente.guardar', { id: c.id, extraJumbo: x })} etiqueta={`Extra-jumbo para ${c.nombre}`} /></div>}
-              {tipo === 'mayor' && c.precios && Object.keys(c.precios).length > 0 && <p className="mt-3"><Etiqueta tono="dorado">Tiene precios propios</Etiqueta></p>}
-            </div>
-          )
-        })}
-      </Rejilla>
-      {!lista.length && <Vacio n="users" texto={q ? 'Nadie con esos datos.' : 'Todavía no hay clientes de este tipo.'}>{!q && <Boton className="max-w-xs" icono="plus" onClick={() => ir(`/clientes/nuevo/${tipo}`)}>Crear el primero</Boton>}</Vacio>}
-    </Pantalla>
-  )
-}
-
-export function FichaCliente({ id, tipoNuevo, atras }: { id?: string; tipoNuevo?: Cliente['tipo']; ir: (r: string) => void; atras: () => void }) {
-  const { estado: s, registrar } = useDatos()
-  const base = id ? s.clientes[id] : undefined
-  const [c, setC] = useState<Cliente>(() => base ?? { id: idNuevo('c'), tipo: tipoNuevo ?? 'mayor', nombre: '', vivienda: 'conjunto' })
-  const [conf, setConf] = useState(false)
-  const [copiar, setCopiar] = useState(false)
-  const poner = (p: Partial<Cliente>) => setC((x) => ({ ...x, ...p }))
-  const precios = c.precios ?? {}
-  const otros = Object.values(s.clientes).filter((x) => x.id !== c.id && x.precios && Object.keys(x.precios).length)
-  const ventas = base ? s.ventas.filter((v) => v.clienteId === base.id && !v.anulada) : []
-  const guardar = () => { registrar('cliente.guardar', { ...c, nombre: c.nombre.trim() }); atras() }
-  return (
-    <Pantalla titulo={base ? base.nombre : 'Nuevo cliente'} sub={TIPOS.find((t) => t.id === c.tipo)?.nombre} atras={atras}
-      lado={base && <>
-        {ventas.length > 0 && <Tarjeta lleno className="!p-5"><p className="opacity-85">Te ha comprado</p><p className="sis-grande mt-1 text-[2.1rem]">{moneda(ventas.reduce((a, v) => a + v.total, 0))}</p><p className="mt-1.5 text-(--gl)">en {ventas.length} {ventas.length === 1 ? 'venta' : 'ventas'}</p></Tarjeta>}
-        {c.tel && <div className="flex gap-2"><Accion n="chat" tono="verde" href={linkWhatsApp(c.tel)}>WhatsApp</Accion><Accion n="phone" href={`tel:${c.tel}`}>Llamar</Accion>{c.tipo !== 'mayor' && <Accion n="pin" href={linkMapa(c)}>Mapa</Accion>}</div>}
-        <Boton tipo="suave" icono="trash" onClick={() => setConf(true)}>Quitar cliente</Boton>
+/** Nombre, celular y dónde vive. La misma parte en la ficha y en un domicilio nuevo. */
+export function DatosCliente({ v, pon }: { v: Borrador; pon: (v: Borrador) => void }) {
+  const p = (k: keyof Borrador) => (x: string) => pon({ ...v, [k]: x })
+  const nova = v.conjunto === '' ? null : conjuntoDe({ conjunto: v.conjunto, vivienda: 'conjunto' })
+  return <>
+    <div className="gru">
+      <div className="par"><Cam t="Nombre" v={v.nombre} pon={p('nombre')} ph="Ej. Diana Rojas" /><Cam t="Celular" tipo="tel" v={v.tel} pon={p('tel')} ph="300 000 0000" /></div>
+      {v.tipo !== 'mayor' && <Tabs l={['Conjunto', 'Casa']} on={v.vivienda === 'casa' ? 1 : 0} pon={(i) => pon({ ...v, vivienda: i ? 'casa' : 'conjunto' })} />}
+      {v.tipo === 'mayor' ? <><Cam t="NIT o cédula" v={v.nit} pon={p('nit')} /><Cam t="Dirección" v={v.direccion} pon={p('direccion')} ph="Ej. Cll 7 # 4-15" /></> : v.vivienda === 'casa' ? <><Cam t="Dirección" v={v.direccion} pon={p('direccion')} ph="Ej. Cra 5 # 10-20" /><Cam t="Barrio" v={v.barrio} pon={p('barrio')} /></> : <>
+        <Elegir t="Conjunto" v={nova ?? 'otro'} pon={(x) => pon({ ...v, conjunto: x === 'otro' ? '' : `Novaterra ${x}` })} l={[...CONJUNTOS.map((x): [string, string] => [x, `Novaterra ${x}`]), ['otro', 'Otro conjunto']]} />
+        {!nova && <Cam t="¿Cómo se llama el conjunto?" v={v.conjunto} pon={p('conjunto')} ph="Ej. Los Arrayanes de la 5" />}
+        <div className="par"><Cam t="Torre" num v={v.torre} pon={p('torre')} /><Cam t="Apartamento" num v={v.apto} pon={p('apto')} /></div>
       </>}
-      pie={<Boton disabled={!c.nombre.trim()} onClick={guardar}>Guardar cliente</Boton>}>
-      {!base && <Segmentos opciones={[...TIPOS]} valor={c.tipo} onChange={(t) => poner({ tipo: t })} />}
-      <Tarjeta className="grid gap-4 md:grid-cols-2">
-        <Campo etiqueta="Nombre" valor={c.nombre} onChange={(v) => poner({ nombre: v })} placeholder={c.tipo === 'mayor' ? 'Ej. Tienda La Esquina' : 'Ej. Marta Gómez'} />
-        <Campo etiqueta="Celular" valor={c.tel ?? ''} onChange={(v) => poner({ tel: v })} tipo="tel" numerico placeholder="300 123 4567" />
-        {c.tipo === 'mayor' && <><Campo etiqueta="NIT o cédula (opcional)" valor={c.nit ?? ''} onChange={(v) => poner({ nit: v })} /><Campo etiqueta="Dirección (opcional)" valor={c.direccion ?? ''} onChange={(v) => poner({ direccion: v })} /></>}
-      </Tarjeta>
+    </div>
+    <div className="gru"><Cam t="Municipio" v={v.municipio} pon={p('municipio')} /><Cam t="Indicaciones (opcional)" v={v.indicaciones} pon={p('indicaciones')} ph="Ej. portería norte" /></div>
+  </>
+}
 
-      {c.tipo !== 'mayor' && <><Titulo>¿Dónde vive?</Titulo><Tarjeta className="flex flex-col gap-4"><CamposUbicacion c={c} poner={poner} /></Tarjeta></>}
-      {c.tipo === 'novaterra' && <Tarjeta><Fila n="star" titulo="Puede comprar Extra-jumbo" sub="Solo algunos clientes de Novaterra" derecha={<Interruptor valor={!!c.extraJumbo} onChange={(v) => poner({ extraJumbo: v })} etiqueta="Extra-jumbo" />} /></Tarjeta>}
+/** Cuánto ha comprado cada cliente, con lo que pagó en los viajes. */
+function compras(s: Estado) {
+  const r: Record<string, { v: number; n: number }> = {}
+  const mas = (id: string | undefined, v: number) => { if (id) { const x = (r[id] ??= { v: 0, n: 0 }); x.v += v; x.n++ } }
+  for (const v of s.ventas) if (!v.anulada) mas(v.clienteId, v.total)
+  for (const v of Object.values(s.viajes)) for (const c of v.cobros) if (c.domicilioId) mas(s.domicilios[c.domicilioId]?.clienteId, c.valor)
+  return r
+}
 
-      {c.tipo === 'mayor' && <>
-        <Titulo sub="Vacío: paga el precio general" derecha={otros.length > 0 && <Enlace onClick={() => setCopiar(true)}>Copiar de otro</Enlace>}>Sus precios, por cubeta</Titulo>
-        <div className="sis-tarjeta px-4 py-1.5 xl:grid xl:grid-cols-2 xl:gap-x-9">
-          {LISTA_MAYOR.map((k) => <div key={k.id} className="flex items-center gap-3 border-b border-(--li) py-3 last:border-0"><Foto item={k.id} w={60} /><div className="min-w-0 flex-1"><p className="font-medium leading-tight">{k.nombre}</p><p className="text-[0.8rem] text-(--se)">{s.preciosMayor[k.id] ? `General ${moneda(s.preciosMayor[k.id])}` : 'Sin precio general'}</p></div>
-            <div className="w-[128px]"><Dinero chico etiqueta={`Precio de ${k.nombre}`} valor={precios[k.id] ?? 0} onChange={(n) => { const p = { ...precios }; if (n) p[k.id] = n; else delete p[k.id]; poner({ precios: p }) }} /></div></div>)}
-        </div>
-      </>}
+export function Clientes() {
+  const { estado: s } = useDatos()
+  const [t, setT] = useState(0)
+  const [b, setB] = useState('')
+  const l = Object.values(s.clientes).sort((x, y) => x.nombre.localeCompare(y.nombre)), c = compras(s), q = b.toLowerCase()
+  const ve = l.filter((x) => (!t || x.tipo === TIPOS[t - 1]) && [x.nombre, x.tel, x.nit, x.punto, direccionDe(x)].join(' ').toLowerCase().includes(q)), n = (k: Tipo) => l.filter((x) => x.tipo === k).length
+  const eti = (x: Cliente) => (x.tipo === 'mayor' ? (Object.keys(x.precios ?? {}).length ? <Eti c="ye">Precios propios</Eti> : null) : x.vivienda !== 'casa' && !x.conjunto ? <Eti c="al">Falta el conjunto</Eti> : x.extraJumbo ? <Eti c="ye">Extra-jumbo</Eti> : null)
+  return <Hub id="clientes" titulo="Domicilios" esc={<><Num v={l.length * 30} /><p className="rot">{l.length === 1 ? 'cliente' : 'clientes'}<br /><small>Con su dirección y lo que compran</small></p><Tri c="vi" l={[{ n: n('novaterra'), t: 'Novaterra' }, { n: n('detal'), t: 'Al detal' }, { n: n('mayor'), t: 'Por mayor' }]} /></>}>
+    <Cam c="bu ancho" v={b} pon={setB} ph="Nombre, celular o conjunto" />
+    <Tabs l={['Todos', 'Novaterra', 'Al detal', 'Por mayor']} on={t} pon={setT} />
+    <section className="gru ancho"><Caja>
+      {ve.map((x) => { const e = eti(x); return <Fila key={x.id} i={<Ini n={x.nombre} />} t={x.nombre} s={<>{x.tipo === 'mayor' ? [x.nit && `NIT ${x.nit}`, x.municipio || x.punto].filter(Boolean).join(', ') || x.tel : direccionDe(x)}{e && <><br />{e}</>}</>} v={c[x.id] ? $m(c[x.id].v) : ''} ir={`/cliente/${x.id}`} /> })}
+      {!ve.length && <Nada>{l.length ? 'Nadie con ese dato' : 'Todavía no hay clientes'}</Nada>}
+      <Fila n="plus" t="Agregar un cliente" ir={`/cliente/nuevo/${t ? TIPOS[t - 1] : 'novaterra'}`} />
+    </Caja></section>
+  </Hub>
+}
 
-      <Hoja abierta={copiar} onCerrar={() => setCopiar(false)} titulo="Copiar precios de…"><div className="flex flex-col gap-2.5">{otros.map((x) => <Tarjeta key={x.id} onClick={() => { poner({ precios: { ...x.precios } }); setCopiar(false) }}><Fila n="store" titulo={x.nombre} sub={Object.entries(x.precios!).map(([k, v]) => `${LISTA_MAYOR.find((l) => l.id === k)?.nombre ?? k} ${moneda(v)}`).join(', ')} /></Tarjeta>)}</div></Hoja>
-      <Confirmar abierta={conf} titulo="¿Quitar este cliente?" texto="Sus ventas anteriores se quedan en el historial." si="Sí, quitar" onSi={() => { registrar('cliente.borrar', { id: c.id }); atras() }} onNo={() => setConf(false)} />
-    </Pantalla>
-  )
+export function FichaCliente({ id, tipo }: { id?: string; tipo?: string }) {
+  const { estado: s, registrar } = useDatos()
+  const app = useApp(), cat = useCatalogo()
+  const c = id ? s.clientes[id] : undefined
+  const [v, setV] = useState<Borrador>(() => ({ ...borradorDe(c), ...(c ? {} : { tipo: (TIPOS.includes(tipo as Tipo) ? tipo : 'novaterra') as Tipo, conjunto: tipo === 'detal' ? '' : BORRADOR.conjunto }) }))
+  const [xj, setXj] = useState(!!c?.extraJumbo)
+  const [pr, setPr] = useState<Record<string, number>>(c?.precios ?? {})
+  if (id && !c) return <Paso t="Cliente"><p className="nota ancho">Este cliente ya no existe.</p></Paso>
+  const mayor = v.tipo === 'mayor', co = id ? compras(s)[id] : undefined, tl = v.tel.replace(/\D/g, '').slice(-10)
+  const rep = tl.length >= 7 ? Object.values(s.clientes).find((x) => x.id !== id && x.tel && x.tel.replace(/\D/g, '').slice(-10) === tl) : undefined
+  const ventas = id ? [
+    ...Object.values(s.domicilios).filter((d) => d.clienteId === id && d.estado !== 'cancelado').map((d) => ({ k: d.id, f: d.fecha, item: d.lineas[0]?.item, t: textoPedido(d), s: d.estado === 'entregado' ? 'entregado' : 'por entregar', v: totalPedido(d, cat, s) })),
+    ...s.ventas.filter((x) => x.clienteId === id && !x.anulada && x.tipo !== 'domicilio').map((x) => ({ k: 'v' + x.id, f: x.dia, item: x.lineas[0]?.item, t: x.lineas.map((l) => `${nc(l.huevos)} ${nombreItem(l.item)}`).join(', '), s: x.pago === 'efectivo' ? 'efectivo' : x.banco ?? 'transferencia', v: x.total })),
+  ].sort((a, b) => b.f.localeCompare(a.f)).slice(0, 8) : []
+  const otros = Object.values(s.clientes).filter((x) => x.id !== id && Object.keys(x.precios ?? {}).length)
+  const guardar = () => {
+    guardarCliente(registrar, v, id, { extraJumbo: xj, ...(app.admin && mayor ? { precios: Object.fromEntries(Object.entries(pr).filter(([, x]) => x > 0)) } : {}), ...(v.conjunto || v.direccion ? { pidioDato: false } : {}) })
+    app.aviso('Cliente guardado'); app.atras()
+  }
+  return <Paso t={c?.nombre ?? 'Cliente nuevo'} sub={mayor ? 'Cliente por mayor' : v.tipo === 'novaterra' ? 'Cliente de Novaterra' : 'Cliente al detal'} pie={<Btn disabled={!v.nombre.trim()} ir={guardar}>Guardar cliente</Btn>}>
+    {c && <Tar c="ancho"><div className="cabe"><Ini n={c.nombre} /><span className="t"><b>{$m(co?.v ?? 0)}</b><small>{co ? `Te ha comprado en ${co.n} ${co.n === 1 ? 'venta' : 'ventas'}` : 'Todavía no ha comprado'}</small></span></div><Tres c={c} /></Tar>}
+    <div className="ancho"><Tabs l={TIPOS.map((x) => TIPO[x])} on={TIPOS.indexOf(v.tipo)} pon={(i) => setV({ ...v, tipo: TIPOS[i] })} /></div>
+    <DatosCliente v={v} pon={setV} />
+    {rep && <p className="nota al ancho">Ese celular ya es de {rep.nombre}. Revisa que no quede repetido.</p>}
+    {v.tipo !== 'detal' && <div className="gru ancho"><Caja><Sw t="Puede comprar Extra-jumbo" s={mayor ? 'Cliente autorizado' : 'No se vende en la tienda'} v={xj} pon={setXj} /></Caja></div>}
+    {mayor && app.admin && <G c="ancho" t="Sus precios por cubeta" d={otros.length > 0 && <button type="button" onClick={() => app.abrir('¿De quién los copio?', <Caja>{otros.map((x) => <Fila key={x.id} i={<Ini n={x.nombre} />} t={x.nombre} s={Object.entries(x.precios!).map(([k, n]) => `${nombreMayor(k)} ${$m(n)}`).join(', ')} ir={() => { setPr({ ...x.precios }); app.cerrar() }} />)}</Caja>)}>Copiar de otro</button>}><Caja>{[...MAYOR, ...(xj ? ['XJ'] : [])].map((k) => <div key={k} className="fila"><Foto i={k} /><span className="t"><b>{nombreMayor(k)}</b><small>{s.preciosMayor[k] ? `general ${$m(s.preciosMayor[k])}` : 'sin precio general'}</small></span><Pesos v={pr[k] ?? 0} pon={(x) => setPr({ ...pr, [k]: x })} que={`Precio de ${nombreMayor(k)}`} ph="igual" /></div>)}</Caja></G>}
+    {ventas.length > 0 && <G c="ancho" t="Últimos pedidos"><Caja>{ventas.map((x) => <Fila key={x.k} item={x.item} t={x.t} s={`${cuando(x.f)}, ${x.s}`} v={x.v ? $m(x.v) : ''} />)}</Caja></G>}
+    {c && <div className="gru cen ancho"><button type="button" className="enl" onClick={() => app.confirmar({ q: `¿Quitar a ${c.nombre}?`, s: 'Sus ventas anteriores no se borran.', si: 'Sí, quitar', aviso: 'Cliente quitado', hacer: () => { registrar('cliente.borrar', { id }); app.ir('/clientes') } })}>Quitar cliente</button></div>}
+  </Paso>
 }

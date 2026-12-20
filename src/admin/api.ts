@@ -5,8 +5,10 @@ import { writeCachedCatalog, type Catalog } from '@/data/catalog'
 
 export { fetchCatalog as loadCatalog } from '@/data/catalog'
 
-export type Session = { email: string; token: string; expiresAt: number }
-export type User = { id: number; email: string; me: boolean }
+/** Las cuentas de antes no traían rol: todas son de administrador. */
+export type Rol = 'admin' | 'empleado'
+export type Session = { email: string; token: string; expiresAt: number; role?: Rol }
+export type User = { id: number; email: string; me: boolean; role?: Rol }
 
 const KEY = 'nidus-admin-session'
 
@@ -72,7 +74,8 @@ export async function saveCatalog(s: Session, c: Catalog): Promise<string> {
 }
 
 export const listUsers = (s: Session) => call<{ users: User[] }>('users', undefined, s.token).then((r) => r.users)
-export const addUser = (s: Session, email: string, password: string) => call('users', { email, password }, s.token)
+export const addUser = (s: Session, email: string, password: string, role: Rol) => call('users', { email, password, role }, s.token)
+export const changeRole = (s: Session, id: number, role: Rol) => call('users-role', { id, role }, s.token)
 export const removeUser = (s: Session, id: number) => call('users-delete', { id }, s.token)
 export const changePassword = (s: Session, current: string, password: string) => call('password', { current, password }, s.token)
 
@@ -80,7 +83,9 @@ export const changePassword = (s: Session, current: string, password: string) =>
 
 export type RegistroServidor = { id: number; cid: string; type: string; data: unknown; by: string; at: number }
 
-/** Registros nuevos desde el número `since`. */
-export const loadEvents = (s: Session, since: number) => call<{ events: RegistroServidor[] }>(`events&since=${since}`, undefined, s.token).then((r) => r.events)
+/** Registros nuevos desde el número `since`, y el rol que tiene ahora la cuenta. */
+export const loadEvents = (s: Session, since: number) => call<{ events: RegistroServidor[]; role?: Rol }>(`events&since=${since}`, undefined, s.token)
+/** Deja anotado el rol para la próxima vez que se abra. */
+export const saveRole = (s: Session, role: Rol) => localStorage.setItem(KEY, JSON.stringify({ ...s, role }))
 /** Guarda un registro. El `cid` evita que se duplique si se reenvía. */
 export const sendEvent = (s: Session, cid: string, type: string, data: unknown) => call<{ id: number; at: number }>('event', { cid, type, data }, s.token)

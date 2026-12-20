@@ -19,7 +19,7 @@ for (const f of ['favicon.svg', 'favicon-48.png', 'favicon.ico', 'apple-touch-ic
 for (const f of ['manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'icono-mascara-512.png']) {
   await copyFile(path.join(root, 'panel', f), path.join(out, f))
 }
-const assets = (await readdir(path.join(out, 'assets'))).filter((f) => /\.(js|css|webp)$/.test(f) || /geist|outfit-latin-wght|cinzel-latin-wght/.test(f)).sort()
+const assets = (await readdir(path.join(out, 'assets'))).filter((f) => /\.(js|css|webp)$/.test(f) || /geist|bricolage|outfit-latin-wght|cinzel-latin-wght/.test(f)).sort()
 const archivos = ['/', '/manifest.webmanifest', '/favicon.svg', '/icono-192.png', ...assets.map((f) => `/assets/${f}`)]
 const version = 'nidus-' + createHash('sha256').update(assets.join() + (await readFile(path.join(out, 'index.html'), 'utf8'))).digest('hex').slice(0, 10)
 const sw = await readFile(path.join(root, 'panel', 'sw.js'), 'utf8')

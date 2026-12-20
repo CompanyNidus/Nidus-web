@@ -1,7 +1,7 @@
 // Conexión del sistema con el servidor: baja los registros, los junta con los que todavía
 // se están enviando y entrega el estado completo (inventario, caja, gastos…) a toda la app.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ApiError, loadEvents, sendEvent, type Session } from '../api'
+import { ApiError, loadEvents, saveRole, sendEvent, type Rol, type Session } from '../api'
 import { construir, nombreDe, type Estado, type Registro } from './motor'
 
 type Pendiente = { cid: string; tipo: string; datos: unknown; por: string; en: number; n: number }
@@ -11,11 +11,15 @@ type Datos = {
   email: string
   nombre: string
   cargando: boolean
+  /** Los empleados no ven los gastos del negocio ni cambian precios. */
+  admin: boolean
   /** Registros que aún no llegaron al servidor (sin internet). */
   pendientes: number
   aviso: string | null
   /** Guarda una acción del negocio. Se ve de inmediato y se envía en segundo plano. */
-  registrar: (tipo: string, datos: unknown) => void
+  registrar: (tipo: string, datos: unknown) => string
+  /** Deshace lo que se acaba de guardar, aunque todavía no haya llegado al servidor. */
+  deshacer: (...cids: string[]) => void
   recargar: () => void
 }
 
@@ -36,15 +40,17 @@ const leerColaDe = (email: string) => leerTodo().filter((p) => p.por === email)
 
 // Copia de los registros en el celular: abre al instante y funciona sin internet.
 const COPIA = 'nidus-sistema-registros'
-const leerCopia = (email: string): Registro[] => {
-  try { const c = JSON.parse(localStorage.getItem(COPIA) ?? 'null'); return c?.email === email ? c.registros : [] } catch { return [] }
+const leerCopia = (email: string, rol: Rol): Registro[] => {
+  try { const c = JSON.parse(localStorage.getItem(COPIA) ?? 'null'); return c?.email === email && (c.rol ?? 'admin') === rol ? c.registros : [] } catch { return [] }
 }
 /** Al salir de la cuenta no queda información del negocio en el aparato. */
 export const olvidarRegistros = () => { try { localStorage.removeItem(COPIA) } catch { /* nada */ } }
 
 export function DatosProvider({ session, onExpired, children }: { session: Session; onExpired: () => void; children: ReactNode }) {
   const leerCola = () => leerColaDe(session.email)
-  const [confirmados, setConfirmados] = useState<Registro[]>(() => leerCopia(session.email))
+  const [rol, setRol] = useState<Rol>(session.role ?? 'admin')
+  const rolAhora = useRef(rol)
+  const [confirmados, setConfirmados] = useState<Registro[]>(() => leerCopia(session.email, rol))
   const [pend, setPend] = useState<Pendiente[]>(leerCola)
   const [cargando, setCargando] = useState(!confirmados.length)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -72,7 +78,14 @@ export function DatosProvider({ session, onExpired, children }: { session: Sessi
     async function descargar() {
     try {
       for (;;) {
-        const lote = await loadEvents(session, ultimo.current)
+        const { events: lote, role = 'admin' } = await loadEvents(session, ultimo.current)
+        if (role !== rolAhora.current) {
+          // Cambiaron el permiso de esta cuenta: se baja todo otra vez con lo que sí puede ver.
+          rolAhora.current = role
+          setRol(role); saveRole(session, role); olvidarRegistros(); setConfirmados([])
+          ultimo.current = 0
+          continue
+        }
         if (!lote.length) break
         ultimo.current = lote[lote.length - 1].id
         const nuevos: Registro[] = lote.map((e) => ({ id: e.id, cid: e.cid, tipo: e.type, datos: e.data, por: e.by, en: e.at }))
@@ -99,7 +112,7 @@ export function DatosProvider({ session, onExpired, children }: { session: Sessi
         await sendEvent(session, p.cid, p.tipo, p.datos)
         quitar(p.cid)
       } catch (e) {
-        if (e instanceof ApiError && !e.expired && /no válid|demasiado grandes/i.test(e.message)) quitar(p.cid) // el servidor lo rechazó: reintentar no sirve
+        if (e instanceof ApiError && !e.expired && /no válid|demasiado grandes|administrador/i.test(e.message)) quitar(p.cid) // el servidor lo rechazó: reintentar no sirve
         fallo(e)
         enVuelo.current.delete(p.cid)
         break
@@ -122,14 +135,16 @@ export function DatosProvider({ session, onExpired, children }: { session: Sessi
 
   useEffect(() => {
     if (!confirmados.length) return
-    try { localStorage.setItem(COPIA, JSON.stringify({ email: session.email, registros: confirmados })) } catch { olvidarRegistros() /* no cupo: se baja completo la próxima vez */ }
-  }, [confirmados, session.email])
+    try { localStorage.setItem(COPIA, JSON.stringify({ email: session.email, rol, registros: confirmados })) } catch { olvidarRegistros() /* no cupo: se baja completo la próxima vez */ }
+  }, [confirmados, session.email, rol])
 
   const registrar = useCallback((tipo: string, datos: unknown) => {
     const p: Pendiente = { cid: uid(), tipo, datos, por: session.email, en: Date.now(), n: ++contador.current }
     setPend((l) => { const n = [...l, p]; guardarCola(n); return n })
     void enviar([p])
+    return p.cid
   }, [session.email, enviar])
+  const deshacer = useCallback((...cids: string[]) => cids.forEach((cid) => registrar('anular', { cid })), [registrar])
 
   const estado = useMemo(() => {
     const base = 9_000_000_000_000
@@ -138,9 +153,9 @@ export function DatosProvider({ session, onExpired, children }: { session: Sessi
   }, [confirmados, pend])
 
   const valor = useMemo<Datos>(() => ({
-    estado, email: session.email, nombre: nombreDe(estado, session.email), cargando, pendientes: pend.length, aviso, registrar,
+    estado, email: session.email, nombre: nombreDe(estado, session.email), cargando, pendientes: pend.length, aviso, registrar, deshacer, admin: rol !== 'empleado',
     recargar: () => { void bajar().then(() => enviar(leerCola())) },
-  }), [estado, session.email, cargando, pend.length, aviso, registrar, bajar, enviar])
+  }), [estado, session.email, cargando, pend.length, aviso, registrar, deshacer, rol, bajar, enviar])
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

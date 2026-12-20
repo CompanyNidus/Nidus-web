@@ -2,7 +2,7 @@
 // En Android, Chrome arma e instala un APK de verdad a partir de la página (queda con su ícono,
 // en el menú de aplicaciones y a pantalla completa). En iPhone se agrega desde «Compartir».
 import { useEffect, useState } from 'react'
-import { Boton, Fila, Hoja, Tarjeta } from './ui'
+import { Btn, Cabe, Fila, Tar, useApp } from './piezas'
 
 type Aviso = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 let aviso: Aviso | null = null
@@ -19,47 +19,53 @@ export function prepararApp() {
 const instalada = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const esAndroid = () => /android/i.test(navigator.userAgent)
+const pasos = () => esIOS()
+  ? ['Abre esta página en Safari', 'Toca «Compartir», el cuadro con la flecha hacia arriba', 'Elige «Agregar a inicio» y toca «Agregar»']
+  : esAndroid()
+    ? ['Abre esta página en Chrome', 'Toca los tres puntos de arriba a la derecha', 'Elige «Instalar app» o «Agregar a la pantalla principal»']
+    : ['Abre esta página en Chrome o Edge', 'Busca el ícono de instalar al final de la barra de direcciones', 'Toca «Instalar»']
+const YA = 'Si ya la instalaste, búscala como «Nidus» entre tus aplicaciones.'
 
-function useInstalar() {
+/** Instala de una vez si el navegador deja; si no, llama a `ayuda` para mostrar los pasos. */
+function useInstalar(ayuda: () => void) {
   const [, set] = useState(0)
-  const [ayuda, setAyuda] = useState(false)
   useEffect(() => { const f = () => set((n) => n + 1); oyentes.add(f); return () => { oyentes.delete(f) } }, [])
   const instalar = async () => {
-    if (!aviso) return setAyuda(true)
+    if (!aviso) return ayuda()
     const a = aviso
     await a.prompt()
     await a.userChoice.catch(() => null)
     aviso = null // el navegador solo deja usarlo una vez
     avisar()
   }
-  return { ya: instalada(), instalar, ayuda, cerrar: () => setAyuda(false) }
+  return { ya: instalada(), instalar }
 }
 
-function Ayuda({ abierta, onCerrar }: { abierta: boolean; onCerrar: () => void }) {
-  const pasos = esIOS()
-    ? ['Abre esta página en Safari', 'Toca el botón «Compartir» (el cuadro con la flecha hacia arriba)', 'Elige «Agregar a inicio» y toca «Agregar»']
-    : esAndroid()
-      ? ['Abre esta página en Chrome', 'Toca los tres puntos de arriba a la derecha', 'Elige «Instalar app» o «Agregar a la pantalla principal»']
-      : ['Abre esta página en Chrome o Edge', 'Busca el ícono de instalar al final de la barra de direcciones', 'Toca «Instalar»']
-  return (
-    <Hoja abierta={abierta} onCerrar={onCerrar} titulo="Instalar la app">
-      <ol className="mb-5 flex flex-col gap-3">{pasos.map((p, i) => <li key={p} className="sis-tarjeta flex items-center gap-3.5 p-4"><span className="sis-grad grid h-9 w-9 shrink-0 place-items-center rounded-full font-semibold">{i + 1}</span><span>{p}</span></li>)}</ol>
-      <p className="mb-5 text-[0.9rem] text-(--se)">Si ya la instalaste, búscala como «Nidus» entre tus aplicaciones.</p>
-      <Boton onClick={onCerrar}>Entendido</Boton>
-    </Hoja>
-  )
+function useInstalarApp() {
+  const app = useApp()
+  return useInstalar(() => app.abrir('Instalar la app', <>
+    <div className="caja">{pasos().map((p, i) => <Fila key={p} i={<i className="nro">{i + 1}</i>} t={p} />)}</div>
+    <p className="gris">{YA}</p>
+    <Btn ir={app.cerrar}>Entendido</Btn>
+  </>))
 }
-
 /** Tarjeta «Instala la app». No aparece si ya se abrió desde la app instalada. */
-export function TarjetaInstalar({ className }: { className?: string }) {
-  const { ya, instalar, ayuda, cerrar } = useInstalar()
-  if (ya) return null
-  return <><Tarjeta className={className} onClick={instalar}><Fila n="phone" titulo="Instala la app" sub="Con su ícono, a pantalla completa y más rápida" derecha={<span className="sis-grad shrink-0 rounded-full px-4 py-2.5 text-[0.9rem] font-semibold">Instalar</span>} /></Tarjeta><Ayuda abierta={ayuda} onCerrar={cerrar} /></>
+export function TarjetaInstalar() {
+  const { ya, instalar } = useInstalarApp()
+  return ya ? null : <Tar><Cabe n="phone" t="Instala la app" s="Con su ícono en tu pantalla" v={<button type="button" className="mini lleno" onClick={instalar}>Instalar</button>} /></Tar>
+}
+export function FilaInstalar() {
+  const { ya, instalar } = useInstalarApp()
+  return ya ? <Fila n="phone" t="App instalada" s="Se abre con su ícono" /> : <Fila n="phone" t="Instalar en este equipo" s="Se abre con su ícono" ir={instalar} />
 }
 
 /** Enlace discreto para la pantalla de ingreso. */
 export function EnlaceInstalar() {
-  const { ya, instalar, ayuda, cerrar } = useInstalar()
+  const [ver, setVer] = useState(false)
+  const { ya, instalar } = useInstalar(() => setVer(true))
   if (ya) return null
-  return <><button type="button" onClick={instalar} className="btn-press mx-auto mt-6 min-h-11 rounded-full px-5 text-sm font-semibold text-cream-lt ring-1 ring-cream-lt/30">Instalar la app en este equipo</button><Ayuda abierta={ayuda} onCerrar={cerrar} /></>
+  return <>
+    <button type="button" onClick={instalar} aria-expanded={ver} className="btn-press mx-auto mt-6 min-h-11 rounded-full px-5 text-sm font-semibold text-cream-lt ring-1 ring-cream-lt/30">Instalar la app en este equipo</button>
+    {ver && <div role="status" className="mt-4 rounded-2xl bg-cream-lt/10 p-4 text-sm text-cream-lt"><ol className="list-decimal space-y-1.5 pl-5">{pasos().map((p) => <li key={p}>{p}</li>)}</ol><p className="mt-3 text-cream/70">{YA}</p></div>}
+  </>
 }

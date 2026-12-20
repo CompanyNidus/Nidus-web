@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import AdminApp from './AdminApp'
 import { prepararApp } from './sistema/instalar'
 import '../index.css'
-import './sistema/sistema.css'
+import './sistema/nidus.css'
 
 prepararApp()
 

@@ -52,6 +52,10 @@ try {
     if (!$db->query("SHOW COLUMNS FROM {$p}users LIKE 'role'")->fetch()) {
         $db->exec("ALTER TABLE {$p}users ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'admin'");
     }
+    // Permisos por sección de cada empleado (0 no ve, 1 ve, 2 edita). Vacío = los de siempre.
+    if (!$db->query("SHOW COLUMNS FROM {$p}users LIKE 'perms'")->fetch()) {
+        $db->exec("ALTER TABLE {$p}users ADD COLUMN perms VARCHAR(400) NULL");
+    }
     $db->exec("CREATE TABLE IF NOT EXISTS {$p}sessions (token_hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires_at BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
     $db->exec("CREATE TABLE IF NOT EXISTS {$p}catalog (id TINYINT PRIMARY KEY, data MEDIUMTEXT NOT NULL, updated_by VARCHAR(190) NOT NULL) DEFAULT CHARSET=utf8mb4");
     // Cada acción del sistema de inventario (venta, entrada, gasto…) se guarda como un registro que nunca se edita.
@@ -86,18 +90,38 @@ try {
         fail($message, 401);
     };
 
-    $newSession = function (int $userId, string $email, string $role) use ($query, $p): never {
+    // Las mismas reglas de src/admin/sistema/permisos.ts.
+    $permsOf = function (array $u): array {
+        $all = ['inventario' => 2, 'vender' => 2, 'domicilios' => 2, 'clientes' => 2, 'caja' => 2, 'gastos' => 2, 'negocio' => 2, 'precios' => 2];
+        if (($u['role'] ?? 'admin') !== 'empleado') return $all;
+        $r = ['inventario' => 2, 'vender' => 2, 'domicilios' => 2, 'clientes' => 2, 'caja' => 2, 'gastos' => 2, 'negocio' => 0, 'precios' => 1];
+        $saved = json_decode((string) ($u['perms'] ?? ''), true);
+        if (is_array($saved)) foreach ($r as $k => $_) if (isset($saved[$k]) && in_array($saved[$k], [0, 1, 2], true)) $r[$k] = $saved[$k];
+        return $r;
+    };
+    $sectionOf = function (string $type, array $d): ?string {
+        if (preg_match('/^(entrada|pesaje|mover|picado|danado|lote)\b/', $type)) return 'inventario';
+        if ($type === 'venta.registrar') return ($d['tipo'] ?? '') === 'domicilio' ? 'domicilios' : 'vender';
+        if (preg_match('/^(carro|viaje|carga|domicilio|destinos|dia)\./', $type)) return 'domicilios';
+        if (str_starts_with($type, 'cliente.')) return 'clientes';
+        if (str_starts_with($type, 'caja.')) return 'caja';
+        if ($type === 'gasto.registrar') return (($d['tipo'] ?? '') === 'caja' || ($d['deCaja'] ?? false) === true) ? 'gastos' : 'negocio';
+        if (preg_match('/^(fijo|config|personas)\./', $type)) return 'negocio';
+        if (str_starts_with($type, 'precios.')) return 'precios';
+        return null;
+    };
+    $newSession = function (int $userId, string $email, string $role, array $perms) use ($query, $p): never {
         $token = bin2hex(random_bytes(32));
         $expires = time() + SESSION_DAYS * 86400;
         $query("DELETE FROM {$p}sessions WHERE expires_at < ?", [time()]);
         $query("INSERT INTO {$p}sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", [hash('sha256', $token), $userId, $expires]);
-        out(['token' => $token, 'email' => $email, 'role' => $role, 'expiresAt' => $expires * 1000]);
+        out(['token' => $token, 'email' => $email, 'role' => $role, 'perms' => $perms, 'expiresAt' => $expires * 1000]);
     };
 
     $requireUser = function () use ($query, $p): array {
         $token = $_SERVER['HTTP_X_NIDUS_TOKEN'] ?? '';
         $user = $token === '' ? false : $query(
-            "SELECT u.id, u.email, u.pass, u.role FROM {$p}sessions s JOIN {$p}users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+            "SELECT u.id, u.email, u.pass, u.role, u.perms FROM {$p}sessions s JOIN {$p}users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
             [hash('sha256', $token), time()]
         )->fetch();
         if (!$user) fail('Tu sesión venció. Vuelve a ingresar.', 401);
@@ -109,11 +133,17 @@ try {
         if ($user['role'] !== 'admin') fail('Eso solo lo puede hacer un administrador.', 403);
         return $user;
     };
+    $requirePerm = function (string $section) use ($requireUser, $permsOf): array {
+        $user = $requireUser();
+        if ($permsOf($user)[$section] < 2) fail('No tienes permiso para eso. Pídeselo a un administrador.', 403);
+        return $user;
+    };
     $role = fn (): string => $text('role') === 'empleado' ? 'empleado' : 'admin';
-    // Lo que un empleado no puede ver: gastos fijos, topes, cuentas personales y todo gasto que no sea de la caja.
-    $isHidden = function (string $type, string $json): bool {
-        if (preg_match('/^(fijo|config|personas)\./', $type)) return true;
-        return $type === 'gasto.registrar' && !str_contains($json, '"tipo":"caja"') && !str_contains($json, '"deCaja":true');
+    $permsIn = function () use ($body): ?string {
+        if (!is_array($body['perms'] ?? null)) return null;
+        $r = [];
+        foreach (['inventario', 'vender', 'domicilios', 'clientes', 'caja', 'gastos', 'negocio', 'precios'] as $k) if (in_array($body['perms'][$k] ?? null, [0, 1, 2], true)) $r[$k] = $body['perms'][$k];
+        return json_encode($r);
     };
 
     $validAccount = function (string $email, string $password) {
@@ -139,14 +169,14 @@ try {
             $email = strtolower(trim($text('email')));
             $validAccount($email, $text('password'));
             $query("INSERT INTO {$p}users (email, pass) VALUES (?, ?)", [$email, password_hash($text('password'), PASSWORD_DEFAULT)]);
-            $newSession((int) $db->lastInsertId(), $email, 'admin');
+            $newSession((int) $db->lastInsertId(), $email, 'admin', $permsOf(['role' => 'admin']));
 
         case 'POST login':
             $checkLimit();
             $email = strtolower(trim($text('email')));
-            $user = $query("SELECT id, email, pass, role FROM {$p}users WHERE email = ?", [$email])->fetch();
+            $user = $query("SELECT id, email, pass, role, perms FROM {$p}users WHERE email = ?", [$email])->fetch();
             if (!$user || !password_verify($text('password'), $user['pass'])) $miss('Correo o contraseña incorrectos.');
-            $newSession((int) $user['id'], $user['email'], $user['role']);
+            $newSession((int) $user['id'], $user['email'], $user['role'], $permsOf($user));
 
         case 'POST logout':
             $query("DELETE FROM {$p}sessions WHERE token_hash = ?", [hash('sha256', $_SERVER['HTTP_X_NIDUS_TOKEN'] ?? '')]);
@@ -154,7 +184,7 @@ try {
 
         // Solo administradores: publicar precios, promociones y productos agotados.
         case 'POST catalog':
-            $user = $requireAdmin();
+            $user = $requirePerm('precios');
             $c = $body['catalog'] ?? null;
             if (!is_array($c)) fail('Datos no válidos.');
             $updatedAt = gmdate('Y-m-d\TH:i:s\Z');
@@ -169,10 +199,12 @@ try {
         // Sistema de inventario: leer los registros nuevos (desde el número `since`).
         case 'GET events':
             $user = $requireUser();
-            $visible = $user['role'] === 'admin' ? '' : "AND type NOT LIKE 'fijo.%' AND type NOT LIKE 'config.%' AND type NOT LIKE 'personas.%' AND (type <> 'gasto.registrar' OR data LIKE '%\"tipo\":\"caja\"%' OR data LIKE '%\"deCaja\":true%')";
+            $perms = $permsOf($user);
+            // Sin permiso para los gastos del negocio, ni siquiera le llegan.
+            $visible = $perms['negocio'] > 0 ? '' : "AND type NOT LIKE 'fijo.%' AND type NOT LIKE 'config.%' AND type NOT LIKE 'personas.%' AND (type <> 'gasto.registrar' OR data LIKE '%\"tipo\":\"caja\"%' OR data LIKE '%\"deCaja\":true%')";
             $since = max(0, (int) ($_GET['since'] ?? 0));
             $rows = $query("SELECT id, cid, type, data, by_email, at FROM {$p}events WHERE id > ? {$visible} ORDER BY id LIMIT 2000", [$since])->fetchAll();
-            out(['role' => $user['role'], 'events' => array_map(fn ($r) => [
+            out(['role' => $user['role'], 'perms' => $perms, 'events' => array_map(fn ($r) => [
                 'id' => (int) $r['id'], 'cid' => $r['cid'], 'type' => $r['type'],
                 'data' => json_decode($r['data']), 'by' => $r['by_email'], 'at' => (int) $r['at'],
             ], $rows)]);
@@ -187,15 +219,18 @@ try {
             $json = json_encode($body['data'] ?? new stdClass(), JSON_UNESCAPED_UNICODE);
             if ($json === false || strlen($json) > 20000) fail('Los datos son demasiado grandes.');
             if ($user['role'] !== 'admin') {
+                $perms = $permsOf($user);
                 $data = is_array($body['data'] ?? null) ? $body['data'] : [];
-                $blocked = str_starts_with($type, 'precios.') || $isHidden($type, $json)
-                    || ($type === 'cliente.guardar' && !empty($data['precios']))
-                    || ($type === 'usuario.nombre' && isset($data['email']) && strtolower((string) $data['email']) !== strtolower($user['email']));
-                if (!$blocked && $type === 'anular') {
+                $section = $sectionOf($type, $data);
+                if ($type === 'anular') {
+                    // Deshacer algo pide el mismo permiso que hacerlo.
                     $ref = $query("SELECT type, data FROM {$p}events WHERE id = ? OR cid = ?", [(int) ($data['ref'] ?? 0), is_string($data['cid'] ?? null) ? $data['cid'] : ''])->fetch();
-                    $blocked = $ref && (str_starts_with($ref['type'], 'precios.') || $isHidden($ref['type'], $ref['data']));
+                    $section = $ref ? $sectionOf($ref['type'], json_decode($ref['data'], true) ?: []) : null;
                 }
-                if ($blocked) fail('Eso solo lo puede hacer un administrador.', 403);
+                $blocked = ($section !== null && $perms[$section] < 2)
+                    || ($type === 'cliente.guardar' && !empty($data['precios']) && $perms['precios'] < 2)
+                    || ($type === 'usuario.nombre' && isset($data['email']) && strtolower((string) $data['email']) !== strtolower($user['email']));
+                if ($blocked) fail('No tienes permiso para eso. Pídeselo a un administrador.', 403);
             }
             $old = $query("SELECT id, at FROM {$p}events WHERE cid = ?", [$cid])->fetch();
             if ($old) out(['id' => (int) $old['id'], 'at' => (int) $old['at'], 'repeated' => true]);
@@ -205,8 +240,8 @@ try {
 
         case 'GET users':
             $me = $requireAdmin();
-            $list = $query("SELECT id, email, role FROM {$p}users ORDER BY id")->fetchAll();
-            out(['users' => array_map(fn ($u) => ['id' => (int) $u['id'], 'email' => $u['email'], 'role' => $u['role'], 'me' => (int) $u['id'] === (int) $me['id']], $list)]);
+            $list = $query("SELECT id, email, role, perms FROM {$p}users ORDER BY id")->fetchAll();
+            out(['users' => array_map(fn ($u) => ['id' => (int) $u['id'], 'email' => $u['email'], 'role' => $u['role'], 'perms' => $permsOf($u), 'me' => (int) $u['id'] === (int) $me['id']], $list)]);
 
         case 'POST users':
             $requireAdmin();
@@ -214,14 +249,14 @@ try {
             $validAccount($email, $text('password'));
             if ($countUsers() >= MAX_USERS) fail('Ya hay ' . MAX_USERS . ' cuentas. Quita una para agregar otra.');
             if ($query("SELECT id FROM {$p}users WHERE email = ?", [$email])->fetch()) fail('Ese correo ya tiene cuenta.');
-            $query("INSERT INTO {$p}users (email, pass, role) VALUES (?, ?, ?)", [$email, password_hash($text('password'), PASSWORD_DEFAULT), $role()]);
+            $query("INSERT INTO {$p}users (email, pass, role, perms) VALUES (?, ?, ?, ?)", [$email, password_hash($text('password'), PASSWORD_DEFAULT), $role(), $permsIn()]);
             out(['ok' => true]);
 
         case 'POST users-role':
             $me = $requireAdmin();
             $id = (int) ($body['id'] ?? 0);
             if ($id === (int) $me['id']) fail('No puedes cambiar tu propio permiso.');
-            $query("UPDATE {$p}users SET role = ? WHERE id = ?", [$role(), $id]);
+            $query("UPDATE {$p}users SET role = ?, perms = ? WHERE id = ?", [$role(), $permsIn(), $id]);
             out(['ok' => true]);
 
         case 'POST users-delete':

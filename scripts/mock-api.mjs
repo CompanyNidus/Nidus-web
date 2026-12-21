@@ -5,10 +5,25 @@ import http from 'node:http'
 
 const events = []
 const users = [{ id: 1, email: 'ana@nidus.co', pass: 'nidus1234', role: 'admin' }, { id: 2, email: 'laura@nidus.co', pass: 'nidus1234', role: 'empleado' }]
-// Las mismas reglas del servidor: lo que un empleado no puede ver ni guardar.
-const SOLO_ADMIN = /^(fijo\.|config\.|personas\.|precios\.)/
+// Las mismas reglas del servidor (y de src/admin/sistema/permisos.ts): permisos por sección, 0 no, 1 ver, 2 editar.
+const SECS = ['inventario', 'vender', 'domicilios', 'clientes', 'caja', 'gastos', 'negocio', 'precios']
+const EMPLEADO = { inventario: 2, vender: 2, domicilios: 2, clientes: 2, caja: 2, gastos: 2, negocio: 0, precios: 1 }
+const permsOf = (u) => { if (u.role !== 'empleado') return Object.fromEntries(SECS.map((s) => [s, 2])); const r = { ...EMPLEADO }; for (const s of SECS) if ([0, 1, 2].includes(u.perms?.[s])) r[s] = u.perms[s]; return r }
+const permsIn = (p) => (p && typeof p === 'object' ? Object.fromEntries(SECS.filter((s) => [0, 1, 2].includes(p[s])).map((s) => [s, p[s]])) : null)
 const deCaja = (d) => d?.tipo === 'caja' || d?.deCaja === true
-const oculto = (e) => SOLO_ADMIN.test(e.type) ? !e.type.startsWith('precios.') : e.type === 'gasto.registrar' && !deCaja(e.data)
+const sectionOf = (type, d = {}) => {
+  if (/^(entrada|pesaje|mover|picado|danado|lote)\b/.test(type)) return 'inventario'
+  if (type === 'venta.registrar') return d.tipo === 'domicilio' ? 'domicilios' : 'vender'
+  if (/^(carro|viaje|carga|domicilio|destinos|dia)\./.test(type)) return 'domicilios'
+  if (type.startsWith('cliente.')) return 'clientes'
+  if (type.startsWith('caja.')) return 'caja'
+  if (type === 'gasto.registrar') return deCaja(d) ? 'gastos' : 'negocio'
+  if (/^(fijo|config|personas)\./.test(type)) return 'negocio'
+  if (type.startsWith('precios.')) return 'precios'
+  return null
+}
+const oculto = (e, p) => p.negocio === 0 && sectionOf(e.type, e.data) === 'negocio'
+const NO = 'No tienes permiso para eso. Pídeselo a un administrador.'
 const sessions = new Map()
 // Precios de ejemplo (parecidos a los de la página) para probar las cuentas.
 let catalog = {
@@ -40,21 +55,23 @@ http.createServer((req, res) => {
       if (!u) return send(res, 401, { error: 'Correo o contraseña incorrectos.' })
       const token = 'tok' + Math.random().toString(36).slice(2)
       sessions.set(token, u)
-      return send(res, 200, { token, email: u.email, role: u.role, expiresAt: Date.now() + 30 * 864e5 })
+      return send(res, 200, { token, email: u.email, role: u.role, perms: u.perms ?? null, expiresAt: Date.now() + 30 * 864e5 })
     }
     if (key === 'POST logout') return send(res, 200, { ok: true })
-    if (key === 'POST catalog') { if (!admin()) return; catalog = { ...body.catalog, updatedAt: new Date().toISOString() }; return send(res, 200, { updatedAt: catalog.updatedAt }) }
-    if (key === 'GET users') { if (!admin()) return; return send(res, 200, { users: users.map((u) => ({ id: u.id, email: u.email, role: u.role, me: u.id === user.id })) }) }
-    if (key === 'POST users') { if (!admin()) return; users.push({ id: users.length + 1, email: body.email, pass: body.password, role: body.role }); return send(res, 200, { ok: true }) }
-    if (key === 'POST users-role') { if (!admin()) return; users.find((u) => u.id === body.id).role = body.role; return send(res, 200, { ok: true }) }
+    if (key === 'POST catalog') { if (!need()) return; if (permsOf(user).precios < 2) return send(res, 403, { error: NO }); catalog = { ...body.catalog, updatedAt: new Date().toISOString() }; return send(res, 200, { updatedAt: catalog.updatedAt }) }
+    if (key === 'GET users') { if (!admin()) return; return send(res, 200, { users: users.map((u) => ({ id: u.id, email: u.email, role: u.role, perms: u.perms ?? null, me: u.id === user.id })) }) }
+    if (key === 'POST users') { if (!admin()) return; users.push({ id: users.length + 1, email: body.email, pass: body.password, role: body.role, perms: permsIn(body.perms) }); return send(res, 200, { ok: true }) }
+    if (key === 'POST users-role') { if (!admin()) return; if (body.id === user.id) return send(res, 400, { error: 'No puedes cambiar tu propio permiso.' }); const u = users.find((x) => x.id === body.id); u.role = body.role; if (body.perms !== undefined) u.perms = permsIn(body.perms); return send(res, 200, { ok: true }) }
     if (key === 'POST users-delete') { if (!admin()) return; users.splice(users.findIndex((u) => u.id === body.id), 1); return send(res, 200, { ok: true }) }
     if (key === 'POST password') { if (!need()) return; if (user.pass !== body.current) return send(res, 401, { error: 'La contraseña actual no es correcta.' }); user.pass = body.password; return send(res, 200, { ok: true }) }
-    if (key === 'GET events') { if (!need()) return; const since = Number(url.searchParams.get('since') ?? 0); return send(res, 200, { role: user.role, events: events.filter((e) => e.id > since && (user.role === 'admin' || !oculto(e))).slice(0, 2000) }) }
+    if (key === 'GET events') { if (!need()) return; const since = Number(url.searchParams.get('since') ?? 0); const p = permsOf(user); return send(res, 200, { role: user.role, perms: user.perms ?? null, events: events.filter((e) => e.id > since && !oculto(e, p)).slice(0, 2000) }) }
     if (key === 'POST event') {
       if (!need()) return
       if (user.role !== 'admin') {
-        const ref = body.type === 'anular' && events.find((e) => e.id === body.data.ref || e.cid === body.data.cid)
-        if (SOLO_ADMIN.test(body.type) || (body.type === 'gasto.registrar' && !deCaja(body.data)) || (body.type === 'cliente.guardar' && body.data.precios) || (ref && oculto(ref))) return send(res, 403, { error: 'Eso solo lo puede hacer un administrador.' })
+        const p = permsOf(user), d = body.data ?? {}
+        const ref = body.type === 'anular' && events.find((e) => e.id === d.ref || e.cid === d.cid)
+        const sec = ref ? sectionOf(ref.type, ref.data) : sectionOf(body.type, d)
+        if ((sec && p[sec] < 2) || (body.type === 'cliente.guardar' && d.precios && p.precios < 2) || (body.type === 'usuario.nombre' && d.email !== user.email)) return send(res, 403, { error: NO })
       }
       const old = events.find((e) => e.cid === body.cid)
       if (old) return send(res, 200, { id: old.id, at: old.at, repeated: true })

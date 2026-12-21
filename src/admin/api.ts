@@ -7,8 +7,10 @@ export { fetchCatalog as loadCatalog } from '@/data/catalog'
 
 /** Las cuentas de antes no traían rol: todas son de administrador. */
 export type Rol = 'admin' | 'empleado'
-export type Session = { email: string; token: string; expiresAt: number; role?: Rol }
-export type User = { id: number; email: string; me: boolean; role?: Rol }
+/** Permisos por sección: 0 no ve, 1 ve, 2 edita (ver sistema/permisos.ts). */
+export type PermisosServidor = Partial<Record<string, number>>
+export type Session = { email: string; token: string; expiresAt: number; role?: Rol; perms?: PermisosServidor }
+export type User = { id: number; email: string; me: boolean; role?: Rol; perms?: PermisosServidor }
 
 const KEY = 'nidus-admin-session'
 
@@ -74,8 +76,9 @@ export async function saveCatalog(s: Session, c: Catalog): Promise<string> {
 }
 
 export const listUsers = (s: Session) => call<{ users: User[] }>('users', undefined, s.token).then((r) => r.users)
-export const addUser = (s: Session, email: string, password: string, role: Rol) => call('users', { email, password, role }, s.token)
-export const changeRole = (s: Session, id: number, role: Rol) => call('users-role', { id, role }, s.token)
+export const addUser = (s: Session, email: string, password: string, role: Rol, perms?: PermisosServidor) => call('users', { email, password, role, perms }, s.token)
+/** Cambia el rol y los permisos por sección de otra cuenta. */
+export const changeAccess = (s: Session, id: number, role: Rol, perms?: PermisosServidor) => call('users-role', { id, role, perms }, s.token)
 export const removeUser = (s: Session, id: number) => call('users-delete', { id }, s.token)
 export const changePassword = (s: Session, current: string, password: string) => call('password', { current, password }, s.token)
 
@@ -84,8 +87,8 @@ export const changePassword = (s: Session, current: string, password: string) =>
 export type RegistroServidor = { id: number; cid: string; type: string; data: unknown; by: string; at: number }
 
 /** Registros nuevos desde el número `since`, y el rol que tiene ahora la cuenta. */
-export const loadEvents = (s: Session, since: number) => call<{ events: RegistroServidor[]; role?: Rol }>(`events&since=${since}`, undefined, s.token)
-/** Deja anotado el rol para la próxima vez que se abra. */
-export const saveRole = (s: Session, role: Rol) => localStorage.setItem(KEY, JSON.stringify({ ...s, role }))
+export const loadEvents = (s: Session, since: number) => call<{ events: RegistroServidor[]; role?: Rol; perms?: PermisosServidor }>(`events&since=${since}`, undefined, s.token)
+/** Deja anotados el rol y los permisos para la próxima vez que se abra. */
+export const saveAccess = (s: Session, role: Rol, perms?: PermisosServidor) => localStorage.setItem(KEY, JSON.stringify({ ...s, role, perms }))
 /** Guarda un registro. El `cid` evita que se duplique si se reenvía. */
 export const sendEvent = (s: Session, cid: string, type: string, data: unknown) => call<{ id: number; at: number }>('event', { cid, type, data }, s.token)

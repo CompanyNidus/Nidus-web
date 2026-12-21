@@ -4,6 +4,7 @@ import type { Session } from '../api'
 import { BILLETES, $m, foto, GRUPOS, nc, nombreRef, portada } from './cuentas'
 import { ICONOS, type NombreIcono } from './iconos'
 import { BANCOS, CUBETA, LOTES, nombreItem, type Banco, type Plata } from './motor'
+import type { Nivel, Sec } from './permisos'
 
 // ─── Lo que toda pantalla puede pedir ───────────────────────────────────────
 
@@ -16,6 +17,10 @@ export type App = {
   cerrar: () => void
   acciones: () => void
   admin: boolean
+  /** Si tiene al menos ese nivel (1 ver, 2 editar) en una sección. */
+  puede: (sec: Sec, n?: Nivel) => boolean
+  /** Si puede abrir una dirección como «/carga/nueva». */
+  deja: (ruta: string) => boolean
   sesion: Session
   salir: () => void
 }
@@ -43,6 +48,7 @@ export const Nada = ({ children }: { children: ReactNode }) => <div className="f
 /** Renglón. Con `ir` se puede tocar. `i` es un ícono, un artículo con foto o cualquier dibujo. */
 export function Fila({ n, item, i, t, s, v, ir, c = '' }: { n?: NombreIcono; item?: string; i?: ReactNode; t: ReactNode; s?: ReactNode; v?: ReactNode; ir?: string | (() => void); c?: string }) {
   const app = useApp()
+  if (typeof ir === 'string' && !app.deja(ir)) ir = undefined // sin permiso se ve, pero no se abre
   const d = <>{n ? <Tile n={n} /> : item ? <Foto i={item} /> : i}<span className="t"><b>{t}</b>{s != null && s !== '' && <small>{s}</small>}</span>{v != null && v !== '' && <span className="v">{v}</span>}{ir && <span className="fl"><Ic n="right" /></span>}</>
   return ir ? <button type="button" className={`fila ${c}`} onClick={() => (typeof ir === 'string' ? app.ir(ir) : ir())}>{d}</button> : <div className={`fila ${c}`}>{d}</div>
 }
@@ -51,12 +57,14 @@ type Toque = string | (() => void)
 const useToque = () => { const app = useApp(); return (t: Toque) => (typeof t === 'string' ? app.ir(t) : t()) }
 /** Botón. c='dos' es el secundario. */
 export function Btn({ children, ir, c = '', disabled }: { children: ReactNode; ir: Toque; c?: string; disabled?: boolean }) {
-  const toca = useToque()
+  const toca = useToque(), app = useApp()
+  if (typeof ir === 'string' && !app.deja(ir)) return null
   return <button type="button" className={`btn ${c}`} disabled={disabled} onClick={() => toca(ir)}><span>{children}</span>{!c.includes('dos') && <i className="fle"><Ic n="right" /></i>}</button>
 }
-export function Enlace({ children, ir }: { children: ReactNode; ir: Toque }) { const toca = useToque(); return <button type="button" onClick={() => toca(ir)}>{children}</button> }
+export function Enlace({ children, ir }: { children: ReactNode; ir: Toque }) { const toca = useToque(), app = useApp(); if (typeof ir === 'string' && !app.deja(ir)) return null; return <button type="button" onClick={() => toca(ir)}>{children}</button> }
 export function Mini({ n, children, ir, href, c = '', disabled }: { n?: NombreIcono; children: ReactNode; ir?: Toque; href?: string; c?: string; disabled?: boolean }) {
-  const toca = useToque()
+  const toca = useToque(), app = useApp()
+  if (typeof ir === 'string' && !app.deja(ir)) return null
   if (href) return <a className={`mini ${c}`} href={href} target={href.startsWith('tel:') ? undefined : '_blank'} rel="noopener" onClick={() => ir && toca(ir)}>{n && <Ic n={n} />}{children}</a>
   return <button type="button" className={`mini ${c}`} disabled={disabled} onClick={() => ir && toca(ir)}>{n && <Ic n={n} />}{children}</button>
 }
@@ -129,7 +137,7 @@ export function Num({ v, plata, c = '' }: { v: number; plata?: boolean; c?: stri
 }
 export function Tri({ l, c = '' }: { l: { n: ReactNode; t: ReactNode; ir?: string }[]; c?: string }) {
   const app = useApp()
-  return <div className={`tri ${c}`}>{l.map((x, i) => (x.ir ? <button key={i} type="button" onClick={() => app.ir(x.ir!)}><b>{x.n}</b>{x.t}</button> : <span key={i}><b>{x.n}</b>{x.t}</span>))}</div>
+  return <div className={`tri ${c}`}>{l.map((x, i) => (x.ir && app.deja(x.ir) ? <button key={i} type="button" onClick={() => app.ir(x.ir!)}><b>{x.n}</b>{x.t}</button> : <span key={i}><b>{x.n}</b>{x.t}</span>))}</div>
 }
 type Trozo = [number, string?]
 export const Barra = ({ l, t }: { l: Trozo[]; t: number }) => <div className="bar" aria-hidden="true">{l.map(([v, c], i) => <i key={i} className={c ?? ''} style={{ width: `${Math.max(0, Math.min(100, (v / (t || 1)) * 100))}%` }} />)}</div>
@@ -144,15 +152,15 @@ export const Chs = ({ l }: { l: [ReactNode, ReactNode][] }) => <div className="c
 
 export const Mas = () => { const app = useApp(); return <button type="button" className="mas" aria-haspopup="dialog" onClick={app.acciones}><i><Ic n="plus" /></i><span>Acciones</span></button> }
 
-const SUBS: [string, string, boolean?][][] = [
+const SUBS: [string, string][][] = [
   [['inventario', 'Huevos'], ['lotes', 'Lotes'], ['perdidas', 'Pérdidas']],
   [['domicilios', 'Agenda'], ['mapa', 'Mapa'], ['viajes', 'Viajes'], ['clientes', 'Clientes']],
-  [['caja', 'Hoy'], ['cajadias', 'Días'], ['gastos', 'Gastos'], ['negocio', 'Negocio', true], ['precios', 'Precios', true]],
+  [['caja', 'Hoy'], ['cajadias', 'Días'], ['gastos', 'Gastos'], ['negocio', 'Negocio'], ['precios', 'Precios']],
 ]
-/** Las pestañas de una sección. Las marcadas son solo para administradores. */
-export const subsDe = (id: string, admin: boolean) => SUBS.find((g) => g.some((x) => x[0] === id))?.filter((x) => admin || !x[2])
+/** Las pestañas de una sección: solo las que esta persona puede ver. */
+export const subsDe = (id: string, deja: (r: string) => boolean) => SUBS.find((g) => g.some((x) => x[0] === id))?.filter((x) => deja('/' + x[0]))
 export function Subs({ id }: { id: string }) {
-  const app = useApp(), l = subsDe(id, app.admin)
+  const app = useApp(), l = subsDe(id, app.deja)
   return l ? <Tabs c="sub" l={l.map((x) => x[1])} on={l.findIndex((x) => x[0] === id)} pon={(i) => app.ir('/' + l[i][0])} /> : null
 }
 /** Portada de una sección: arriba lo principal, abajo el contenido. */

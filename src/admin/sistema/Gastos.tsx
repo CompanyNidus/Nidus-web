@@ -25,7 +25,7 @@ export function GastosCaja() {
     <G t="Hoy"><Caja>{de.map((g) => <GastoFila key={g.id} g={g} />)}{!de.length && <Nada>Hoy no ha salido nada de la caja</Nada>}</Caja></G>
     {antes.length > 0 && <G t="Días anteriores"><Caja>{antes.slice(0, ver).map((g) => <GastoFila key={g.id} g={g} dia />)}</Caja>{antes.length > ver && <button type="button" className="mini cen" onClick={() => setVer(ver + 50)}>Ver más</button>}</G>}
     {cs.length > 0 && <Tar><Cabe n="chart" t="En qué se va la caja" s={may(mesSolo(mes))} />{cs.map(([t, n]) => <Linea key={t} t={t} v={$m(n)} n={n} max={cs[0][1]} />)}</Tar>}
-    {app.admin && <Tar><Cabe n="lock" t="Los demás gastos van aparte" s={`Fijos, variables, ${s.personas.join(' y ')}`} /><Minis><Mini ir="/negocio">Ver gastos del negocio</Mini></Minis></Tar>}
+    {app.puede('negocio') && <Tar><Cabe n="lock" t="Los demás gastos van aparte" s={`Fijos, variables, ${s.personas.join(' y ')}`} /><Minis><Mini ir="/negocio">Ver gastos del negocio</Mini></Minis></Tar>}
   </Hub>
 }
 
@@ -37,10 +37,10 @@ export function Negocio() {
   const pon = (m: string) => { mesVisto = m === actual ? '' : m; setM(m) }
   const r = resumenGastos(s, mes), an = resumenGastos(s, mesAnterior(mes)).total, dif = r.total - an, fij = fijosDelMes(s, mes), falta = fij.filter((f) => !f.pagado)
   const n = (q: string) => r.lista.filter((g) => deQuien(g) === q).length, nombres = [...new Set([...s.personas, ...Object.keys(r.porPersona)])]
-  const linea = (i: Parameters<typeof Tile>[0]['n'], t: string, sub: string, v: number, ir: string, q: string) => <div key={q} className="lg"><button type="button" onClick={() => app.ir(ir)}><Tile n={i} /><span className="t"><b>{t}</b><small>{sub}</small></span><span className="v">{$m(v)}</span></button><button type="button" className="suma-b" aria-label={`Anotar en ${t}`} onClick={() => app.ir(`/gasto/${q}`)}><Ic n="plus" /></button><Barra l={[[v]]} t={r.total} /></div>
+  const linea = (i: Parameters<typeof Tile>[0]['n'], t: string, sub: string, v: number, ir: string, q: string) => <div key={q} className="lg"><button type="button" onClick={() => app.ir(ir)}><Tile n={i} /><span className="t"><b>{t}</b><small>{sub}</small></span><span className="v">{$m(v)}</span></button>{app.deja(`/gasto/${q}`) && <button type="button" className="suma-b" aria-label={`Anotar en ${t}`} onClick={() => app.ir(`/gasto/${q}`)}><Ic n="plus" /></button>}<Barra l={[[v]]} t={r.total} /></div>
   const partes: [string, number][] = [['Caja', r.caja], ['Fijos', r.fijos], ['Variables', r.variables], ...nombres.map((p): [string, number] => [p, r.porPersona[p] ?? 0])], max = Math.max(...partes.map((x) => x[1]), 1)
   return <Hub id="negocio" titulo="Caja" esc={<><div className="mes"><button type="button" className="vid" aria-label="Mes anterior" onClick={() => pon(mesAnterior(mes))}><Ic n="back" /></button><span>Todo el negocio, {mesSolo(mes)}{mes.slice(0, 4) !== actual.slice(0, 4) ? ` de ${mes.slice(0, 4)}` : ''}</span><button type="button" className="vid" disabled={mes >= actual} aria-label="Mes siguiente" onClick={() => pon(mesSig(mes))}><Ic n="right" /></button></div><Num plata v={r.total} /><p className="rot"><small>{an ? (dif ? `${$m(Math.abs(dif))} ${dif < 0 ? 'menos' : 'más'} que en ${mesSolo(mesAnterior(mes))}` : `Igual que en ${mesSolo(mesAnterior(mes))}`) : `${pl(r.lista.length, 'gasto anotado', 'gastos anotados')}`}</small></p><button type="button" className="tope vid" onClick={() => app.ir('/tope')}>{s.tope ? <><span>{r.total > s.tope ? 'Se pasaron' : 'Quedan'} <b>{$m(Math.abs(s.tope - r.total))}</b></span><span>Tope {$m(s.tope)}</span><Barra l={[[r.total]]} t={s.tope} /></> : <span>Poner un <b>tope para el mes</b></span>}</button></>}>
-    <p className="solo ancho"><Ic n="lock" />Esto solo lo ven los administradores</p>
+    <p className="solo ancho"><Ic n="lock" />Esto solo lo ven quienes tienen permiso{app.puede('negocio', 2) ? '' : '. Puedes mirar, pero no anotar ni cambiar'}</p>
     <Tar><Cabe n="caja" t="De la caja" s="Efectivo del local, día a día" v={<b className="cif gr2">{$m(r.caja)}</b>} />{linea('receipt', 'Caja', pl(n('caja'), 'gasto', 'gastos'), r.caja, '/gastos', 'caja')}</Tar>
     <Tar><Cabe n="store" t="De la empresa" s="No salen de la caja" v={<b className="cif gr2">{$m(r.empresa)}</b>} />{linea('calendar', 'Fijos', fij.length ? `${fij.length - falta.length} de ${fij.length} pagados` : 'Arriendo, luz, nómina…', r.fijos, '/fijos', 'fijo')}{linea('truck', 'Variables', n('variable') ? pl(n('variable'), 'gasto', 'gastos') : 'Flete, publicidad…', r.variables, '/variables', 'variable')}</Tar>
     <Tar><Cabe n="users" t={s.personas.join(' y ')} s="Lo que gastan en la casa" v={<b className="cif gr2">{$m(r.personal)}</b>} />{nombres.map((p) => linea('user', p, pl(n(p), 'gasto', 'gastos'), r.porPersona[p] ?? 0, `/personal/${p}`, p))}</Tar>
@@ -76,7 +76,7 @@ function EditarFijo({ f, guardar, quitar }: { f: { valor: number }; guardar: (v:
 export function Gasto({ q: cual = 'caja', p, fijo }: { q?: string; p?: string; fijo?: string }) {
   const { estado: s, registrar, deshacer } = useDatos()
   const app = useApp()
-  const q = app.admin ? cual : 'caja', cj = q === 'caja', H = hoy()
+  const q = app.deja(`/gasto/${cual}`) ? cual : 'caja', cj = q === 'caja', H = hoy()
   const fi = fijo ? s.fijos.find((x) => x.id === fijo) : undefined
   const [valor, setValor] = useState(fi?.valor ?? 0)
   const [cat, setCat] = useState(fi?.nombre ?? '')
@@ -120,7 +120,7 @@ export function Gasto({ q: cual = 'caja', p, fijo }: { q?: string; p?: string; f
     <Cam c="ancho" t="Nota (opcional)" v={nota} pon={setNota} ph="Ej. tanqueada" />
   </Paso>
   return <Paso t="¿Cuánto fue?" sub={nomQ(q)} n={1} de={cj ? 2 : 3} pie={<Btn disabled={!valor} ir={base + '/2'}>Seguir</Btn>}>
-    {app.admin ? <div className="ancho"><Tabs l={quienes.map(may)} on={Math.max(0, quienes.indexOf(q))} pon={(i) => { setCat(''); app.ir(`/gasto/${quienes[i]}`, true) }} /></div> : <p className="nota ancho">Sale del efectivo de la caja.</p>}
+    {quienes.filter((x) => app.deja(`/gasto/${x}`)).length > 1 ? <div className="ancho"><Tabs l={quienes.filter((x) => app.deja(`/gasto/${x}`)).map(may)} on={Math.max(0, quienes.filter((x) => app.deja(`/gasto/${x}`)).indexOf(q))} pon={(i) => { setCat(''); app.ir(`/gasto/${quienes.filter((x) => app.deja(`/gasto/${x}`))[i]}`, true) }} /></div> : <p className="nota ancho">Sale del efectivo de la caja.</p>}
     <Monto v={valor} pon={setValor} />
   </Paso>
 }

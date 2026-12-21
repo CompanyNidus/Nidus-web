@@ -57,7 +57,7 @@ function Domi({ d, n, abre }: { d: Domicilio; n: number; abre?: boolean }) {
     <Tres c={c} />
     {falta && c?.tel && <Minis><Mini n="chat" c="lleno" href={linkWhatsApp(c.tel, pedirDato(pilaNombre(c.nombre)))} ir={() => { registrar('cliente.guardar', { id: c.id, pidioDato: true }); app.aviso('Cuando responda, anótalo en su ficha') }}>{c.pidioDato ? 'Pedirle el dato otra vez' : 'Pedirle el dato'}</Mini><Mini ir={`/cliente/${c.id}`}>Anotarlo</Mini></Minis>}
     <Btn ir={`/entregar/${d.id}`}>Entregar y cobrar{total ? ' ' + $m(total) : ''}</Btn>
-    <button type="button" className="enl2" onClick={() => app.ir(`/domicilio/${d.id}`)}>Cambiar el pedido o el día</button>
+    {app.deja('/domicilio/' + d.id) && <button type="button" className="enl2" onClick={() => app.ir(`/domicilio/${d.id}`)}>Cambiar el pedido o el día</button>}
   </Det>
 }
 

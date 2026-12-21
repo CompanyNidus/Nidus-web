@@ -24,9 +24,11 @@ let mal = 0
 try {
   const { default: Sistema } = await v.ssrLoadModule('/src/admin/sistema/Sistema.tsx')
   const COPIA = 'nidus-sistema-registros'
-  for (const [quien, rol] of [['ana@nidus.co', 'admin'], ['laura@nidus.co', 'empleado']]) {
-    const { s, events } = await entra(quien)
-    mem[COPIA] = JSON.stringify({ email: quien, rol, registros: events.map((e) => ({ id: e.id, cid: e.cid, tipo: e.type, datos: e.data, por: e.by, en: e.at })) })
+  // El tercero es un empleado con permisos recortados: solo ver inventario y negocio, sin clientes ni caja.
+  const RECORTADO = { inventario: 1, vender: 2, domicilios: 2, clientes: 0, caja: 0, gastos: 2, negocio: 1, precios: 2 }
+  for (const [quien, rol, perms] of [['ana@nidus.co', 'admin'], ['laura@nidus.co', 'empleado'], ['laura@nidus.co', 'recortado', RECORTADO]]) {
+    const { s: s0, events } = await entra(quien), s = perms ? { ...s0, perms } : s0
+    mem[COPIA] = JSON.stringify({ email: quien, negocio: rol !== 'empleado', registros: events.map((e) => ({ id: e.id, cid: e.cid, tipo: e.type, datos: e.data, por: e.by, en: e.at })) })
     for (const r of R) {
       g.location.hash = '#/' + r
       try {
@@ -37,5 +39,5 @@ try {
     }
   }
 } finally { await v.close() }
-console.log(mal ? `${mal} pantallas con problemas` : `Las ${R.length} pantallas arrancan bien, como administrador y como empleado`)
+console.log(mal ? `${mal} pantallas con problemas` : `Las ${R.length} pantallas arrancan bien, como administrador, como empleado y con permisos recortados`)
 process.exit(mal ? 1 : 0)

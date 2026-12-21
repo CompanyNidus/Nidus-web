@@ -482,3 +482,12 @@
 :where(#app) .cam select,:where(#app) .cam input[type=date],:where(#app) .cam input[type=time]{min-width:0;max-width:100%}
 /* Saludo */
 @container (max-width:559px){:where(#app) .inicio .hb .arr{gap:10px}:where(#app) .inicio .hb .hola{min-width:0;font-size:.84em!important}:where(#app) .inicio .hb .hola b{white-space:normal;font-size:1.14em;line-height:1.15}}
+/* Permisos por sección */
+:where(#app) .perm-t{margin:14px 0 2px;font-size:.82em;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--se)}
+:where(#app) .perms{display:grid;gap:0}
+:where(#app) .perm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--li)}
+:where(#app) .perm:first-child{border-top:0}
+:where(#app) .perm .t{display:grid;min-width:0}:where(#app) .perm .t small{color:var(--se);font-size:.84em}
+:where(#app) .perm .ti.apa{filter:grayscale(1);opacity:.45}
+:where(#app) .tabs.niv{grid-column:1/-1}:where(#app) .tabs.niv button{min-height:36px;font-size:.88em}
+@container (min-width:520px){:where(#app) .perm{grid-template-columns:auto minmax(0,1fr) minmax(210px,46%)}:where(#app) .tabs.niv{grid-column:auto}}

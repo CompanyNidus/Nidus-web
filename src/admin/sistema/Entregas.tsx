@@ -4,7 +4,7 @@ import { DatosCliente, guardarCliente, type Borrador, BORRADOR, borradorDe, zona
 import { pedirDato, Placa, Tres, useDesdeElPrimero } from './compartidas'
 import { $m, cub, cubPedido, cuando, diaC, direccionDe, hora, hora12, idNuevo, linkWhatsApp, may, nc, nDia, pilaNombre, pl, precioDetal, promoDe, suma, textoPedido, totalDetal, totalPedido, useCatalogo } from './cuentas'
 import { useDatos } from './datos'
-import { CUBETA, destinosDe, diaDe, diaSemana, existencias, hay, hoy, nombreDe, nombreItem, siguienteViaje, stockTotal, sumarDias, vamos, type Banco, type Domicilio, type Estado, type Linea, type Viaje } from './motor'
+import { CUBETA, destinosDe, diaDe, diaSemana, hay, hoy, nombreDe, nombreItem, siguienteViaje, stockTotal, sumarDias, vamos, type Banco, type Domicilio, type Estado, type Linea, type Lugar, type Viaje } from './motor'
 import { Bancos, Btn, Cabe, Caja, Cam, Contar, Det, Enlace, Eti, Fila, Foto, G, Hub, Ic, Ini, Mini, Minis, Nada, Ops, PAGO, Paso, Pesos, Sw, Tabs, Tar, Tile, Tot, Tri, useApp } from './piezas'
 
 type Zona = 'novaterra' | 'detal'
@@ -37,7 +37,8 @@ export function Agenda() {
   return <Hub id="domicilios" titulo="Domicilios" esc={<><div className="dias">{dias.map((d, i) => { const n = pedidosDel(s, d).length; return <button key={d} type="button" className="vid" aria-pressed={d === dia} aria-label={`${cuando(d)}, ${pl(n, 'pedido', 'pedidos')}`} onClick={() => { diaVisto = d; setDia(d) }}>{i ? DIA3[diaSemana(d)] : 'Hoy'}<b>{nDia(d)}</b><em>{n || ''}</em></button> })}</div><Tri c="vi" l={[{ n: l.length, t: dia === H ? 'Entregas hoy' : 'Entregas' }, { n: l.reduce((a, d) => a + cubPedido(d), 0), t: 'Cubetas' }, { n: $m(l.reduce((a, d) => a + totalPedido(d, cat, s), 0)), t: 'Por cobrar' }]} /></>}>
     <NovaCard dias={dias} />
     <Tabs l={['Todos', 'Novaterra', 'Al detal']} on={t} pon={setT} />
-    {!l.length && <div className="gru ancho"><p className="nota">No hay entregas para {nT}.</p><Btn c="dos" ir="/domicilio/nuevo">Agregar un pedido</Btn></div>}
+    {!l.length && <p className="nota ancho">No hay entregas para {nT}.</p>}
+    <Btn c="dos ancho" ir="/domicilio/nuevo">Pedido nuevo</Btn>
     {grupo('novaterra', 'Viaje a Novaterra', nova, <><Ic n="clock" />{v && dia === H ? `Salió ${hora(v.cargadoEn)}` : `Sale ${horaDe(s, 'novaterra')}`}, {pl(nova.reduce((a, d) => a + cubPedido(d), 0), 'cubeta', 'cubetas')}<Enlace ir="/mapa">Ver ruta</Enlace></>)}
     {grupo('detal', 'Entregas al detal', detal, <><Ic n="home" />{pl(detal.length, 'entrega', 'entregas')}, {pl(detal.reduce((a, d) => a + cubPedido(d), 0), 'cubeta', 'cubetas')}</>)}
     {esperan.length > 0 && <G t="Esperando respuesta">{esperan.map((d) => <Espera key={d.id} d={d} />)}</G>}
@@ -148,29 +149,28 @@ export function Entregar({ id = '' }: { id?: string }) {
   const [banco, setBanco] = useState<Banco>('Nequi')
   const [enCaja, setEnCaja] = useState(true)
   const [otro, setOtro] = useState(0)
-  const tiene = (l: 'local' | 'bodega') => !!d?.lineas.every((x) => hay(s, x.item, l) >= x.cubetas * CUBETA)
-  const [de, setDe] = useState<'carro' | 'bodega' | 'local'>(() => (v && (d?.zona === 'novaterra' || (v.cargaId && s.cargas[v.cargaId]?.pedidos.includes(id))) ? 'carro' : tiene('local') || !tiene('bodega') ? 'local' : 'bodega'))
+  const [de, setDe] = useState<Lugar>(() => (v && (d?.zona === 'novaterra' || (v.cargaId && s.cargas[v.cargaId]?.pedidos.includes(id))) ? 'carro' : 'negocio'))
   if (!d || d.estado !== 'pendiente') return <Paso t={d ? nomDe(s, d) : 'Domicilio'} pie={<Btn ir={app.atras}>Volver</Btn>}><p className="nota ancho">{d?.estado === 'entregado' ? 'Este domicilio ya se entregó.' : 'Este domicilio ya no está en la agenda.'}</p></Paso>
   const l = totalPedido(d, cat, s), total = otro || l, sin = d.lineas.find((x) => !precioDetal(x.item, cat, s))
   const del = pedidosDel(s, hoy(), d.zona), k = del.findIndex((x) => x.id === id)
-  const faltaEn = de === 'carro' ? undefined : d.lineas.find((x) => hay(s, x.item, de) < x.cubetas * CUBETA), faltaCarro = de === 'carro' && d.lineas.some((x) => stockTotal(s, { item: x.item, lugar: 'carro' }) < x.cubetas * CUBETA)
+  const faltaEn = de === 'carro' ? undefined : d.lineas.find((x) => hay(s, x.item, 'negocio') < x.cubetas * CUBETA), faltaCarro = de === 'carro' && d.lineas.some((x) => stockTotal(s, { item: x.item, lugar: 'carro' }) < x.cubetas * CUBETA)
   const hacer = () => {
     if (de === 'carro' && v) registrar('viaje.cobro', { viajeId: v.id, domicilioId: id, nombre: nomDe(s, d), pago, ...(pago === 'transferencia' ? { banco } : {}), valor: total })
     else {
       let q = total
       const bruto = d.lineas.map((x) => totalDetal(x.item, x.cubetas, cat, s)), n = cubPedido(d)
       const lineas: Linea[] = d.lineas.map((x, i) => { const t = i === d.lineas.length - 1 ? q : Math.round(l ? (total * bruto[i]) / l : (total * x.cubetas) / n); q -= t; return { item: x.item, huevos: x.cubetas * CUBETA, unit: Math.round(t / x.cubetas), total: t } })
-      registrar('venta.registrar', { tipo: 'domicilio', clienteId: d.clienteId, lugar: de === 'carro' ? 'bodega' : de, lineas, total, pago, ...(pago === 'transferencia' ? { banco } : {}), enCaja: pago === 'efectivo' && enCaja })
+      registrar('venta.registrar', { tipo: 'domicilio', clienteId: d.clienteId, lugar: 'negocio', lineas, total, pago, ...(pago === 'transferencia' ? { banco } : {}), enCaja: pago === 'efectivo' && enCaja })
     }
     registrar('domicilio.estado', { id, estado: 'entregado' })
     app.aviso('Entregado y cobrado'); app.atras()
   }
-  return <Paso t={nomDe(s, d)} sub={k >= 0 ? `Entrega ${k + 1} de ${del.length}${d.zona === 'novaterra' ? ', Novaterra' : ', al detal'}` : cuando(d.fecha)} pie={<>{faltaEn && <p className="nota al">No alcanza {nombreItem(faltaEn.item)} en {de === 'local' ? 'el local' : 'la bodega'}.</p>}<Tot a="Cobrar" b={$m(total)} /><Btn disabled={!total || (!!sin && !otro) || !!faltaEn} ir={hacer}>{sin && !otro ? 'Escribe cuánto cobras' : 'Entregado y pagado'}</Btn></>}>
+  return <Paso t={nomDe(s, d)} sub={k >= 0 ? `Entrega ${k + 1} de ${del.length}${d.zona === 'novaterra' ? ', Novaterra' : ', al detal'}` : cuando(d.fecha)} pie={<>{faltaEn && <p className="nota al">No alcanza {nombreItem(faltaEn.item)} en el negocio.</p>}<Tot a="Cobrar" b={$m(total)} /><Btn disabled={!total || (!!sin && !otro) || !!faltaEn} ir={hacer}>{sin && !otro ? 'Escribe cuánto cobras' : 'Entregado y pagado'}</Btn></>}>
     <div className="puerta">{c?.vivienda === 'casa' || !c?.conjunto ? <div className="d"><small>{c?.vivienda === 'casa' ? 'Dirección' : 'Falta el conjunto'}</small><b>{direccionDe(c)}</b></div> : <><div className="d"><small>Conjunto</small><b>{c.conjunto}</b></div>{c.torre && <div><small>Torre</small><p className="cif">{c.torre}</p></div>}<div><small>{c.torre ? 'Apartamento' : 'Casa o apto'}</small><p className="cif">{(c.apto || '–').replace(/^casa /i, '')}</p></div></>}{(c?.indicaciones || d.nota) && <p className="d gri">{[c?.indicaciones, d.nota].filter(Boolean).join('. ')}</p>}</div>
     <div className="ancho"><Tres c={c} /></div>
     <G t="Lleva"><Caja>{d.lineas.map((x) => { const pr = promoDe(x.item, cat, s), t = totalDetal(x.item, x.cubetas, cat, s); return <Fila key={x.item} item={x.item} t={`${x.cubetas} ${nombreItem(x.item)}`} s={pr && x.cubetas >= pr.qty ? `Promoción, ${pr.qty} por ${$m(pr.total)}` : undefined} v={t ? $m(t) : 'Sin precio'} /> })}</Caja></G>
-    <G t="¿Cómo paga?"><Ops l={PAGO} v={pago} pon={setPago} />{pago === 'transferencia' ? <Bancos v={banco} pon={setBanco} /> : de !== 'carro' ? <Caja><Sw t="Entró a la caja del local" s="Suma en lo que debe haber hoy" v={enCaja} pon={setEnCaja} /></Caja> : <p className="nota">Queda en el dinero del viaje y se suma al cerrarlo.</p>}</G>
-    <G t="¿De dónde salieron?"><Ops n={v ? 3 : 2} l={[...(v ? [{ id: 'carro' as const, t: 'Carro', i: <Ic n="truck" /> }] : []), { id: 'bodega' as const, t: 'Bodega', i: <Ic n="store" /> }, { id: 'local' as const, t: 'Local', i: <Ic n="shop" /> }]} v={de} pon={setDe} />{faltaCarro && <p className="nota al">Según la app, en el carro no va todo este pedido.</p>}</G>
+    <G t="¿Cómo paga?"><Ops l={PAGO} v={pago} pon={setPago} />{pago === 'transferencia' ? <Bancos v={banco} pon={setBanco} /> : de !== 'carro' ? <Caja><Sw t="Entró a la caja" s="Suma en lo que debe haber hoy" v={enCaja} pon={setEnCaja} /></Caja> : <p className="nota">Queda en el dinero del viaje y se suma al cerrarlo.</p>}</G>
+    {v && <G t="¿De dónde salieron?"><Ops l={[{ id: 'carro', t: 'Carro', i: <Ic n="truck" /> }, { id: 'negocio', t: 'Negocio', i: <Ic n="store" /> }]} v={de} pon={setDe} />{faltaCarro && <p className="nota al">Según la app, en el carro no va todo este pedido.</p>}</G>}
     <label className="cam">Cobrar otro valor{sin ? '' : ' (opcional)'}<Pesos c="" v={otro} pon={setOtro} que="Cobrar otro valor" ph={$m(l)} /></label>
     <div className="gru cen"><button type="button" className="enl" onClick={() => app.confirmar({ q: `¿Cancelar el domicilio de ${nomDe(s, d)}?`, s: 'Sale de la agenda y las cubetas siguen en el inventario.', si: 'Sí, cancelar', aviso: 'Domicilio cancelado', hacer: () => { registrar('domicilio.estado', { id, estado: 'cancelado' }); app.atras() } })}>Cancelar este domicilio</button></div>
   </Paso>
@@ -202,9 +202,8 @@ export function DomicilioNuevo({ id, p }: { id?: string; p?: string }) {
     </Paso>
   }
   if (paso === '3' && c) {
-    const ex = (i: string) => existencias(s, 'bodega')[i] ?? 0, ve = (i: string) => ex(i) + hay(s, i, 'local')
     return <Paso t="¿Qué pidió?" sub={nom} n={id ? 1 : 3} de={de} uno pie={<><Tot a={cub(n)} b={$m(total)} /><Btn disabled={!n} ir={() => { if (!f.fecha) setF({ ...f, fecha: vamos(s, zona, hoy()) ? hoy() : siguienteViaje(s, zona, hoy()) ?? hoy() }); app.ir(base + '/4') }}>Seguir</Btn></>}>
-      <Contar v={v} pon={setV} grupos={[0, 1, 2]} sinXJ={!c.extraJumbo} sub={(i) => { const pr = precioDetal(i, cat, s), h = ve(i); return `${pr ? $m(pr) : 'Falta el precio'}, ${h > 0 ? `hay ${nc(h)}` : 'no hay'}` }} />
+      <Contar v={v} pon={setV} grupos={[0, 1, 2]} sinXJ={!c.extraJumbo} sub={(i) => { const pr = precioDetal(i, cat, s), h = hay(s, i, 'negocio'); return `${pr ? $m(pr) : 'Falta el precio'}, ${h > 0 ? `hay ${nc(h)}` : 'no hay'}` }} />
     </Paso>
   }
   if (paso === '4' && c) {

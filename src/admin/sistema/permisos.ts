@@ -5,12 +5,12 @@ import type { NombreIcono } from './iconos'
 
 export type Nivel = 0 | 1 | 2
 export const SECCIONES = [
-  { id: 'inventario', t: 'Inventario', s: 'Llegadas, pesaje, mover, dañados y lotes', i: 'box' },
+  { id: 'inventario', t: 'Inventario', s: 'Llegadas, pesaje, dañados y lotes', i: 'box' },
   { id: 'vender', t: 'Vender', s: 'Ventas en la tienda y por mayor', i: 'cart', dos: true },
   { id: 'domicilios', t: 'Domicilios', s: 'Agenda, pedidos, carga, viajes y mapa', i: 'truck' },
   { id: 'clientes', t: 'Clientes', s: 'Nombres, direcciones y teléfonos', i: 'user' },
-  { id: 'caja', t: 'Caja', s: 'Abrir, cerrar y lo vendido cada día', i: 'caja' },
-  { id: 'gastos', t: 'Gastos de la caja', s: 'Lo que sale del efectivo del local', i: 'receipt' },
+  { id: 'caja', t: 'Caja', s: 'Abrir, cerrar, retirar dinero y ver cada día', i: 'caja' },
+  { id: 'gastos', t: 'Gastos de la caja', s: 'Lo que sale del efectivo de la caja', i: 'receipt' },
   { id: 'negocio', t: 'Gastos del negocio', s: 'Fijos, variables, personales y tope', i: 'chart' },
   { id: 'precios', t: 'Precios', s: 'Al detal, por mayor y la página', i: 'tag' },
 ] as const satisfies readonly { id: string; t: string; s: string; i: NombreIcono; /** Sin nada que solo mirar: es No o Sí. */ dos?: boolean }[]
@@ -32,7 +32,7 @@ export function permisosDe(rol: string | undefined, p?: Partial<Record<string, n
 
 /** A qué sección pertenece cada registro (para saber quién lo puede guardar). */
 export function seccionDe(tipo: string, d: Record<string, unknown> = {}): Sec | null {
-  if (/^(entrada|pesaje|mover|picado|danado|lote)\b/.test(tipo)) return 'inventario'
+  if (/^(entrada|pesaje|mover|picado|danado|lote)\b/.test(tipo)) return 'inventario' // «mover» ya no se hace, pero hay registros viejos
   if (tipo === 'venta.registrar') return d.tipo === 'domicilio' ? 'domicilios' : 'vender'
   if (/^(carro|viaje|carga|domicilio|destinos|dia)\./.test(tipo)) return 'domicilios'
   if (tipo.startsWith('cliente.')) return 'clientes'
@@ -49,15 +49,15 @@ export function reglaDe(r: string[]): [Sec, Nivel] | null {
   switch (id) {
     case 'inventario': case 'ref': case 'perdidas': case 'lotes': return ['inventario', 1]
     case 'lote': return ['inventario', b === 'cerrar' ? 2 : 1]
-    case 'entrada': case 'pesar': case 'mover': case 'danados': return ['inventario', 2]
+    case 'entrada': case 'pesar': case 'danados': return ['inventario', 2]
     case 'venta': case 'mayor': return ['vender', 2]
     case 'domicilios': case 'mapa': case 'viajes': return ['domicilios', 1]
     case 'carga': return ['domicilios', a === 'nueva' || b ? 2 : 1]
     case 'entregar': case 'noir': case 'avisos': case 'domicilio': case 'viaje': case 'dias': return ['domicilios', 2]
     case 'clientes': return ['clientes', 1]
     case 'cliente': return ['clientes', a === 'nuevo' ? 2 : 1]
-    case 'caja': case 'cajadias': return ['caja', 1]
-    case 'abrir': case 'cerrar': return ['caja', 2]
+    case 'caja': case 'cajadias': case 'retiros': return ['caja', 1]
+    case 'abrir': case 'cerrar': case 'retirar': return ['caja', 2]
     case 'gastos': return ['gastos', 1]
     case 'gasto': return !a || a === 'caja' ? ['gastos', 2] : ['negocio', 2]
     case 'negocio': case 'fijos': case 'variables': case 'personal': return ['negocio', 1]

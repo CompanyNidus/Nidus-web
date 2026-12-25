@@ -19,7 +19,7 @@ g.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListen
 g.addEventListener = () => {}; g.removeEventListener = () => {}
 
 const v = await createServer({ mode: 'panel', logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
-const R = ['', 'historial', 'cuenta', 'equipo', 'inventario', 'ref/AA', 'entrada', 'pesar', 'mover', 'perdidas', 'danados', 'lotes', 'lote/R', 'lote/R/cerrar', 'venta', 'mayor', 'domicilios', 'noir/novaterra', 'domicilio/nuevo', 'domicilio/d1', 'entregar/d1', 'viajes', 'carga/nueva', 'viaje/v0', 'dias', 'clientes', 'cliente/c1', 'cliente/c6', 'cliente/nuevo/novaterra', 'caja', 'abrir', 'cerrar', 'cajadias', 'gastos', 'gasto/caja', 'gasto/variable', 'negocio', 'fijos', 'variables', 'personal/Ana', 'tope', 'precios', 'precios/mayor', 'precio/AA', 'precio/CG', 'preciomayor/AA']
+const R = ['', 'historial', 'cuenta', 'equipo', 'inventario', 'ref/AA', 'entrada', 'pesar', 'perdidas', 'danados', 'lotes', 'lote/R', 'lote/R/cerrar', 'venta', 'mayor', 'domicilios', 'noir/novaterra', 'domicilio/nuevo', 'domicilio/d1', 'entregar/d1', 'viajes', 'carga/nueva', 'viaje/v0', 'dias', 'clientes', 'cliente/c1', 'cliente/c6', 'cliente/nuevo/novaterra', 'caja', 'abrir', 'cerrar', 'retirar', 'retiros', 'cajadias', 'gastos', 'gasto/caja', 'gasto/variable', 'negocio', 'fijos', 'variables', 'personal/Ana', 'tope', 'precios', 'precios/mayor', 'precio/AA', 'precio/CG', 'preciomayor/AA']
 let mal = 0
 try {
   const { default: Sistema } = await v.ssrLoadModule('/src/admin/sistema/Sistema.tsx')
@@ -34,9 +34,15 @@ try {
       try {
         const h = renderToString(React.createElement(Sistema, { session: s, onLogout() {} }))
         const t = h.replace(/<[^>]+>/g, ' ')
+        // El inventario es uno solo: ninguna pantalla habla de bodega ni de local, ni de preparar la carga.
+        const viejo = t.match(/.{30}\b(bodega|local|preparar? (la )?carga)\b.{20}/i)
+        if (viejo) { mal++; console.log('✗', rol, r, 'texto viejo:', viejo[0]) }
         if (h.length < 700 || /undefined|NaN|\[object/.test(t)) { mal++; console.log('✗', rol, r, h.length, (t.match(/.{40}(undefined|NaN|\[object).{20}/) ?? [''])[0]) }
       } catch (e) { mal++; console.log('✗', rol, r, String(e.stack).split('\n').slice(0, 3).join(' ')) }
     }
+    // Un enlace viejo a «Mover» abre el inventario.
+    const abre = (r) => { g.location.hash = '#/' + r; return renderToString(React.createElement(Sistema, { session: s, onLogout() {} })) }
+    if (abre('mover') !== abre('inventario')) { mal++; console.log('✗', rol, 'mover no lleva al inventario') }
   }
 } finally { await v.close() }
 console.log(mal ? `${mal} pantallas con problemas` : `Las ${R.length} pantallas arrancan bien, como administrador, como empleado y con permisos recortados`)

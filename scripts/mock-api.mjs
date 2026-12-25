@@ -12,6 +12,7 @@ const permsOf = (u) => { if (u.role !== 'empleado') return Object.fromEntries(SE
 const permsIn = (p) => (p && typeof p === 'object' ? Object.fromEntries(SECS.filter((s) => [0, 1, 2].includes(p[s])).map((s) => [s, p[s]])) : null)
 const deCaja = (d) => d?.tipo === 'caja' || d?.deCaja === true
 const sectionOf = (type, d = {}) => {
+  // «mover» ya no se usa (el inventario es uno solo), pero hay registros de antes que hay que reconocer.
   if (/^(entrada|pesaje|mover|picado|danado|lote)\b/.test(type)) return 'inventario'
   if (type === 'venta.registrar') return d.tipo === 'domicilio' ? 'domicilios' : 'vender'
   if (/^(carro|viaje|carga|domicilio|destinos|dia)\./.test(type)) return 'domicilios'

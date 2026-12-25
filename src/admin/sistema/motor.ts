@@ -12,7 +12,8 @@ const OFFSET_MS = -5 * 3600_000
 
 // ─── Catálogo fijo de referencias ───────────────────────────────────────────
 
-export type Lugar = 'bodega' | 'local' | 'carro'
+/** Lo propio está en un solo lugar, el negocio. El carro es aparte: lo que va en un viaje. */
+export type Lugar = 'negocio' | 'carro'
 export type Lote = 'R' | 'N' | 'V'
 export type Color = 'R' | 'D'
 
@@ -86,7 +87,8 @@ export type Registro = {
 
 // ─── Estado ─────────────────────────────────────────────────────────────────
 
-export type Efecto = { k: string; d: number }
+/** `antes`: movió la división vieja de bodega y local, no el inventario. */
+export type Efecto = { k: string; d: number; antes?: boolean }
 /** `desdeEv` y `hastaEv` son los registros que abrieron y cerraron el lote: así se sabe qué ventas son suyas. */
 export type LoteEstado = { abierto: boolean; desde: number; desdeEv: number; cerradoEn?: number; hastaEv?: number }
 export type Banco = 'Bancolombia' | 'Nequi' | 'Daviplata'
@@ -112,6 +114,7 @@ export type Venta = {
   efectivo: number
   transferencias: { banco: Banco; valor: number }[]
   anulada?: boolean
+  /** Solo en las del mostrador, por mayor y a domicilio: las del viaje se cuentan aparte. */
   lugar?: Lugar
   salidas: Salida[]
   /** Se vendió a otro precio: por qué. */
@@ -136,9 +139,23 @@ export type Gasto = {
   anulado?: boolean
   turno?: number
 }
-export type Entrada = { ev: number; lote: string; lugar: string; huevos: number; en: number; por: string; anulado?: boolean }
+/**
+ * Dinero que se sacó de la caja sin ser un gasto: ganancias, lo que se lleva al banco…
+ * Se puede con la caja abierta o cerrada. Los anulados se conservan, con quién y cuándo los anuló.
+ */
+export type Retiro = {
+  id: number; valor: number; motivo: string; nota?: string; dia: string; en: number; por: string
+  /** Turno en el que salió. Sin turno: la caja estaba cerrada y salió de lo que había quedado. */
+  turno?: number
+  /** Se anotó sin internet: la hora en que se hizo, distinta de la hora en que llegó. */
+  hecho?: number
+  /** Lo que se sacó al contar y cerrar. */
+  alCerrar?: boolean
+  anulado?: { por: string; en: number }
+}
+export type Entrada = { ev: number; lote: string; huevos: number; en: number; por: string; anulado?: boolean }
 export type Picado = { ev: number; item: string; huevos: number; lote: string; origen: 'pesaje' | 'entrada' | 'suelto'; nota?: string; por: string; en: number; anulado?: boolean }
-export type Danado = { ev: number; id: number; item: string; huevos: number; lote?: string; lugar?: string; motivo: string; nota?: string; por: string; en: number; anulado?: boolean }
+export type Danado = { ev: number; id: number; item: string; huevos: number; lote?: string; motivo: string; nota?: string; por: string; en: number; anulado?: boolean }
 export type Cliente = {
   id: string
   tipo: 'mayor' | 'novaterra' | 'detal'
@@ -163,8 +180,8 @@ export type Viaje = {
   destino: string
   fecha: string
   cargado: { item: string; lote: string; huevos: number }[]
-  /** Lo que volvió: por referencia, cuántos huevos y a dónde. */
-  volvio?: Record<string, { huevos: number; lugar: 'bodega' | 'local' }>
+  /** Lo que volvió al negocio: por referencia, cuántos huevos. */
+  volvio?: Record<string, { huevos: number }>
   estado: 'abierto' | 'contado' | 'cerrado'
   dinero?: { efectivo: number; transferencias: { banco: Banco; valor: number; nota?: string }[]; promos: Record<string, number>; precios: Record<string, number> }
   total?: number
@@ -218,7 +235,11 @@ export type CajaDia = {
 }
 /** Billetes (cuántos de cada uno) y cuánto suman las monedas. */
 export type Plata = { b: Record<string, number>; m: number; ml?: { t: string; v: number }[] }
-/** Cada vez que se abre la caja empieza un turno; en un día puede haber varios. */
+/**
+ * Cada vez que se abre la caja empieza un turno; en un día puede haber varios.
+ * `completo`: se contaron las cubetas de todo el negocio. Los conteos de antes eran solo los de la tienda,
+ * así que no se comparan con el inventario de hoy.
+ */
 export type Turno = {
   id: number
   dia: string
@@ -227,11 +248,12 @@ export type Turno = {
   efectivo: number
   plata?: Plata
   huevos: Record<string, number>
+  completo: boolean
   cierre?: {
     id: number; en: number; por: string; contado: number; esperado: number; diferencia: number; queda: number
     /** Billetes que se quedaron en la caja. */
     plata?: Plata
-    sacado: number; huevos?: Record<string, number>; huevosDebe?: number; rato: boolean; nota?: string
+    sacado: number; huevos?: Record<string, number>; huevosDebe?: number; completo: boolean; rato: boolean; nota?: string
   }
   /** Se abrió otra vez sin haberla cerrado. */
   sinCerrar?: number
@@ -240,7 +262,13 @@ export type Fijo = { id: string; nombre: string; valor: number; icono?: string; 
 export type Movimiento = { cid?: string; monto?: number; id: number; en: number; por: string; tipo: string; titulo: string; detalle: string; cantidad?: number; lote?: string; pago?: string; anulado?: boolean; clase: string }
 
 export type Estado = {
+  /** `lote|lugar|referencia` → huevos. */
   stock: Record<string, number>
+  /**
+   * Cómo estaba repartido entre bodega y local cuando el inventario se dividía. No es inventario: solo
+   * dice de qué lote salió lo que anotan los registros viejos, para que sus lotes y su plata no cambien.
+   */
+  antes: Record<string, number>
   lotes: Record<string, LoteEstado>
   clientes: Record<string, Cliente>
   ventas: Venta[]
@@ -250,6 +278,7 @@ export type Estado = {
   domicilios: Record<string, Domicilio>
   destinos: Destino[]
   caja: Record<string, CajaDia>
+  retiros: Retiro[]
   turnos: Turno[]
   cargas: Record<string, Carga>
   entradas: Entrada[]
@@ -269,7 +298,7 @@ export type Estado = {
   movimientos: Movimiento[]
   efectos: Record<number, Efecto[]>
   /** Cierres de lote, para poder reabrirlos. */
-  cierres: Record<number, { lote: string; sobrantes: { item: string; lugar: string; huevos: number }[]; danados: number[] }>
+  cierres: Record<number, { lote: string; sobrantes: { item: string; huevos: number }[]; danados: number[] }>
   ultimoCierreLote: Record<string, number>
   anulados: Set<number>
   cancelados: Record<string, { motivo: string; nueva: string }>
@@ -278,7 +307,7 @@ export type Estado = {
 
 export function estadoInicial(): Estado {
   return {
-    stock: {}, lotes: {}, clientes: {}, ventas: [], gastos: [], danados: [], viajes: {}, domicilios: {}, destinos: [], caja: {},
+    stock: {}, antes: {}, lotes: {}, clientes: {}, ventas: [], gastos: [], danados: [], viajes: {}, domicilios: {}, destinos: [], caja: {}, retiros: [],
     fijos: [], tope: 0, preciosMayor: {}, agotadoMayor: {}, preciosDetal: {}, nombres: {}, personas: ['Ana', 'David'], movimientos: [],
     turnos: [], cargas: {}, entradas: [], picados: [], lotesPasados: [], diasExtra: {}, porCid: {},
     efectos: {}, cierres: {}, ultimoCierreLote: {}, anulados: new Set(), cancelados: {}, ultimoId: 0,
@@ -311,11 +340,26 @@ const partir = (k: string) => {
   return { lote, lugar, item: resto.join('|') }
 }
 
-function mueve(s: Estado, ev: number, k: string, d: number) {
+/** Los registros viejos dicen «bodega», «local» o nada: todo eso es hoy el negocio. */
+export const lugarDe = (l?: string): Lugar => (l === 'carro' ? 'carro' : 'negocio')
+/** De qué parte de la división vieja habla un registro. Los de ahora dicen «negocio» y no la tocan. */
+const parteVieja = (l?: string) => (l === 'negocio' || l === 'carro' ? null : l === 'local' ? 'local' : 'bodega')
+
+function suma(m: Record<string, number>, k: string, d: number) {
+  m[k] = (m[k] ?? 0) + d
+  if (Math.abs(m[k]) < 1e-9) delete m[k]
+}
+function mueveAntes(s: Estado, ev: number, k: string, d: number) {
   if (!d) return
-  s.stock[k] = (s.stock[k] ?? 0) + d
-  if (Math.abs(s.stock[k]) < 1e-9) delete s.stock[k]
+  suma(s.antes, k, d)
+  ;(s.efectos[ev] ??= []).push({ k, d, antes: true })
+}
+function mueve(s: Estado, ev: number, lote: string, lugar: string | undefined, item: string, d: number) {
+  if (!d) return
+  const k = clave(lote, lugarDe(lugar), item), vieja = parteVieja(lugar)
+  suma(s.stock, k, d)
   ;(s.efectos[ev] ??= []).push({ k, d })
+  if (vieja) mueveAntes(s, ev, clave(lote, vieja, item), d)
 }
 
 /** Lotes abiertos del más antiguo al más nuevo: se vende primero el más viejo. */
@@ -326,32 +370,31 @@ export function lotesPorAntiguedad(s: Estado): string[] {
     .map(([id]) => id)
 }
 
+/** Orden en que se gastan los lotes: primero el preferido, después del más antiguo al más nuevo. */
+const colaLotes = (s: Estado, preferido?: string | null) => [...(preferido && s.lotes[preferido] ? [preferido] : []), ...lotesPorAntiguedad(s).filter((l) => l !== preferido)]
+
 /**
  * Saca huevos de un lugar, empezando por el lote preferido o el más antiguo.
  * Devuelve de qué lote salió cada parte. Si no alcanza, lo que falta se resta del lote más antiguo
  * (queda en negativo para que se note).
  */
-function tomar(s: Estado, ev: number, item: string, huevos: number, lugar: string, preferido?: string | null): { lote: string; huevos: number }[] {
-  const orden = lotesPorAntiguedad(s)
-  const todos = Object.keys(s.lotes)
-  const cola = [...(preferido && todos.includes(preferido) ? [preferido] : []), ...orden.filter((l) => l !== preferido)]
+function tomar(s: Estado, ev: number, item: string, huevos: number, lugar?: string, preferido?: string | null): { lote: string; huevos: number }[] {
+  const cola = colaLotes(s, preferido), vieja = parteVieja(lugar)
   const salidas: { lote: string; huevos: number }[] = []
   let falta = huevos
-  for (const l of cola) {
-    if (falta <= 0) break
-    const hay = s.stock[clave(l, lugar, item)] ?? 0
-    const q = Math.min(Math.max(hay, 0), falta)
-    if (q > 0) {
-      mueve(s, ev, clave(l, lugar, item), -q)
-      salidas.push({ lote: l, huevos: q })
-      falta -= q
-    }
+  const saca = (lote: string, q: number) => {
+    if (q <= 0) return
+    mueve(s, ev, lote, lugar, item, -q)
+    const x = salidas.find((o) => o.lote === lote)
+    if (x) x.huevos += q
+    else salidas.push({ lote, huevos: q })
+    falta -= q
   }
-  if (falta > 0) {
-    const l = cola[0] ?? 'R'
-    mueve(s, ev, clave(l, lugar, item), -falta)
-    salidas.push({ lote: l, huevos: falta })
-  }
+  const queda = (lote: string) => Math.max(s.stock[clave(lote, lugarDe(lugar), item)] ?? 0, 0)
+  // Un registro viejo salió de la bodega o del local: primero los lotes que había en esa parte.
+  if (vieja) for (const l of cola) saca(l, Math.min(s.antes[clave(l, vieja, item)] ?? 0, queda(l), falta))
+  for (const l of cola) saca(l, Math.min(queda(l), falta))
+  saca(cola[0] ?? 'R', falta)
   return salidas
 }
 
@@ -403,15 +446,11 @@ function repartir(item: string, total: number, partes: { lote: string; huevos: n
   })
 }
 const corto = (l: Linea[]) => l.map((x) => `${x.huevos % CUBETA ? cubetasTexto(x.huevos) : x.huevos / CUBETA} ${nombreItem(x.item)}`).join(', ')
-const lugarT = (l: string) => (l === 'local' ? 'local' : l === 'carro' ? 'carro' : 'bodega')
 export const esPicado = (item: string) => item === 'PIC' || item === 'CP'
 const esCriollo = (item: string) => ['CM', 'CG', 'CP', 'SP.CRI'].includes(item)
 
 function revertir(s: Estado, ev: number) {
-  for (const e of s.efectos[ev] ?? []) {
-    s.stock[e.k] = (s.stock[e.k] ?? 0) - e.d
-    if (Math.abs(s.stock[e.k]) < 1e-9) delete s.stock[e.k]
-  }
+  for (const e of s.efectos[ev] ?? []) suma(e.antes ? s.antes : s.stock, e.k, -e.d)
   delete s.efectos[ev]
 }
 
@@ -426,50 +465,55 @@ function aplicar(s: Estado, ev: Registro) {
       const items: Record<string, number> = {}
       for (const [item, cub] of Object.entries<number>(d.items ?? {})) {
         if (cub > 0) {
-          mueve(s, ev.id, clave(d.lote, d.lugar, item), cub * CUBETA)
+          mueve(s, ev.id, d.lote, d.lugar, item, cub * CUBETA)
           items[item] = cub
           if (esPicado(item)) s.picados.push({ ev: ev.id, item, huevos: cub * CUBETA, lote: d.lote, origen: 'entrada', por: ev.por, en: ev.en })
         }
       }
       const total = Object.values(items).reduce((a, b) => a + b, 0)
-      s.entradas.push({ ev: ev.id, lote: d.lote, lugar: d.lugar, huevos: total * CUBETA, en: ev.en, por: ev.por })
-      feed(s, ev, 'in', 'Llegó producto', `A ${d.lugar === 'local' ? 'local' : 'bodega'}: ${lis(items, (h) => h * CUBETA).join(', ')}`, { cantidad: total * CUBETA, lote: d.lote })
+      s.entradas.push({ ev: ev.id, lote: d.lote, huevos: total * CUBETA, en: ev.en, por: ev.por })
+      feed(s, ev, 'in', 'Llegó producto', lis(items, (h) => h * CUBETA).join(', '), { cantidad: total * CUBETA, lote: d.lote })
       break
     }
     case 'pesaje.registrar': {
       const total = d.cubetas * CUBETA
-      mueve(s, ev.id, clave(d.lote, d.lugar, d.origen), -total)
+      mueve(s, ev.id, d.lote, d.lugar, d.origen, -total)
       let sale = 0
       for (const [item, h] of Object.entries<number>(d.salio ?? {})) {
         if (h > 0) {
-          mueve(s, ev.id, clave(d.lote, d.lugar, item), h)
+          mueve(s, ev.id, d.lote, d.lugar, item, h)
           sale += h
           if (esPicado(item)) s.picados.push({ ev: ev.id, item, huevos: h, lote: d.lote, origen: 'pesaje', por: ev.por, en: ev.en })
         }
       }
       const falta = Math.max(0, total - sale)
-      if (falta) s.danados.push({ ev: ev.id, id: ev.id, item: d.origen, huevos: falta, lote: d.lote, lugar: d.lugar, motivo: 'Faltaron en el pesaje', por: ev.por, en: ev.en })
+      if (falta) s.danados.push({ ev: ev.id, id: ev.id, item: d.origen, huevos: falta, lote: d.lote, motivo: 'Faltaron en el pesaje', por: ev.por, en: ev.en })
       feed(s, ev, 'scale', `Pesaje de ${nombreItem(d.origen).toLowerCase()}`, `Se pesaron ${cubetasTexto(total)}.${falta ? ` Faltaron ${falta} huevos: quedaron como dañados.` : ''}`, { cantidad: total, lote: d.lote })
       break
     }
+    // Pasar cubetas entre bodega y local ya no existe. Los que se hicieron quedan en el historial y no
+    // tocan el inventario: solo corrigen de qué lote salió lo que se vendió después en cada parte.
     case 'mover': {
-      const items: Record<string, number> = {}
+      const items: Record<string, number> = {}, de = parteVieja(d.de) ?? 'bodega', a = parteVieja(d.a) ?? 'bodega'
       for (const [item, h] of Object.entries<number>(d.items ?? {})) {
         if (h <= 0) continue
-        for (const t of tomar(s, ev.id, item, h, d.de, d.lote)) mueve(s, ev.id, clave(t.lote, d.a, item), t.huevos)
         items[item] = h
+        const cola = colaLotes(s, d.lote)
+        let falta = h
+        const pasa = (l: string, q: number) => { if (q > 0) { mueveAntes(s, ev.id, clave(l, de, item), -q); mueveAntes(s, ev.id, clave(l, a, item), q); falta -= q } }
+        for (const l of cola) pasa(l, Math.min(s.antes[clave(l, de, item)] ?? 0, falta))
+        pasa(cola[0] ?? 'R', falta)
       }
-      feed(s, ev, 'swap', `De ${lugarT(d.de)} a ${lugarT(d.a)}`, lis(items).join(', '), { cantidad: Object.values(items).reduce((a, b) => a + b, 0) })
+      feed(s, ev, 'swap', 'Se movieron cubetas dentro del negocio', `${lis(items).join(', ')}. Es un registro de antes: no cambia el inventario`)
       break
     }
     case 'venta.registrar': {
-      const lugar: Lugar = d.lugar ?? 'bodega'
       const salidas: Salida[] = []
-      for (const l of d.lineas as Linea[]) salidas.push(...repartir(l.item, l.total, tomar(s, ev.id, l.item, l.huevos, lugar, d.lote)))
+      for (const l of d.lineas as Linea[]) salidas.push(...repartir(l.item, l.total, tomar(s, ev.id, l.item, l.huevos, d.lugar, d.lote)))
       const v: Venta = {
         id: ev.id, tipo: d.tipo, dia, en: ev.en, por: ev.por, clienteId: d.clienteId, lineas: d.lineas, total: d.total, pago: d.pago,
         banco: d.banco, enCaja: d.tipo === 'tienda' || !!d.enCaja, efectivo: d.pago === 'efectivo' ? d.total : 0,
-        transferencias: d.pago === 'transferencia' && d.banco ? [{ banco: d.banco, valor: d.total }] : [], lugar, salidas, cambio: d.cambio, nota: d.nota,
+        transferencias: d.pago === 'transferencia' && d.banco ? [{ banco: d.banco, valor: d.total }] : [], lugar: lugarDe(d.lugar), salidas, cambio: d.cambio, nota: d.nota,
       }
       if (v.enCaja) v.turno = turnoAbierto(s)?.id
       s.ventas.push(v)
@@ -485,8 +529,8 @@ function aplicar(s: Estado, ev: Registro) {
       const v: Viaje = { id: d.viajeId, destino: d.destino ?? 'Novaterra', fecha: d.fecha, cargado: [], estado: 'abierto', por: ev.por, cargadoEn: ev.en, cargaEv: ev.id, cargaId: d.cargaId, cobros: [], vendidoLote: [] }
       for (const [item, h] of Object.entries<number>(d.items ?? {})) {
         if (h <= 0) continue
-        for (const t of tomar(s, ev.id, item, h, 'bodega', d.lote)) {
-          mueve(s, ev.id, clave(t.lote, 'carro', item), t.huevos)
+        for (const t of tomar(s, ev.id, item, h, d.lugar, d.lote)) {
+          mueve(s, ev.id, t.lote, 'carro', item, t.huevos)
           v.cargado.push({ item, lote: t.lote, huevos: t.huevos })
         }
       }
@@ -507,11 +551,11 @@ function aplicar(s: Estado, ev: Registro) {
         const parte = d.vuelve?.[item]
         const partes = v.cargado.filter((c) => c.item === item)
         let queda = Math.max(0, Math.min(parte?.huevos ?? 0, partes.reduce((a, c) => a + c.huevos, 0)))
-        if (parte && queda > 0) vuelve[item] = { huevos: queda, lugar: parte.lugar }
+        if (parte && queda > 0) vuelve[item] = { huevos: queda }
         for (const c of partes) {
-          mueve(s, ev.id, clave(c.lote, 'carro', item), -c.huevos)
+          mueve(s, ev.id, c.lote, 'carro', item, -c.huevos)
           const q = Math.min(queda, c.huevos)
-          if (q > 0) mueve(s, ev.id, clave(c.lote, parte.lugar, item), q)
+          if (q > 0) mueve(s, ev.id, c.lote, parte.lugar, item, q)
           queda -= q
           if (c.huevos > q) v.vendidoLote.push({ lote: c.lote, item, huevos: c.huevos - q })
         }
@@ -559,7 +603,7 @@ function aplicar(s: Estado, ev: Registro) {
       const a = s.cargas[d.id]
       if (a?.estado === 'salio') break
       s.cargas[d.id] = { id: d.id, fecha: d.fecha, pedidos: d.pedidos ?? [], extras: d.extras ?? {}, listos: {}, estado: 'guardada', por: ev.por, en: ev.en }
-      feed(s, ev, 'paq', a ? 'Cambió la carga' : 'Preparó una carga', `Para el ${d.fecha}`)
+      feed(s, ev, 'pickup', a ? 'Cambió la carga a Novaterra' : 'Nueva carga a Novaterra', `Para el ${d.fecha}`)
       break
     }
     case 'carga.alistar':
@@ -666,18 +710,18 @@ function aplicar(s: Estado, ev: Registro) {
       const c = (s.caja[d.fecha] ??= {})
       c.abierta ??= { efectivo: d.efectivo, por: ev.por, en: ev.en, huevos: d.huevos ?? {} }
       const vez = s.turnos.some((x) => x.dia === d.fecha)
-      s.turnos.push({ id: ev.id, dia: d.fecha, en: ev.en, por: ev.por, efectivo: d.efectivo, huevos: d.huevos ?? {}, plata: d.plata })
-      feed(s, ev, 'caja', vez ? 'Volvió a abrir la caja' : 'Abrió la caja', d.huevos ? cubetasTexto(Object.values<number>(d.huevos).reduce((x, y) => x + y, 0)) + ' en el local' : '', { clase: 'caja', monto: d.efectivo })
+      s.turnos.push({ id: ev.id, dia: d.fecha, en: ev.en, por: ev.por, efectivo: d.efectivo, huevos: d.huevos ?? {}, completo: d.cuenta === 'negocio', plata: d.plata })
+      feed(s, ev, 'caja', vez ? 'Volvió a abrir la caja' : 'Abrió la caja', d.huevos ? cubetasTexto(Object.values<number>(d.huevos).reduce((x, y) => x + y, 0)) + (d.cuenta === 'negocio' ? ' en el negocio' : ' en la tienda. Antes solo se contaba esa parte') : '', { clase: 'caja', monto: d.efectivo })
       break
     }
     case 'caja.cerrar': {
       const dif = d.contado - d.esperado
       ;(s.caja[d.fecha] ??= {}).cerrada = { contado: d.contado, esperado: d.esperado, diferencia: dif, quedaManana: d.quedaManana ?? 0, nota: d.nota, por: ev.por, en: ev.en, billetes: d.billetes, monedas: d.monedas }
       let t = turnoAbierto(s)
-      if (!t) s.turnos.push((t = { id: ev.id, dia: d.fecha, en: ev.en, por: ev.por, efectivo: 0, huevos: {} }))
+      if (!t) s.turnos.push((t = { id: ev.id, dia: d.fecha, en: ev.en, por: ev.por, efectivo: 0, huevos: {}, completo: false }))
       // Los cierres de antes solo guardaban lo contado: si no se sacó nada, eso mismo fue lo que quedó.
       const plata: Plata | undefined = d.plata ?? (d.billetes && d.quedaManana === d.contado ? { b: d.billetes, m: d.monedas ?? 0 } : undefined)
-      t.cierre = { id: ev.id, en: ev.en, por: ev.por, contado: d.contado, esperado: d.esperado, diferencia: dif, queda: d.quedaManana ?? d.contado, plata, sacado: d.contado - (d.quedaManana ?? d.contado), huevos: d.huevos, huevosDebe: d.huevosDebe, rato: !!d.rato, nota: d.nota }
+      t.cierre = { id: ev.id, en: ev.en, por: ev.por, contado: d.contado, esperado: d.esperado, diferencia: dif, queda: d.quedaManana ?? d.contado, plata, sacado: d.contado - (d.quedaManana ?? d.contado), huevos: d.huevos, huevosDebe: d.huevosDebe, completo: d.cuenta === 'negocio', rato: !!d.rato, nota: d.nota }
       feed(s, ev, 'caja', `Cerró la caja${d.rato ? ' por un rato' : ''}, ${dif ? (dif > 0 ? 'sobraron ' : 'faltaron ') + moneda(Math.abs(dif)) : 'cuadró'}`, [`Contó ${moneda(d.contado)}`, d.nota].filter(Boolean).join('. '), { clase: 'caja', monto: d.quedaManana ?? d.contado })
       break
     }
@@ -686,8 +730,8 @@ function aplicar(s: Estado, ev: Registro) {
       const hs = Math.round(d.huevos)
       if (hs <= 0) break
       const a = esCriollo(d.item) ? 'CP' : 'PIC'
-      for (const t of tomar(s, ev.id, d.item, hs, d.lugar ?? 'bodega', d.lote)) {
-        mueve(s, ev.id, clave(t.lote, d.lugar ?? 'bodega', a), t.huevos)
+      for (const t of tomar(s, ev.id, d.item, hs, d.lugar, d.lote)) {
+        mueve(s, ev.id, t.lote, d.lugar, a, t.huevos)
         s.picados.push({ ev: ev.id, item: d.item, huevos: t.huevos, lote: t.lote, origen: 'suelto', nota: d.nota, por: ev.por, en: ev.en })
       }
       feed(s, ev, 'crack', `Picados, ${nombreItem(d.item)}`, `${cubetasTexto(hs)}${d.nota ? '. ' + d.nota : ''}`, { cantidad: hs, lote: d.lote })
@@ -696,23 +740,19 @@ function aplicar(s: Estado, ev: Registro) {
     case 'danado.registrar': {
       const hs = Math.round(d.huevos)
       if (hs <= 0) break
-      for (const t of tomar(s, ev.id, d.item, hs, d.lugar ?? 'bodega', d.lote)) s.danados.push({ ev: ev.id, id: ev.id, item: d.item, huevos: t.huevos, lote: t.lote, lugar: d.lugar, motivo: d.motivo ?? 'Dañados', nota: d.nota, por: ev.por, en: ev.en })
+      for (const t of tomar(s, ev.id, d.item, hs, d.lugar, d.lote)) s.danados.push({ ev: ev.id, id: ev.id, item: d.item, huevos: t.huevos, lote: t.lote, motivo: d.motivo ?? 'Dañados', nota: d.nota, por: ev.por, en: ev.en })
       feed(s, ev, 'crack', `Dañados, ${nombreItem(d.item)}`, `${d.motivo ?? ''}${d.nota ? '. ' + d.nota : ''}`, { cantidad: -hs, lote: d.lote })
       break
     }
     case 'lote.cerrar': {
       const hechos: number[] = []
-      const sob: { item: string; lugar: string; huevos: number }[] = []
-      for (const [k, v] of Object.entries(s.stock)) {
-        const p = partir(k)
-        if (p.lote !== d.lote || p.lugar === 'carro' || v <= 0) continue
-        sob.push({ item: p.item, lugar: p.lugar, huevos: v })
-      }
+      const sob = sobrantesLote(s, d.lote)
+      for (const [k, v] of Object.entries(s.antes)) if (partir(k).lote === d.lote) mueveAntes(s, ev.id, k, -v)
       let total = 0
       for (const x of sob) {
-        mueve(s, ev.id, clave(d.lote, x.lugar, x.item), -x.huevos)
+        mueve(s, ev.id, d.lote, 'negocio', x.item, -x.huevos)
         const did = ev.id * 1000 + hechos.length
-        s.danados.push({ ev: ev.id, id: did, item: x.item, huevos: x.huevos, lote: d.lote, lugar: x.lugar, motivo: 'Quedaban al cerrar el lote', nota: d.nota, por: ev.por, en: ev.en })
+        s.danados.push({ ev: ev.id, id: did, item: x.item, huevos: x.huevos, lote: d.lote, motivo: 'Quedaban al cerrar el lote', nota: d.nota, por: ev.por, en: ev.en })
         hechos.push(did)
         total += x.huevos
       }
@@ -733,6 +773,14 @@ function aplicar(s: Estado, ev: Registro) {
       delete s.ultimoCierreLote[d.lote]
       for (const m of s.movimientos) if (m.id === id) m.anulado = true
       feed(s, ev, 'box', `${loteNombre(d.lote)} reabierto`, 'Volvieron a quedar sus huevos en el inventario', { lote: d.lote })
+      break
+    }
+    case 'caja.retirar': {
+      const valor = Math.round(Number(d.valor))
+      if (!(valor > 0)) break
+      const motivo = String(d.motivo || 'Sin motivo'), tarde = typeof d.hecho === 'number' && ev.en - d.hecho > 10 * 60_000
+      s.retiros.push({ id: ev.id, valor, motivo, nota: d.nota, dia: tarde ? diaDe(d.hecho) : dia, en: ev.en, por: ev.por, turno: turnoAbierto(s)?.id, hecho: tarde ? d.hecho : undefined })
+      feed(s, ev, 'manocoins', `Retiro de la caja, ${motivo.toLowerCase()}`, d.nota ?? '', { monto: -valor, pago: 'Efectivo de la caja' })
       break
     }
     case 'anular': {
@@ -762,6 +810,7 @@ function aplicar(s: Estado, ev: Registro) {
         if (v.tipo === 'novaterra') for (const x of Object.values(s.viajes)) if (x.cerradoEv === r) { x.estado = 'contado'; x.total = undefined; x.cerradoEv = undefined }
       }
       for (const g of s.gastos) if (g.id === r) g.anulado = true
+      for (const x of s.retiros) if (x.id === r) x.anulado = { por: ev.por, en: ev.en }
       for (const x of s.danados) if (x.id === r) x.anulado = true
       for (const m of s.movimientos) if (m.id === r) m.anulado = true
       break
@@ -808,25 +857,23 @@ export function construir(registros: Registro[]): Estado {
 // ─── Consultas ──────────────────────────────────────────────────────────────
 
 export type Grupo = { pesadas: number; porPesar: number; otras: number; total: number }
-export function resumenInventario(s: Estado, lugar?: Lugar): Grupo {
-  const sin = SIN_PESAR.map((x) => x.id)
+/** Lo que hay en el negocio (lo que va en el carro se cuenta aparte). */
+export function resumenInventario(s: Estado): Grupo {
   let pesadas = 0, porPesar = 0, otras = 0
-  for (const [k, v] of Object.entries(s.stock)) {
-    const p = partir(k)
-    if (p.lugar === 'carro' || (lugar && p.lugar !== lugar) || v <= 0) continue
-    if (sin.includes(p.item as never)) porPesar += v
-    else if (OTRAS.some((o) => o.id === p.item)) otras += v
-    else pesadas += v
+  for (const [i, h] of Object.entries(existencias(s, 'negocio'))) {
+    if (SIN_PESAR.some((x) => x.id === i)) porPesar += h
+    else if (OTRAS.some((o) => o.id === i)) otras += h
+    else pesadas += h
   }
   return { pesadas, porPesar, otras, total: pesadas + porPesar + otras }
 }
 
-/** Huevos de cada artículo por lote, color y lugar. */
+/** Huevos de una referencia que hay en el negocio, por lote. */
 export function detalleItem(s: Estado, item: string): Record<string, number> {
   const r: Record<string, number> = {}
   for (const [k, v] of Object.entries(s.stock)) {
     const p = partir(k)
-    if (p.item === item && p.lugar !== 'carro') r[`${p.lote}|${p.lugar}`] = (r[`${p.lote}|${p.lugar}`] ?? 0) + v
+    if (p.item === item && p.lugar !== 'carro') r[p.lote] = (r[p.lote] ?? 0) + v
   }
   return r
 }
@@ -836,41 +883,56 @@ export function totalesLote(s: Estado): { id: string; huevos: number; abierto: b
 }
 
 export function sobrantesLote(s: Estado, lote: string) {
-  const r: { item: string; lugar: string; huevos: number }[] = []
+  const r: { item: string; huevos: number }[] = []
   for (const [k, v] of Object.entries(s.stock)) {
     const p = partir(k)
-    if (p.lote === lote && p.lugar !== 'carro' && v > 0) r.push({ item: p.item, lugar: p.lugar, huevos: v })
+    if (p.lote === lote && p.lugar !== 'carro' && v > 0) r.push({ item: p.item, huevos: v })
   }
   return r
 }
 
-/** Existencias de un lugar, por artículo. */
+const ORDEN: string[] = [...PESADAS.map((p) => `${p.id}.R`), ...PESADAS.map((p) => `${p.id}.D`), ...OTRAS.map((o) => o.id), ...SIN_PESAR.map((x) => x.id)]
+/** Existencias de un lugar, por artículo y en el orden de siempre. Si un lote quedó debiendo, se descuenta de los otros: así todas las pantallas dicen lo mismo. */
 export function existencias(s: Estado, lugar: Lugar): Record<string, number> {
   const r: Record<string, number> = {}
   for (const [k, v] of Object.entries(s.stock)) {
     const p = partir(k)
-    if (p.lugar === lugar && v > 0) r[p.item] = (r[p.item] ?? 0) + v
+    if (p.lugar === lugar) r[p.item] = (r[p.item] ?? 0) + v
   }
-  return r
+  return Object.fromEntries(Object.entries(r).filter(([, h]) => h > 0).sort(([a], [b]) => ORDEN.indexOf(a) - ORDEN.indexOf(b)))
 }
 
 // ─── Caja ───────────────────────────────────────────────────────────────────
 
-export type CajaAhora = { turno?: Turno; ventas: Venta[]; gastos: Gasto[]; base: number; efectivo: number; transferencias: number; gasto: number; debe: number; huevosVendidos: number }
-/** Lo que debe haber ahora mismo: con cuánto se abrió, más lo vendido en efectivo, menos los gastos. */
+export type CajaAhora = { turno?: Turno; ventas: Venta[]; gastos: Gasto[]; base: number; efectivo: number; transferencias: number; gasto: number; retirado: number; debe: number; huevosVendidos: number }
+/** Lo que debe haber ahora mismo: con cuánto se abrió, más lo vendido en efectivo, menos los gastos y lo que se retiró. */
 export function cajaAhora(s: Estado, turno = turnoAbierto(s)): CajaAhora {
   const ventas = turno ? s.ventas.filter((v) => !v.anulada && v.turno === turno.id) : []
   const gastos = turno ? s.gastos.filter((g) => !g.anulado && g.deCaja && g.turno === turno.id) : []
   const base = turno?.efectivo ?? 0
   const efectivo = ventas.reduce((a, v) => a + v.efectivo, 0)
   const gasto = gastos.reduce((a, g) => a + g.valor, 0)
+  const retirado = turno ? s.retiros.filter((x) => !x.anulado && x.turno === turno.id).reduce((a, x) => a + x.valor, 0) : 0
   return {
-    turno, ventas, gastos, base, efectivo, gasto, debe: base + efectivo - gasto,
+    turno, ventas, gastos, base, efectivo, gasto, retirado, debe: base + efectivo - gasto - retirado,
     transferencias: ventas.reduce((a, v) => a + v.transferencias.reduce((x, t) => x + t.valor, 0), 0),
     huevosVendidos: ventas.reduce((a, v) => a + v.lineas.reduce((x, l) => x + l.huevos, 0), 0),
   }
 }
 export const ultimoCierre = (s: Estado): Turno | undefined => [...s.turnos].reverse().find((t) => t.cierre)
+
+/** Lo que se retiró con la caja ya cerrada, después del último cierre. */
+export function retiradoCerrada(s: Estado): number {
+  const k = ultimoCierre(s)?.cierre
+  return k && !turnoAbierto(s) ? s.retiros.filter((x) => !x.anulado && x.turno == null && x.id > k.id).reduce((a, x) => a + x.valor, 0) : 0
+}
+/** El efectivo que hay ahora en la caja, abierta o cerrada. */
+export const enCaja = (s: Estado): number => (turnoAbierto(s) ? cajaAhora(s).debe : (ultimoCierre(s)?.cierre?.queda ?? 0) - retiradoCerrada(s))
+/** Todo lo que se ha sacado, de lo más nuevo a lo más viejo: los retiros y lo que se sacó al cerrar. */
+export const todosRetiros = (s: Estado): Retiro[] => [
+  ...s.retiros,
+  ...s.turnos.flatMap(({ id, cierre: k }): Retiro[] => (k && k.sacado > 0 ? [{ id: k.id, valor: k.sacado, motivo: 'Se sacó al cerrar', dia: diaDe(k.en), en: k.en, por: k.por, turno: id, alCerrar: true }] : [])),
+].sort((a, b) => b.en - a.en || b.id - a.id)
 
 export type ResumenCaja = {
   apertura: number
@@ -905,7 +967,7 @@ export function resumenCaja(s: Estado, dia: string): ResumenCaja {
 export type ResumenGastos = {
   mes: string
   total: number
-  /** Lo que salió del efectivo del local. */
+  /** Lo que salió del efectivo de la caja. */
   caja: number
   empresa: number
   fijos: number
@@ -1011,7 +1073,7 @@ export function contenidoCarga(s: Estado, pedidos: string[], extras: Record<stri
 export type InfoLote = {
   id: string; abierto: boolean; desde: number; cerradoEn?: number
   /** Todo en huevos. */
-  llegaron: number; vendidas: number; carro: number; bodega: number; local: number; danados: number; picados: number
+  llegaron: number; vendidas: number; carro: number; queda: number; danados: number; picados: number
   plata: number
   canal: { tienda: number; domicilio: number; mayor: number }
   refs: { item: string; vendio: number; carro: number; queda: number }[]
@@ -1019,7 +1081,7 @@ export type InfoLote = {
 }
 export function infoLote(s: Estado, id: string, pasado?: LoteEstado): InfoLote {
   const l = pasado ?? s.lotes[id]
-  const r: InfoLote = { id, abierto: !!l?.abierto, desde: l?.desde ?? 0, cerradoEn: l?.cerradoEn, llegaron: 0, vendidas: 0, carro: 0, bodega: 0, local: 0, danados: 0, picados: 0, plata: 0, canal: { tienda: 0, domicilio: 0, mayor: 0 }, refs: [], perdidas: [] }
+  const r: InfoLote = { id, abierto: !!l?.abierto, desde: l?.desde ?? 0, cerradoEn: l?.cerradoEn, llegaron: 0, vendidas: 0, carro: 0, queda: 0, danados: 0, picados: 0, plata: 0, canal: { tienda: 0, domicilio: 0, mayor: 0 }, refs: [], perdidas: [] }
   if (!l) return r
   // Lo de este lote va desde el registro que lo abrió hasta que el mismo color se volvió a usar.
   const tope = pasado ? pasado.hastaEv ?? 0 : Infinity
@@ -1040,7 +1102,7 @@ export function infoLote(s: Estado, id: string, pasado?: LoteEstado): InfoLote {
     const p = partir(k)
     if (p.lote !== id || !h) continue
     if (p.lugar === 'carro') { r.carro += h; ref(p.item).carro += h }
-    else { r[p.lugar === 'local' ? 'local' : 'bodega'] += h; ref(p.item).queda += h }
+    else { r.queda += h; ref(p.item).queda += h }
   }
   for (const d of s.danados) if (!d.anulado && d.lote === id && mio(d.ev)) {
     r.danados += d.huevos
@@ -1055,5 +1117,5 @@ export function infoLote(s: Estado, id: string, pasado?: LoteEstado): InfoLote {
   return r
 }
 
-/** Qué registros se pueden anular desde el historial. */
-export const sePuedeAnular = (m: Movimiento) => !m.anulado && /^(entrada|pesaje|mover|venta|carro|viaje\.(volvio|dinero)|gasto|danado|picado)/.test(m.tipo)
+/** Qué registros se pueden anular desde el historial. Los de mover cubetas ya no: son solo un recuerdo. */
+export const sePuedeAnular = (m: Movimiento) => !m.anulado && /^(entrada|pesaje|venta|carro|viaje\.(volvio|dinero)|gasto|danado|picado|caja\.retirar)/.test(m.tipo)

@@ -4,17 +4,18 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { Session } from '../api'
 import { Abrir, Caja, CajaDias, Cerrar } from './Caja'
 import { Clientes, FichaCliente } from './Clientes'
-import { portada } from './cuentas'
+import { cub, portada } from './cuentas'
 import { DatosProvider, useDatos } from './datos'
 import { Agenda, Avisos, DomicilioNuevo, Entregar, NoSePuede } from './Entregas'
 import { Gasto, GastosCaja, GastosDe, Negocio, Tope } from './Gastos'
-import { Danados, Entrada, Inventario, LoteVer, Lotes, Mover, Perdidas, Pesar, Referencia } from './Huevos'
+import { Danados, Entrada, Inventario, LoteVer, Lotes, Perdidas, Pesar, Referencia } from './Huevos'
 import type { NombreIcono } from './iconos'
 import { Cuenta, Historial, Inicio } from './Inicio'
-import { turnoAbierto } from './motor'
-import { AppCtx, Ic, subsDe, Tile, type App } from './piezas'
+import { resumenInventario } from './motor'
+import { AppCtx, Caja as Marco, Fila, Ic, subsDe, type App } from './piezas'
 import { dejaCon } from './permisos'
 import { Precio, PrecioMayor, Precios } from './Precios'
+import { Retirar, Retiros } from './Retiros'
 import { Mayor, Venta } from './Vender'
 import { CargaEditar, CargaVer, CerrarViaje, DiasFijos, Viajes } from './Viajes'
 
@@ -33,7 +34,6 @@ const P: Record<string, Pantalla> = {
   ref: { s: 'huevos', v: ([r]) => <Referencia key={r} r={r} /> },
   entrada: { s: 'huevos', v: ([p]) => <Entrada p={p} /> },
   pesar: { s: 'huevos', v: ([p]) => <Pesar p={p} /> },
-  mover: { s: 'huevos', v: ([p]) => <Mover p={p} /> },
   perdidas: { s: 'huevos', raiz: true, v: () => <Perdidas /> },
   danados: { s: 'huevos', v: ([p]) => <Danados p={p} /> },
   lotes: { s: 'huevos', raiz: true, v: () => <Lotes /> },
@@ -55,6 +55,8 @@ const P: Record<string, Pantalla> = {
   caja: { s: 'scaja', raiz: true, v: () => <Caja /> },
   abrir: { s: 'scaja', v: ([p]) => <Abrir p={p} /> },
   cerrar: { s: 'scaja', v: ([p]) => <Cerrar p={p} /> },
+  retirar: { s: 'scaja', v: ([p]) => <Retirar p={p} /> },
+  retiros: { s: 'scaja', v: () => <Retiros /> },
   cajadias: { s: 'scaja', raiz: true, v: () => <CajaDias /> },
   gastos: { s: 'scaja', raiz: true, v: () => <GastosCaja /> },
   gasto: { s: 'scaja', v: ([q, p, f]) => <Gasto q={q} p={p} fijo={f} /> },
@@ -67,6 +69,9 @@ const P: Record<string, Pantalla> = {
   precio: { s: 'scaja', v: ([r]) => <Precio key={r} r={r} /> },
   preciomayor: { s: 'scaja', v: ([r]) => <PrecioMayor key={r} r={r} /> },
 }
+
+/** Direcciones de pantallas que ya no existen: llevan a la que las reemplazó. */
+const VIEJAS: Record<string, string> = { mover: 'inventario' }
 
 // ─── Rutas: cada pantalla y cada paso tiene su dirección, así el «atrás» del celular funciona ───
 
@@ -98,20 +103,22 @@ const ladoDe = () => innerWidth >= 860 || (innerWidth >= 560 && innerHeight <= 4
 
 function Armazon({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const { r, ir, atras } = useRuta()
-  const { estado: s, admin, permisos, cargando, aviso: red, pendientes, nombre } = useDatos()
+  const { admin, permisos, cargando, aviso: red, pendientes, nombre } = useDatos()
   const [av, setAv] = useState<{ t: string; n: number } | null>(null)
   const [hoja, setHoja] = useState<{ t: string; h: ReactNode } | null>(null)
   const [lado, setLado] = useState(ladoDe)
   const caja = useRef<HTMLDivElement>(null), dentro = useRef<HTMLDivElement>(null), volver = useRef<Element | null>(null)
 
   const deja = useCallback((x: string) => dejaCon(permisos, x), [permisos])
-  const existe = P[r[0] ?? ''] ? r : []
+  const vieja = VIEJAS[r[0] ?? '']
+  const existe = vieja ? [vieja] : P[r[0] ?? ''] ? r : []
   const permitida = deja('/' + existe.join('/'))
   const ruta = permitida ? existe : []
   const id = ruta[0] ?? '', p = P[id]
 
   const aviso = useCallback((t: string) => setAv({ t, n: Date.now() }), [])
   useEffect(() => { if (!av) return; const t = setTimeout(() => setAv(null), 3000); return () => clearTimeout(t) }, [av])
+  useEffect(() => { if (vieja) ir('/' + vieja, true) }, [vieja, ir])
   useEffect(() => { if (!permitida) { ir('/', true); aviso('No tienes permiso para eso') } }, [permitida, ir, aviso])
   useEffect(() => { const f = () => setLado(ladoDe()); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
 
@@ -127,7 +134,7 @@ function Armazon({ session, onLogout }: { session: Session; onLogout: () => void
   }, [hoja, cerrar])
   useEffect(() => setHoja(null), [r])
 
-  const abierta = !!turnoAbierto(s)
+  const acciones = useMemo(() => accionesDe(deja), [deja])
   const app = useMemo<App>(() => ({
     ir: (x, y) => { setHoja(null); if (deja(x)) ir(x, y); else aviso('No tienes permiso para eso') }, atras, aviso, abrir, cerrar, admin, sesion: session, salir: onLogout,
     puede: (sec, n = 1) => permisos[sec] >= n, deja,
@@ -135,8 +142,8 @@ function Armazon({ session, onLogout }: { session: Session; onLogout: () => void
       {texto && <p className="gris">{texto}</p>}
       <div className="par"><button type="button" className="btn dos" onClick={cerrar}>No, volver</button><button type="button" className="btn si" onClick={() => { setHoja(null); hacer(); if (t) aviso(t) }}>{si}</button></div>
     </>),
-    acciones: () => abrir('¿Qué quieres hacer?', <Acciones seccion={p.s} abierta={abierta} deja={deja} />),
-  }), [ir, atras, aviso, abrir, cerrar, admin, permisos, deja, session, onLogout, p.s, abierta])
+    acciones: acciones.length ? () => abrir('¿Qué quieres hacer?', <Acciones l={acciones} />) : null,
+  }), [ir, atras, aviso, abrir, cerrar, admin, permisos, deja, session, onLogout, acciones])
 
   const conMenu = p.raiz ? !ruta[1] || id === 'precios' : false
   // Cada pantalla empieza arriba; los pasos de una misma tarea comparten lo que se va escribiendo.
@@ -166,18 +173,12 @@ function Armazon({ session, onLogout }: { session: Session; onLogout: () => void
 const Paginas = ({ children }: { children: ReactNode }) => <>{children}</>
 const FilaMenu = ({ centro, on, ir, i, t, children }: { centro: boolean; on: boolean; ir: () => void; i: NombreIcono; t: string; children?: ReactNode }) => <><button type="button" className={centro ? 'centro' : ''} aria-current={on} onClick={ir}><span><Ic n={i} /></span>{t}</button>{children}</>
 
-/** Todo lo que se puede registrar. Lo de la sección donde está la persona sale de primero. */
-function Acciones({ seccion, abierta, deja }: { seccion: Seccion; abierta: boolean; deja: (r: string) => boolean }) {
+type Accion = [NombreIcono, string, string]
+/** Lo del botón «+», siempre en este orden. Cada quien ve solo lo que puede abrir. */
+const accionesDe = (deja: (r: string) => boolean): Accion[] => ([['in', 'Llegó producto', '/entrada'], ['scale', 'Pesar', '/pesar'], ['pickup', 'Carga Novaterra', '/carga/nueva'], ['walk', 'Ruta a pie', '/mapa'], ['receipt', 'Gastos', deja('/negocio') ? '/negocio' : '/gastos']] as Accion[]).filter((x) => deja(x[2]))
+function Acciones({ l }: { l: Accion[] }) {
   const { estado: s } = useDatos()
-  const app = { ir: (r: string) => { location.hash = '#' + r; adentro++ } }
-  const viaje = Object.values(s.viajes).find((v) => v.estado !== 'cerrado')
-  const G: [Seccion, string, [NombreIcono, string, string][]][] = [
-    ['huevos', 'Huevos', [['in', 'Llegó producto', '/entrada'], ['scale', 'Pesar', '/pesar'], ['swap', 'Mover', '/mover'], ['crack', 'Dañados', '/danados']]],
-    ['entregas', 'Domicilios', [['home', 'Pedido nuevo', '/domicilio/nuevo'], ['paq', 'Preparar carga', '/carga/nueva'], ['walk', 'Ruta a pie', '/mapa'], ['check', 'Cerrar viaje', viaje ? `/viaje/${viaje.id}` : '/viajes']]],
-    ['scaja', 'Caja', [['receipt', 'Gasto de caja', '/gasto/caja'], abierta ? ['lock', 'Cerrar caja', '/cerrar'] : ['sun', 'Abrir caja', '/abrir'], ['user', 'Cliente nuevo', '/cliente/nuevo/novaterra'], ['history', 'Historial', '/historial']]],
-  ]
-  return <>
-    {deja('/venta') && <button type="button" className="rv" onClick={() => app.ir('/venta')}><span><b>Vender</b><small>En la tienda</small></span><img src={portada} alt="" /></button>}
-    {G.map(([k, t, l]) => [k, t, l.filter((x) => deja(x[2]))] as const).filter((g) => g[2].length > 0).sort((a, b) => Number(b[0] === seccion) - Number(a[0] === seccion)).map(([k, t, l]) => <div key={k} style={{ display: 'contents' }}><h3>{t}</h3><div className="rap">{l.map(([i, n, r]) => <button key={n} type="button" onClick={() => app.ir(r)}><Tile n={i} /><span>{n}</span></button>)}</div></div>)}
-  </>
+  const sin = resumenInventario(s).porPesar
+  const que: Record<string, string> = { '/entrada': 'Lo que trajo la granja', '/pesar': sin ? `Hay ${cub(sin)} por pesar` : 'No hay cubetas por pesar', '/carga/nueva': 'Lo que va en el carro', '/mapa': 'El orden para entregar', '/negocio': 'De todo el negocio', '/gastos': 'Los de la caja' }
+  return <Marco c="acs">{l.map(([i, t, r]) => <Fila key={r} n={i} t={t} s={que[r]} ir={r} />)}</Marco>
 }

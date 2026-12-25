@@ -5,7 +5,7 @@ import { ApiError, addUser, changeAccess, changePassword, listUsers, removeUser,
 import { $m, cub, cuando, cubPedido, diaC, hora, may, mesSolo, nc, pilaNombre, pl, suma, textoPedido, totalPedido, useCatalogo } from './cuentas'
 import { useDatos } from './datos'
 import { FilaInstalar, TarjetaInstalar } from './instalar'
-import { cajaAhora, contenidoCarga, diaDe, diaSemana, fijosDelMes, hoy, mesDe, nombreDe, resumenCaja, resumenGastos, resumenInventario, sePuedeAnular, stockTotal, sumarDias, ultimoCierre, type Movimiento, CUBETA } from './motor'
+import { cajaAhora, contenidoCarga, diaDe, diaSemana, enCaja, fijosDelMes, hoy, mesDe, nombreDe, resumenCaja, resumenGastos, resumenInventario, sePuedeAnular, stockTotal, sumarDias, ultimoCierre, type Movimiento, CUBETA } from './motor'
 import type { NombreIcono } from './iconos'
 import { EMPLEADO, NIVELES, permisosDe, SECCIONES, type Nivel, type Permisos, type Sec } from './permisos'
 import { Barra, Btn, Cabe, Caja, Cam, Det, Enlace, Eti, Fila, G, Hub, Ic, Ini, Leyenda, loteCorto, Mini, Minis, Nada, Num, Ops, Paso, Tabla, Tabs, Tar, Tile, Tri, useApp } from './piezas'
@@ -59,23 +59,23 @@ export function Inicio() {
     ...viajes.slice(1).map((v) => <Fila key={v.id} n="truck" t="Cerrar otro viaje" s={`${v.destino}, ${cuando(v.fecha).toLowerCase()}`} ir={`/viaje/${v.id}`} />),
     doms.length > 0 && <Fila key="d" n="home" t={`${pl(doms.length, 'domicilio', 'domicilios')} para hoy`} s={`${pl(cubDoms, 'cubeta', 'cubetas')}, ${$m(doms.reduce((a, d) => a + totalPedido(d, cat, s), 0))}`} ir="/domicilios" />,
     ...esperan.slice(0, 2).map((d) => <Fila key={d.id} n="chat" t={`${s.clientes[d.clienteId]?.nombre ?? 'Un cliente'} no ha confirmado`} s="Se cambió el día de su pedido" ir={`/avisos/${d.zona}/${d.movidoDe ?? d.fecha}`} />),
-    ...cargas.map((x) => <Fila key={x.id} n="paq" t={`Alistar la carga del ${diaC(x.fecha)}`} s={`${pl(x.pedidos.length, 'pedido', 'pedidos')}, ${cub(suma(contenidoCarga(s, x.pedidos, x.extras).total))}`} ir={`/carga/${x.id}`} />),
+    ...cargas.map((x) => <Fila key={x.id} n="pickup" t="Alistar la Carga Novaterra" s={`${may(diaC(x.fecha))}, ${pl(x.pedidos.length, 'pedido', 'pedidos')}, ${cub(suma(contenidoCarga(s, x.pedidos, x.extras).total))}`} ir={`/carga/${x.id}`} />),
   ].filter(Boolean)
   return <Hub con titulo="" arr={<><button type="button" className="ava" onClick={() => app.ir('/cuenta')} aria-label="Mi cuenta">{nombre[0]}</button><p className="hola">{may(['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][diaSemana(dia)])}. {Number(dia.slice(8))} de {mesSolo(dia)}<b>{h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}, {nombre}</b></p></>}
-    esc={!app.puede('inventario') ? <p className="rot">Abajo está lo que tienes permiso de ver</p> : <><Num v={Math.round(inv.total / CUBETA) * CUBETA} /><p className="rot">cubetas en total<br /><small>{carro ? `y ${nc(carro)} más en el carro` : 'de 30 huevos'}</small></p><Tri c="vi" l={[{ n: nc(resumenInventario(s, 'bodega').total), t: 'Bodega', ir: '/inventario' }, { n: nc(resumenInventario(s, 'local').total), t: 'Local', ir: '/inventario' }, { n: nc(inv.porPesar), t: 'Por pesar', ir: '/pesar' }]} /></>}>
+    esc={!app.puede('inventario') ? <p className="rot">Abajo está lo que tienes permiso de ver</p> : <><Num v={Math.round(inv.total / CUBETA) * CUBETA} /><p className="rot">cubetas en total<br /><small>{carro ? `en el negocio, y ${nc(carro)} más en el carro` : 'de 30 huevos, en el negocio'}</small></p><Tri c="vi" l={[{ n: nc(inv.pesadas), t: 'Pesadas', ir: '/inventario' }, { n: nc(inv.porPesar), t: 'Por pesar', ir: '/pesar' }, { n: nc(inv.otras), t: 'Criollo, picado', ir: '/inventario' }]} /></>}>
     {!s.movimientos.length && app.deja('/entrada') && <Tar c="ancho"><Cabe n="in" t="Empieza con lo que tienes hoy" s="Cuenta las cubetas y anótalas. Desde ahí la app lleva la cuenta sola" /><Btn ir="/entrada">Anotar lo que hay</Btn></Tar>}
     {((dom && viajes.length > 0) || resto.length > 0) && <G t="Pendiente">
       {dom && viajes[0] && app.deja('/viaje/' + viajes[0].id) && <button type="button" className="pri" onClick={() => app.ir(`/viaje/${viajes[0].id}`)}><Tile n="truck" c="os" /><span className="t"><b>{viajes[0].estado === 'contado' ? 'Falta el dinero del viaje' : 'Cerrar el viaje'}</b><small>{viajes[0].destino}, {cuando(viajes[0].fecha).toLowerCase()}. Salieron {cub(viajes[0].cargado.reduce((a, x) => a + x.huevos, 0))}</small></span><i className="ir"><Ic n="right" /></i></button>}
       {resto.length > 0 && <Caja>{resto}</Caja>}
     </G>}
     {app.puede('caja') && <Tar>
-      <Cabe n="caja" t="Caja del local" s={c.turno ? `Abrió ${nombreDe(s, c.turno.por)}, ${c.turno.dia === dia ? '' : 'el ' + diaC(c.turno.dia) + ', '}${hora(c.turno.en)}` : 'Cerrada por ahora'} v={c.turno ? <Eti c="ok">Abierta</Eti> : <Eti>Cerrada</Eti>} />
-      <button type="button" className="gra" onClick={() => app.ir('/caja')}>{$m(c.turno ? c.debe : cierre?.cierre?.queda ?? 0)}</button>
+      <Cabe n="caja" t="Caja" s={c.turno ? `Abrió ${nombreDe(s, c.turno.por)}, ${c.turno.dia === dia ? '' : 'el ' + diaC(c.turno.dia) + ', '}${hora(c.turno.en)}` : 'Cerrada por ahora'} v={c.turno ? <Eti c="ok">Abierta</Eti> : <Eti>Cerrada</Eti>} />
+      <button type="button" className="gra" onClick={() => app.ir('/caja')}>{$m(enCaja(s))}</button>
       <Tri c="dos" l={[{ n: $m(rc.ventasEfectivo + rc.ventasTransferencia), t: 'Ventas de hoy', ir: '/caja' }, { n: $m(rc.gastosEfectivo), t: 'Gastos de hoy', ir: '/gastos' }]} />
       <Minis><Mini n="receipt" ir="/gasto/caja">Anotar gasto</Mini>{c.turno ? <Mini n="lock" c="lleno" ir="/cerrar">Contar y cerrar</Mini> : <Mini n="sun" c="lleno" ir="/abrir">Abrir la caja</Mini>}</Minis>
     </Tar>}
     {app.puede('negocio') && <Tar>
-      <Cabe n="chart" t="Gastos de todo el negocio" s={s.tope ? (g.total > s.tope ? `Se pasaron ${$m(g.total - s.tope)} del tope` : `Quedan ${$m(s.tope - g.total)} del tope`) : `En ${mesSolo(mes)}`} v={<Enlace ir="/negocio">Ver</Enlace>} />
+      <Cabe n="chart" tono="gasto" t="Gastos de todo el negocio" s={s.tope ? (g.total > s.tope ? `Se pasaron ${$m(g.total - s.tope)} del tope` : `Quedan ${$m(s.tope - g.total)} del tope`) : `En ${mesSolo(mes)}`} v={<Enlace ir="/negocio">Ver</Enlace>} />
       <p className="gra">{$m(g.total)}</p>
       <Barra t={Math.max(s.tope, g.total)} l={[[g.caja], [g.empresa, 's'], [g.personal, 'y']]} />
       <Leyenda l={[['Caja', $m(g.caja)], ['Fijos y variables', $m(g.empresa), 's'], [s.personas.join(' y '), $m(g.personal), 'y']]} />

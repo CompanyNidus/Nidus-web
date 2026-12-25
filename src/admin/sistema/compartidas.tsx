@@ -33,7 +33,7 @@ export const pedirDato = (nombre: string) => `Hola ${nombre}, te escribimos de N
 export function GastoFila({ g, dia }: { g: Gasto; dia?: boolean }) {
   const { estado: s } = useDatos(), app = useApp(), anular = useAnular()
   const cuando = dia || g.fecha !== hoy() ? may(diaC(g.fecha)) : hora(g.en)
-  return <Det a={<><Tile n={iconoGasto(g.categoria)} /><span className="t"><b>{g.categoria}</b><small>{[`${cuando}, ${nombreDe(s, g.por)}`, g.nota].filter(Boolean).join('. ')}</small></span><span className="v">{$m(g.valor)}</span></>}>
+  return <Det a={<><Tile n={iconoGasto(g.categoria)} tono="gasto" /><span className="t"><b>{g.categoria}</b><small>{[`${cuando}, ${nombreDe(s, g.por)}`, g.nota].filter(Boolean).join('. ')}</small></span><span className="v">{$m(g.valor)}</span></>}>
     <Eti>{g.deCaja ? 'Salió de la caja' : g.pago === 'efectivo' ? 'Efectivo' : g.banco || 'Transferencia'}</Eti>
     <button type="button" className="enl2" onClick={() => app.confirmar({ q: '¿Borrar este gasto?', s: 'El total del mes y la caja se vuelven a calcular.', si: 'Sí, borrar', aviso: 'Gasto borrado', hacer: () => anular(g.id) })}>Borrar</button>
   </Det>

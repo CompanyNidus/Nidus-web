@@ -4,8 +4,8 @@ import { useDesdeElPrimero } from './compartidas'
 import { $m, cub, direccionDe, MAYOR, nc, nombreRef, precioDetal, precioMayor, promoDe, suma, totalDetal, useCatalogo } from './cuentas'
 import { useDatos } from './datos'
 import { FilaCuenta } from './Huevos'
-import { CUBETA, existencias, hay, loteNombre, moneda, nombreItem, refDe, turnoAbierto, type Banco, type Linea } from './motor'
-import { Bancos, Btn, Cabe, Caja, Cam, Con, Eti, Fila, Foto, G, Ic, Ini, Listo, LUGARES, Mas, Nada, NotaPasa, Ops, Ovo, PAGO, Paso, Pesos, sePasa, Suma, Sw, Tabs, Tar, Tot, useApp } from './piezas'
+import { CUBETA, existencias, hay, loteNombre, moneda, nombreItem, refDe, turnoAbierto, type Banco, type Linea, type Venta as Hecha } from './motor'
+import { Bancos, Btn, Cabe, Caja, Cam, Con, Eti, Fila, Foto, G, Ic, Ini, Listo, Mas, Nada, NotaPasa, Ops, Ovo, PAGO, Paso, Pesos, sePasa, Suma, Sw, Tabs, Tar, Tot, useApp } from './piezas'
 
 // ─── La venta en curso ──────────────────────────────────────────────────────
 // Vive fuera de la pantalla: si la persona va a mirar otra cosa, la cuenta sigue ahí.
@@ -17,6 +17,8 @@ const oyen = new Set<() => void>()
 const poner = (c: Partial<Curso>) => { curso = { ...curso, ...c }; oyen.forEach((f) => f()) }
 const useCurso = () => useSyncExternalStore((f) => { oyen.add(f); return () => { oyen.delete(f) } }, () => curso, () => curso)
 
+/** «lote rojo y lote negro»: de qué lotes salió una venta. */
+const susLotes = (v: Hecha) => [...new Set(v.salidas.map((x) => loteNombre(x.lote).toLowerCase()))].join(' y ')
 const RAZONES = ['Cliente frecuente', 'Cubeta incompleta', 'Promoción del día', 'Otra razón']
 const REFS: [string[], string[]] = [['AA', 'EX', 'JU', 'A', 'B'], ['AA', 'A', 'B', 'EX', 'JU']]
 
@@ -28,7 +30,7 @@ export function Venta({ p }: { p?: string }) {
   const [banco, setBanco] = useState<Banco>('Nequi')
   const [da, setDa] = useState(0)
   const [cid, setCid] = useState('')
-  const ex = existencias(s, 'local'), abierta = !!turnoAbierto(s)
+  const ex = existencias(s, 'negocio'), abierta = !!turnoAbierto(s)
 
   const lista = (i: string) => precioDetal(i, cat, s)
   const unidad = (i: string) => c.o[i] ?? lista(i)
@@ -42,7 +44,7 @@ export function Venta({ p }: { p?: string }) {
   if (p === 'ok' && cid) {
     const v = s.ventas.find((x) => x.id === s.porCid[cid])
     return <Listo t="Venta guardada" s="Quedó a tu nombre, con la hora" pie={<><Btn ir="/venta">Otra venta</Btn><Btn c="dos" ir="/caja">Ver la caja</Btn></>} deshacer={() => { deshacer(cid); app.ir('/venta'); app.aviso('Listo, se deshizo') }}>
-      {v && <Suma l={[...v.lineas.map((l): [string, string] => [`${nc(l.huevos)} ${nombreItem(l.item)}`, $m(l.total)]), ['Se descontó del', `Local, ${[...new Set(v.salidas.map((x) => loteNombre(x.lote).toLowerCase()))].join(' y ')}`], ['Entró a', v.pago === 'efectivo' ? (v.turno ? 'La caja de hoy' : 'Efectivo, con la caja cerrada') : v.banco ?? 'Transferencia']]} r={['Total', $m(v.total)]} />}
+      {v && <Suma l={[...v.lineas.map((l): [string, string] => [`${nc(l.huevos)} ${nombreItem(l.item)}`, $m(l.total)]), ['Salió del', susLotes(v)], ['Entró a', v.pago === 'efectivo' ? (v.turno ? 'La caja de hoy' : 'Efectivo, con la caja cerrada') : v.banco ?? 'Transferencia']]} r={['Total', $m(v.total)]} />}
     </Listo>
   }
 
@@ -51,7 +53,7 @@ export function Venta({ p }: { p?: string }) {
     const falta = cambiados.length > 0 && !c.raz, vuelve = (da || total) - total
     const guardar = () => {
       const lineas: Linea[] = items.map((i) => ({ item: i, huevos: c.v[i], unit: unidad(i), total: valor(i), ...(cambiados.includes(i) ? { normal: lista(i) } : {}) }))
-      setCid(registrar('venta.registrar', { tipo: 'tienda', lugar: 'local', lineas, total, pago, ...(pago === 'transferencia' ? { banco } : {}), enCaja: true, ...(cambiados.length ? { cambio: { razon: c.raz, nota: c.nota.trim() || undefined } } : {}) }))
+      setCid(registrar('venta.registrar', { tipo: 'tienda', lugar: 'negocio', lineas, total, pago, ...(pago === 'transferencia' ? { banco } : {}), enCaja: true, ...(cambiados.length ? { cambio: { razon: c.raz, nota: c.nota.trim() || undefined } } : {}) }))
       poner(NUEVA); setDa(0); setPago('efectivo'); app.ir('/venta/ok', true)
     }
     return <Paso t={<>Cobrar {$m(total)}</>} sub="Venta en la tienda" pie={<><NotaPasa v={c.v} hay={ex} /><Btn disabled={!n || falta || !!sinPrecio || !!sePasa(c.v, ex)} ir={guardar}>{sinPrecio ? `Falta el precio de ${nombreItem(sinPrecio)}` : falta ? 'Falta la razón del precio' : 'Guardar venta'}</Btn><p className="chi">Queda a tu nombre{abierta ? ' y suma en la caja' : ''}</p></>}>
@@ -70,7 +72,7 @@ export function Venta({ p }: { p?: string }) {
   return <div className="pan vd"><header className="banda"><div className="arr"><h2>Vender</h2>{items.length > 0 && <button type="button" className="red vid" onClick={() => poner(NUEVA)}>Vaciar</button>}<Mas /></div><Tabs l={['Tienda', 'Por mayor', 'Domicilio']} on={0} pon={(i) => i && app.ir(i === 1 ? '/mayor' : '/domicilio/nuevo')} /></header>
     <div className="cue"><Tabs l={[<><Ovo />Rojo</>, <><Ovo d />Decolorado</>, 'Criollo, picado']} on={g} pon={setG} />
       <div className="vit">{grupos[g].map((i) => { const h = ex[i] ?? 0, v = c.v[i] ?? 0, pr = promoDe(i, cat, s), k = nombreRef(i) + (g === 1 ? ' decolorado' : '')
-        return <div key={i} data-k={k} data-n={Math.ceil(v / CUBETA)}><button type="button" className="pro" disabled={!h} onClick={() => { const q = Math.min(CUBETA, h - v); if (q > 0) pon(i, v + q); else app.aviso(`Solo hay ${cub(h)} en el local`) }}><Foto i={i} />{pr && h > 0 && <em className="pro-m">{pr.qty} por {$m(pr.total)}</em>}<b>{nombreRef(i)}</b><small className="pre-p">{lista(i) ? $m(lista(i)) : 'Falta el precio'}</small><small className={`hay ${h && h < 4 * CUBETA ? 'po' : ''}`}>{h ? `hay ${nc(h)}` : 'Agotado'}</small></button><div className="cu"><button type="button" aria-label={`Quitar una de ${k}`} onClick={() => pon(i, v - (v % CUBETA || CUBETA))}><Ic n="minus" /></button><span key={v} className={v ? 'late' : ''}>{nc(v)}</span></div></div> })}</div>
+        return <div key={i} data-k={k} data-n={Math.ceil(v / CUBETA)}><button type="button" className="pro" disabled={!h} onClick={() => { const q = Math.min(CUBETA, h - v); if (q > 0) pon(i, v + q); else app.aviso(`Solo hay ${cub(h)}`) }}><Foto i={i} />{pr && h > 0 && <em className="pro-m">{pr.qty} por {$m(pr.total)}</em>}<b>{nombreRef(i)}</b><small className="pre-p">{lista(i) ? $m(lista(i)) : 'Falta el precio'}</small><small className={`hay ${h && h < 4 * CUBETA ? 'po' : ''}`}>{h ? `hay ${nc(h)}` : 'Agotado'}</small></button><div className="cu"><button type="button" aria-label={`Quitar una de ${k}`} onClick={() => pon(i, v - (v % CUBETA || CUBETA))}><Ic n="minus" /></button><span key={v} className={v ? 'late' : ''}>{nc(v)}</span></div></div> })}</div>
     </div>
     <div className={`dock ${n ? '' : 'vacio'}`}><ul id="lin"><li className="tit">Esta venta</li>{items.map((i) => { const pr = promoDe(i, cat, s); return <li key={i}><span>{nc(c.v[i])} {nombreItem(i)}{c.o[i] == null && pr && c.v[i] >= pr.qty * CUBETA && <small>Con promoción</small>}</span><span>{unidad(i) ? $m(valor(i)) : 'Sin precio'}</span></li> })}{!n && <li>Toca una foto para sumar</li>}</ul><p className="res"><span>{cub(n)}</span><b>{$m(total)}</b></p><button type="button" className="btn" disabled={!n} onClick={() => app.ir('/venta/cobrar')}>Cobrar</button></div>
   </div>
@@ -91,35 +93,34 @@ export function Mayor({ p }: { p?: string }) {
   const [cli, setCli] = useState('')
   const [b, setB] = useState('')
   const [v, setV] = useState<Record<string, number>>({})
-  const [f, setF] = useState({ lugar: 'bodega' as 'bodega' | 'local', pago: 'transferencia' as 'efectivo' | 'transferencia', banco: 'Nequi' as Banco, enCaja: true, otro: 0, nota: '' })
+  const [f, setF] = useState({ pago: 'transferencia' as 'efectivo' | 'transferencia', banco: 'Nequi' as Banco, enCaja: true, otro: 0, nota: '' })
   const [cid, setCid] = useState('')
   const c = s.clientes[cli]
   useDesdeElPrimero((!!p && p !== 'ok' && !c) || (p === '3' && !suma(v)) || (p === 'ok' && !cid), '/mayor')
-  const todo = (i: string) => hay(s, i, 'bodega') + hay(s, i, 'local')
+  const todo = (i: string) => hay(s, i, 'negocio')
   const precio = (i: string) => precioMayor(refDe(i), c, s)
   const items = Object.keys(v), n = suma(v), bruto = items.map((i) => Math.round((precio(i) * v[i]) / CUBETA)), lista = bruto.reduce((a, x) => a + x, 0), total = f.otro || lista
   if (p === 'ok' && cid) {
     const x = s.ventas.find((y) => y.id === s.porCid[cid])
-    return <Listo t="Venta guardada" s={s.clientes[x?.clienteId ?? '']?.nombre ?? 'Por mayor'} pie={<><Btn ir="/venta">Listo</Btn><Btn c="dos" ir="/mayor">Otra por mayor</Btn></>} deshacer={() => { deshacer(cid); app.ir('/venta'); app.aviso('Listo, se deshizo') }}>{x && <Suma l={[...x.lineas.map((l): [string, string] => [`${nc(l.huevos)} ${nombreItem(l.item)}`, $m(l.total)]), ['Salieron de', x.lugar === 'local' ? 'El local' : 'La bodega'], ['Pagó con', x.pago === 'efectivo' ? (x.enCaja ? 'Efectivo, en la caja' : 'Efectivo, fuera de la caja') : x.banco ?? 'Transferencia']]} r={['Total', $m(x.total)]} />}</Listo>
+    return <Listo t="Venta guardada" s={s.clientes[x?.clienteId ?? '']?.nombre ?? 'Por mayor'} pie={<><Btn ir="/venta">Listo</Btn><Btn c="dos" ir="/mayor">Otra por mayor</Btn></>} deshacer={() => { deshacer(cid); app.ir('/venta'); app.aviso('Listo, se deshizo') }}>{x && <Suma l={[...x.lineas.map((l): [string, string] => [`${nc(l.huevos)} ${nombreItem(l.item)}`, $m(l.total)]), ['Salió del', susLotes(x)], ['Pagó con', x.pago === 'efectivo' ? (x.enCaja ? 'Efectivo, en la caja' : 'Efectivo, fuera de la caja') : x.banco ?? 'Transferencia']]} r={['Total', $m(x.total)]} />}</Listo>
   }
   if (p === '2' && c) {
     const filas = [...MAYOR.flatMap((k) => (k.startsWith('SP.') ? [k] : [k + '.R', k + '.D'])).filter((i) => !i.endsWith('.D') || todo(i) > 0), ...(c.extraJumbo ? ['XJ.R'] : [])], ex = Object.fromEntries(filas.map((i) => [i, todo(i)]))
-    return <Paso t="¿Qué lleva?" sub={`${c.nombre}${Object.keys(c.precios ?? {}).length ? ', con sus precios' : ''}`} n={2} de={3} uno pie={<><NotaPasa v={v} hay={ex} /><Tot a={cub(n)} b={$m(lista)} /><Btn disabled={!n || !!sePasa(v, ex)} ir={() => { const alcanza = (l: 'bodega' | 'local') => items.every((i) => hay(s, i, l) >= v[i]); setF({ ...f, otro: 0, lugar: !alcanza('bodega') && alcanza('local') ? 'local' : 'bodega' }); app.ir('/mayor/3') }}>Cobrar</Btn></>}>
+    return <Paso t="¿Qué lleva?" sub={`${c.nombre}${Object.keys(c.precios ?? {}).length ? ', con sus precios' : ''}`} n={2} de={3} uno pie={<><NotaPasa v={v} hay={ex} /><Tot a={cub(n)} b={$m(lista)} /><Btn disabled={!n || !!sePasa(v, ex)} ir={() => { setF({ ...f, otro: 0 }); app.ir('/mayor/3') }}>Cobrar</Btn></>}>
       <G c="ancho"><Caja>{filas.map((i) => { const q = v[i] ?? 0; return <div key={i} className={`fila ${q ? 'con-n' : ''}`}><Foto i={i} /><span className="t"><b>{i.endsWith('.D') ? nombreItem(i) : nombreRef(i)}{i === 'XJ.R' ? <Eti c="ye">Autorizado</Eti> : c.precios?.[refDe(i)] ? <Eti c="ye">Su precio</Eti> : null}</b><small>{precio(i) ? $m(precio(i)) : 'Falta el precio'}, {ex[i] > 0 ? `hay ${nc(ex[i])}` : 'no hay'}</small></span><Con v={Math.ceil(q / CUBETA)} pon={(x) => { const y = { ...v }; if (x) y[i] = Math.min(x * CUBETA, Math.max(ex[i], x * CUBETA - CUBETA + 1)); else delete y[i]; setV(y) }} que={nombreItem(i)} /></div> })}</Caja></G>
     </Paso>
   }
   if (p === '3' && c) {
-    const ex = existencias(s, f.lugar), sin = items.find((i) => !precio(i))
+    const ex = existencias(s, 'negocio'), sin = items.find((i) => !precio(i))
     const guardar = () => {
       let q = total
       const lineas: Linea[] = items.map((i, k) => { const t = k === items.length - 1 ? q : Math.round(lista ? (total * bruto[k]) / lista : (total * v[i]) / n); q -= t; return { item: i, huevos: v[i], unit: Math.round((t * CUBETA) / v[i]), total: t } })
-      setCid(registrar('venta.registrar', { tipo: 'mayor', clienteId: cli, lugar: f.lugar, lineas, total, pago: f.pago, ...(f.pago === 'transferencia' ? { banco: f.banco } : {}), enCaja: f.pago === 'efectivo' && f.enCaja, nota: [f.otro && f.otro !== lista ? `Precio de lista ${moneda(lista)}` : '', f.nota.trim()].filter(Boolean).join('. ') || undefined }))
+      setCid(registrar('venta.registrar', { tipo: 'mayor', clienteId: cli, lugar: 'negocio', lineas, total, pago: f.pago, ...(f.pago === 'transferencia' ? { banco: f.banco } : {}), enCaja: f.pago === 'efectivo' && f.enCaja, nota: [f.otro && f.otro !== lista ? `Precio de lista ${moneda(lista)}` : '', f.nota.trim()].filter(Boolean).join('. ') || undefined }))
       setV({}); setCli(''); setF({ ...f, otro: 0, nota: '' }); app.ir('/mayor/ok', true)
     }
     return <Paso t={<>Cobrar {$m(total)}</>} sub={c.nombre} n={3} de={3} pie={<><NotaPasa v={v} hay={ex} /><Btn disabled={!total || (!!sin && !f.otro) || !!sePasa(v, ex)} ir={guardar}>{sin && !f.otro ? 'Escribe cuánto cobras' : 'Guardar venta'}</Btn></>}>
-      <G t="¿De dónde salen las cubetas?"><Ops l={LUGARES} v={f.lugar} pon={(lugar) => setF({ ...f, lugar })} /></G>
-      <G t="¿Cómo paga?"><Ops l={PAGO} v={f.pago} pon={(pago) => setF({ ...f, pago })} /></G>
-      {f.pago === 'transferencia' ? <G c="ancho" t="¿A qué cuenta llegó?"><Bancos v={f.banco} pon={(banco) => setF({ ...f, banco })} /></G> : <div className="ancho"><Caja><Sw t="Entró a la caja del local" s="Suma en lo que debe haber hoy" v={f.enCaja} pon={(enCaja) => setF({ ...f, enCaja })} /></Caja></div>}
+      <G t="¿Cómo paga?" c="ancho"><Ops l={PAGO} v={f.pago} pon={(pago) => setF({ ...f, pago })} /></G>
+      {f.pago === 'transferencia' ? <G c="ancho" t="¿A qué cuenta llegó?"><Bancos v={f.banco} pon={(banco) => setF({ ...f, banco })} /></G> : <div className="ancho"><Caja><Sw t="Entró a la caja" s="Suma en lo que debe haber hoy" v={f.enCaja} pon={(enCaja) => setF({ ...f, enCaja })} /></Caja></div>}
       {sin && <p className="nota al ancho">{nombreItem(sin)} no tiene precio por mayor. Escribe el total que vas a cobrar.</p>}
       <label className="cam">Cobrar otro valor{sin ? '' : ' (opcional)'}<Pesos c="" v={f.otro} pon={(otro) => setF({ ...f, otro })} que="Cobrar otro valor" ph={$m(lista)} /></label>
       <Cam t="Nota (opcional)" v={f.nota} pon={(nota) => setF({ ...f, nota })} ph="Ej. factura pendiente" />

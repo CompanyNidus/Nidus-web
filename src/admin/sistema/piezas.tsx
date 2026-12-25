@@ -2,7 +2,7 @@
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Session } from '../api'
 import { BILLETES, $m, foto, GRUPOS, nc, nombreRef, portada } from './cuentas'
-import { ICONOS, type NombreIcono } from './iconos'
+import { ICONOS, TONOS, type NombreIcono, type Tono } from './iconos'
 import { BANCOS, CUBETA, LOTES, nombreItem, type Banco, type Plata } from './motor'
 import type { Nivel, Sec } from './permisos'
 
@@ -15,7 +15,8 @@ export type App = {
   confirmar: (o: { q: string; s?: string; si: string; hacer: () => void; aviso?: string }) => void
   abrir: (titulo: string, contenido: ReactNode) => void
   cerrar: () => void
-  acciones: () => void
+  /** Abre la hoja del botón «+». Sin permiso para ninguna, no existe. */
+  acciones: (() => void) | null
   admin: boolean
   /** Si tiene al menos ese nivel (1 ver, 2 editar) en una sección. */
   puede: (sec: Sec, n?: Nivel) => boolean
@@ -29,8 +30,9 @@ export const useApp = () => useContext(AppCtx)!
 
 // ─── Básicas ────────────────────────────────────────────────────────────────
 
-export const Ic = ({ n }: { n: NombreIcono }) => <svg viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONOS[n] }} />
-export const Tile = ({ n, c = '' }: { n: NombreIcono; c?: string }) => <i className={`ti ${c}`}><Ic n={n} /></i>
+/** El color sale del dibujo (TONOS). `tono` lo cambia cuando ahí quiere decir otra cosa: un camión en los gastos es un flete. */
+export const Ic = ({ n, tono = TONOS[n] }: { n: NombreIcono; tono?: Tono }) => <svg data-t={tono} viewBox="0 0 256 256" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONOS[n] }} />
+export const Tile = ({ n, c = '', tono }: { n: NombreIcono; c?: string; tono?: Tono }) => <i className={`ti ${c}`}><Ic n={n} tono={tono} /></i>
 export const Eti = ({ children, c = '' }: { children: ReactNode; c?: string }) => <em className={`eti ${c}`}>{children}</em>
 export const Ini = ({ n }: { n: string }) => <i className="ini">{n.trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '·'}</i>
 export const colorLote = (id: string) => LOTES.find((l) => l.id === id)?.color ?? '#999'
@@ -41,15 +43,15 @@ export const Foto = ({ i }: { i: string }) => <img src={foto(i)} alt="" />
 export const Caja = ({ children, c = '' }: { children: ReactNode; c?: string }) => <div className={`caja ${c}`}>{children}</div>
 export const Tar = ({ children, c = '' }: { children: ReactNode; c?: string }) => <section className={`tar ${c}`}>{children}</section>
 export const G = ({ t, d, c = '', children }: { t?: ReactNode; d?: ReactNode; c?: string; children: ReactNode }) => <section className={`gru ${c}`}>{t && <h3>{t}{d}</h3>}{children}</section>
-export const Cabe = ({ n, t, s, v }: { n?: NombreIcono; t: ReactNode; s?: ReactNode; v?: ReactNode }) => <div className="cabe">{n && <Tile n={n} />}<span className="t"><b>{t}</b>{s && <small>{s}</small>}</span>{v}</div>
+export const Cabe = ({ n, tono, t, s, v }: { n?: NombreIcono; tono?: Tono; t: ReactNode; s?: ReactNode; v?: ReactNode }) => <div className="cabe">{n && <Tile n={n} tono={tono} />}<span className="t"><b>{t}</b>{s && <small>{s}</small>}</span>{v}</div>
 export const Tot = ({ a, b }: { a: ReactNode; b: ReactNode }) => <div className="tot"><span>{a}</span><b>{b}</b></div>
 export const Nada = ({ children }: { children: ReactNode }) => <div className="fila"><span className="t"><small>{children}</small></span></div>
 
 /** Renglón. Con `ir` se puede tocar. `i` es un ícono, un artículo con foto o cualquier dibujo. */
-export function Fila({ n, item, i, t, s, v, ir, c = '' }: { n?: NombreIcono; item?: string; i?: ReactNode; t: ReactNode; s?: ReactNode; v?: ReactNode; ir?: string | (() => void); c?: string }) {
+export function Fila({ n, tono, item, i, t, s, v, ir, c = '' }: { n?: NombreIcono; tono?: Tono; item?: string; i?: ReactNode; t: ReactNode; s?: ReactNode; v?: ReactNode; ir?: string | (() => void); c?: string }) {
   const app = useApp()
   if (typeof ir === 'string' && !app.deja(ir)) ir = undefined // sin permiso se ve, pero no se abre
-  const d = <>{n ? <Tile n={n} /> : item ? <Foto i={item} /> : i}<span className="t"><b>{t}</b>{s != null && s !== '' && <small>{s}</small>}</span>{v != null && v !== '' && <span className="v">{v}</span>}{ir && <span className="fl"><Ic n="right" /></span>}</>
+  const d = <>{n ? <Tile n={n} tono={tono} /> : item ? <Foto i={item} /> : i}<span className="t"><b>{t}</b>{s != null && s !== '' && <small>{s}</small>}</span>{v != null && v !== '' && <span className="v">{v}</span>}{ir && <span className="fl"><Ic n="right" /></span>}</>
   return ir ? <button type="button" className={`fila ${c}`} onClick={() => (typeof ir === 'string' ? app.ir(ir) : ir())}>{d}</button> : <div className={`fila ${c}`}>{d}</div>
 }
 
@@ -89,7 +91,6 @@ export type Opcion<T extends string> = { id: T; t: ReactNode; s?: ReactNode; i?:
 export function Ops<T extends string>({ l, v, pon, n = 2, alta }: { l: Opcion<T>[]; v: T | null | undefined; pon: (v: T) => void; n?: number; alta?: boolean }) {
   return <div className="ops" style={{ '--c': n } as CSSProperties}>{l.map((o) => <button key={o.id} type="button" className={`op ${alta ? 'alta' : ''} ${o.todo ? 'todo' : ''}`} aria-pressed={o.id === v} onClick={() => pon(o.id)}>{o.i}<span>{o.t}{o.s && <small>{o.s}</small>}</span></button>)}</div>
 }
-export const LUGARES: Opcion<'bodega' | 'local'>[] = [{ id: 'bodega', t: 'Bodega', i: <Ic n="store" /> }, { id: 'local', t: 'Local', i: <Ic n="shop" /> }]
 
 const entero = (t: string, max = 99999) => Math.min(max, Number(t.replace(/\D/g, '')) || 0)
 /** Contador con − y +; también se puede escribir. */
@@ -150,7 +151,7 @@ export const Chs = ({ l }: { l: [ReactNode, ReactNode][] }) => <div className="c
 
 // ─── Las tres formas de pantalla ────────────────────────────────────────────
 
-export const Mas = () => { const app = useApp(); return <button type="button" className="mas" aria-haspopup="dialog" onClick={app.acciones}><i><Ic n="plus" /></i><span>Acciones</span></button> }
+export const Mas = () => { const app = useApp(); return app.acciones && <button type="button" className="mas" aria-haspopup="dialog" onClick={app.acciones}><i><Ic n="plus" /></i><span>Acciones</span></button> }
 
 const SUBS: [string, string][][] = [
   [['inventario', 'Huevos'], ['lotes', 'Lotes'], ['perdidas', 'Pérdidas']],
